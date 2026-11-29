@@ -29,15 +29,15 @@
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="theme.css?v=20261127e">
-<link rel="stylesheet" href="layout.css?v=20261127e">
-<link rel="stylesheet" href="components.css?v=20261127e">
-<link rel="stylesheet" href="systeem.css?v=20261127e">
-<link rel="stylesheet" href="glass.css?v=20261127e">
-<link rel="stylesheet" href="stijlen.css?v=20261127e">
-<link rel="stylesheet" href="polish.css?v=20261127e">
-<link rel="stylesheet" href="marge.css?v=20261127e">
-<link rel="stylesheet" href="responsive.css?v=20261127e">
+<link rel="stylesheet" href="theme.css?v=20261129a">
+<link rel="stylesheet" href="layout.css?v=20261129a">
+<link rel="stylesheet" href="components.css?v=20261129a">
+<link rel="stylesheet" href="systeem.css?v=20261129a">
+<link rel="stylesheet" href="glass.css?v=20261129a">
+<link rel="stylesheet" href="stijlen.css?v=20261129a">
+<link rel="stylesheet" href="polish.css?v=20261129a">
+<link rel="stylesheet" href="marge.css?v=20261129a">
+<link rel="stylesheet" href="responsive.css?v=20261129a">
 </head>
 <body>
 
@@ -1522,26 +1522,21 @@
 <div class="modal-overlay" id="modal-wis">
 <div class="modal">
   <h3>Data wissen</h3>
-  <p style="font-size:13px;color:var(--text-secondary);margin-bottom:1rem">Kies wat je wilt wissen. Dit kan niet ongedaan worden gemaakt.</p>
-  <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:1rem">
-    <label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer">
-      <input type="checkbox" id="wis-2026" checked> 2026 (huidige data: transacties, én <strong>alle</strong> voorraadartikelen inclusief hun volledige geschiedenis — HNVI/Xtenate-loten blijven altijd bewaard)
-    </label>
-    <label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer">
-      <input type="checkbox" id="wis-2025"> 2025 (historisch)
-    </label>
-    <label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer">
-      <input type="checkbox" id="wis-2024"> 2024 (historisch)
-    </label>
-    <label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer">
-      <input type="checkbox" id="wis-2023"> 2023 (historisch)
-    </label>
-    <label style="display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer">
-      <input type="checkbox" id="wis-2022"> 2022 (historisch)
-    </label>
+  <p class="modal-sub" style="font-size:13px;margin:-6px 0 14px">Kies welke jaren je wilt wissen. Dit kan niet ongedaan worden gemaakt.</p>
+  <div class="wis-keuzes">
+    <label class="wis-keuze"><input type="checkbox" id="wis-2026" checked><span><b>2026</b> — huidige boekingen en alle voorraadartikelen<small>Voorraadartikelen verdwijnen met hun volledige geschiedenis. HNVI-loten blijven altijd bewaard.</small></span></label>
+    <label class="wis-keuze"><input type="checkbox" id="wis-2025"><span><b>2025</b> <span style="color:var(--text-secondary)">— historisch</span></span></label>
+    <label class="wis-keuze"><input type="checkbox" id="wis-2024"><span><b>2024</b> <span style="color:var(--text-secondary)">— historisch</span></span></label>
+    <label class="wis-keuze"><input type="checkbox" id="wis-2023"><span><b>2023</b> <span style="color:var(--text-secondary)">— historisch</span></span></label>
+    <label class="wis-keuze"><input type="checkbox" id="wis-2022"><span><b>2022</b> <span style="color:var(--text-secondary)">— historisch</span></span></label>
   </div>
   <div id="wis-status" style="font-size:13px;color:var(--text-secondary);margin-bottom:.5rem"></div>
   <div id="wis-preview" style="font-size:13px;margin-bottom:.5rem"></div>
+  <div class="wis-gevaarzone">
+    <b>Echt alles wissen</b>
+    <p>Wist ook bank-inbox, relaties, Bol-gegevens, bonnetjes, facturen, instellingen en HNVI-loten — in de cloud én in deze browser. Handig voor een testaccount.</p>
+    <button class="btn btn-danger" id="wis-alles-knop" onclick="doWisAlles()">Alles wissen…</button>
+  </div>
   <div class="modal-actions">
     <button class="btn" onclick="document.getElementById('modal-wis').classList.remove('open')">Annuleren</button>
     <button class="btn" id="wis-preview-knop" onclick="toonWisPreview()">Preview (alleen tellen)</button>
@@ -1550,6 +1545,6 @@
 </div>
 </div>
 
-<script type="module" src="app.js?v=20261127e"></script>
+<script type="module" src="app.js?v=20261129a"></script>
 </body>
 </html>

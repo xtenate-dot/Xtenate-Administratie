@@ -1444,3 +1444,34 @@ body.nav-collapsed .nav-section-btn { pointer-events: none; }
   margin-bottom: var(--spacing-4);
 }
 @media (max-width: 640px) { .kpi-grid--3 { grid-template-columns: 1fr; } }
+
+/* ---------- Bevestigings- en meldingsvensters (dialoog.js) ---------- */
+.dl-laag { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--overlay-scrim); }
+.dl-venster { width: 100%; max-width: 460px; max-height: 90vh; overflow: auto; background: var(--bg-card); color: var(--text-primary);
+  border: 1px solid var(--border-default); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); padding: 22px 22px 18px; }
+.dl-kop { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.dl-kop h3 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.2px; }
+.dl-icoon { flex: none; width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 800;
+  background: var(--accent-primary-softer); color: var(--text-primary); }
+.dl-gevaar .dl-icoon { background: var(--semantic-danger-soft); color: var(--semantic-danger-bright); }
+.dl-ok .dl-icoon { background: var(--semantic-success-soft); color: var(--semantic-success-bright, #34d399); }
+.dl-tekst { font-size: 13.5px; line-height: 1.6; color: var(--text-secondary); }
+.dl-tekst ul { margin: 8px 0 0; padding-left: 18px; }
+.dl-tekst b, .dl-tekst strong { color: var(--text-primary); }
+.dl-extra:not(:empty) { margin-top: 14px; }
+.dl-typ { display: block; font-size: 13px; color: var(--text-secondary); }
+.dl-typ input { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; }
+.dl-knoppen { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+.dl-gevaarknop { background: var(--semantic-danger-bright); border-color: var(--semantic-danger-bright); color: #fff; }
+.dl-gevaarknop:disabled { opacity: .4; cursor: not-allowed; }
+@media (max-width: 520px) { .dl-knoppen .btn { flex: 1 1 100%; justify-content: center; } }
+
+/* Venster Data wissen */
+.wis-keuzes { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--spacing-3); }
+.wis-keuze { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--border-soft); border-radius: var(--radius-base); cursor: pointer; font-size: 14px; }
+.wis-keuze:hover { border-color: var(--border-default); }
+.wis-keuze input { margin-top: 3px; }
+.wis-keuze small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--text-secondary); line-height: 1.45; }
+.wis-gevaarzone { margin-top: var(--spacing-4); padding: 12px 14px; border: 1px solid var(--semantic-danger-line); border-radius: var(--radius-base); background: var(--semantic-danger-soft); }
+.wis-gevaarzone b { display: block; margin-bottom: 4px; }
+.wis-gevaarzone p { margin: 0 0 10px; font-size: 13px; color: var(--text-secondary); line-height: 1.5; }

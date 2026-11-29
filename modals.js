@@ -1,6 +1,6 @@
 // modals.js — beheer-acties: Excel-import, cloud sync, API-sleutel, data wissen.
 
-import { renderHome } from './dashboard.js?v=20261127e';
+import { renderHome } from './dashboard.js?v=20261129a';
 
 // De omzetrekeningen. Deze stond eerder binnen `reader.onload`, maar wordt ook
 // door `bevestigImport` gebruikt — een andere functie, dus een ander bereik.
@@ -10,10 +10,12 @@ const OMZET_GB = ['8000', '8010', '8020'];
 import {
   HIST_TX_DEFAULT, HOME_TOTALS, HOME_TOTALS_DEFAULT, MAAND_SALDOS, normaliseerVoorraad, save,
   saveCoversData, saveHnviData, pasHnviDatumsToe, pasHnviExtraToe, saveTxData, state, voegJaarcijfersToe, rekeningNamen
-} from './storage.js?v=20261127e';
-import { maakHerstelpunt } from './herstelpunt.js?v=20261127e';
-import { isTxJaar, jaarVan } from './jaren.js?v=20261127e';
-import { addToPendingQueue, deleteFromSupabase, previewWisJaren, vervangBoekingenInSupabase, wisJarenInSupabase } from './supabase-client-v2.js?v=20261127e';
+} from './storage.js?v=20261129a';
+import { bevestig, meld } from './dialoog.js?v=20261129a';
+import { telAlles, wisAlles } from './wisalles.js?v=20261129a';
+import { maakHerstelpunt } from './herstelpunt.js?v=20261129a';
+import { isTxJaar, jaarVan } from './jaren.js?v=20261129a';
+import { addToPendingQueue, deleteFromSupabase, previewWisJaren, vervangBoekingenInSupabase, wisJarenInSupabase } from './supabase-client-v2.js?v=20261129a';
 
 // Leest het "Per Periode"-tabblad (indien aanwezig): een pivot-overzicht per grootboekrekening
 // met een kolom "Totaal" voor het hele boekjaar. Dit is de brontabel van de boekhouding zelf,
@@ -920,21 +922,17 @@ export async function doWis() {
   const laterJaren = [...new Set(state.TX.map(t => jaarVan(t.datum)))].filter(j => isTxJaar(j) && !jaren.includes(j));
   if (jaren.some(isTxJaar) && laterJaren.length) {
     status.textContent = `Wissen van ${jaren.filter(isTxJaar).join(', ')} is nu niet mogelijk: het zou ook de boekingen van ${laterJaren.join(', ')} verwijderen.`;
-    window.alert(status.textContent);
+    await meld({ titel: 'Wissen niet mogelijk', tekst: _esc(status.textContent), soort: 'gevaar' });
     return;
   }
   const wistVoorraad = jaren.includes('2026');
-  const waarschuwing = wistVoorraad
-    ? '\n\nLet op: 2026 aanvinken verwijdert ook al je voorraadartikelen volledig, ' +
-      'inclusief hun geschiedenis over alle jaren — niet alleen dit boekjaar. ' +
-      'Voorraadartikelen kennen geen jaargrens.'
-    : '';
-  if (!window.confirm(
-    'Weet je zeker dat je data van ' + jaren.join(', ') + ' wilt wissen? ' +
-    'Dit kan niet ongedaan gemaakt worden.' + waarschuwing
-  )) {
-    return;
-  }
+  const ok = await bevestig({
+    titel: 'Data van ' + jaren.join(', ') + ' wissen?',
+    tekst: 'De boekingen van deze jaren worden verwijderd, in de cloud én in deze browser. Dit kan niet ongedaan gemaakt worden.' +
+      (wistVoorraad ? '<ul><li><b>2026 aanvinken wist ook al je voorraadartikelen</b>, met hun geschiedenis over alle jaren.</li><li>HNVI-loten blijven altijd bewaard.</li></ul>' : ''),
+    knop: 'Ja, wissen', gevaar: true
+  });
+  if (!ok) return;
 
   // Vergrendel de knop: een tweede klik terwijl dit nog loopt zou een tweede
   // wis-actie tegelijk starten, met alle race conditions van dien.
@@ -958,7 +956,7 @@ export async function doWis() {
       } else {
         status.textContent = `Niets gewist: ${cloud.fout}`;
       }
-      window.alert(status.textContent);
+      await meld({ titel: 'Wissen niet gelukt', tekst: _esc(status.textContent), soort: 'gevaar' });
       return;
     }
 
@@ -989,7 +987,7 @@ export async function doWis() {
 
     document.getElementById('modal-wis').classList.remove('open');
     renderHome();
-    window.alert('Klaar! ' + wisLog.join(' / ') + ' — lokaal en in de cloud. Je kunt nu opnieuw importeren.');
+    await meld({ titel: 'Klaar', tekst: _esc(wisLog.join(' / ')) + ' — lokaal en in de cloud. Je kunt nu opnieuw importeren.', soort: 'ok' });
   } catch (err) {
     // Een onverwachte fout ná de cloud-stap maar vóór het lokale wissen kan in
     // theorie voorkomen (bijv. een fout in save()); ook dan geldt: als we hier
@@ -998,9 +996,50 @@ export async function doWis() {
     // (pagina sluiten tijdens het wissen) — de eerstvolgende keer laden trekt
     // dit recht vanuit de nu al lege cloud.
     status.textContent = 'Fout: ' + err.message;
-    window.alert('Er ging iets mis: ' + err.message);
+    await meld({ titel: 'Er ging iets mis', tekst: _esc(err.message), soort: 'gevaar' });
   } finally {
     if (knop) { knop.disabled = false; knop.textContent = 'Wis geselecteerd'; }
+  }
+}
+
+/** Wist ALLES van dit account (cloud + browser), na een duidelijke bevestiging met typwoord. */
+export async function doWisAlles() {
+  const knop = document.getElementById('wis-alles-knop');
+  const status = document.getElementById('wis-status');
+  if (knop) { knop.disabled = true; knop.textContent = 'Even tellen…'; }
+  let tel;
+  try { tel = await telAlles(); } finally { if (knop) { knop.disabled = false; knop.textContent = 'Alles wissen…'; } }
+  if (!tel.ok) { await meld({ titel: 'Kan niet beginnen', tekst: _esc(tel.fout), soort: 'gevaar' }); return; }
+  const rijen = tel.aantallen.filter(a => a.aantal > 0).map(a => `<li><b>${a.aantal}</b> ${_esc(a.naam)}</li>`).join('');
+  const ok = await bevestig({
+    titel: 'Alles wissen?',
+    tekst: 'Hiermee verdwijnt <b>alles</b> van dit account, in de cloud én in deze browser:' +
+      (rijen ? `<ul>${rijen}</ul>` : '<ul><li>er staat niets in de cloud</li></ul>') +
+      '<p style="margin:10px 0 0">Behouden blijven: je login, de bankkoppeling, de nachtelijke cloud-back-ups en het logboek. ' +
+      'Dit kan niet ongedaan gemaakt worden. Download eerst een back-up als je dit account nog wilt kunnen terugzetten.</p>',
+    knop: 'Alles definitief wissen', gevaar: true, typ: 'WISSEN'
+  });
+  if (!ok) return;
+  maakHerstelpunt('vóór alles wissen');
+  if (knop) { knop.disabled = true; knop.textContent = 'Bezig met wissen…'; }
+  if (status) status.textContent = 'Bezig: eerst de cloud, dan pas deze browser…';
+  try {
+    const r = await wisAlles();
+    if (!r.ok) {
+      const al = (r.verwijderd || []).filter(v => v.aantal > 0).map(v => _esc(v.naam)).join(', ');
+      await meld({ titel: 'Wissen niet afgerond', soort: 'gevaar',
+        tekst: `${_esc(r.fout)}<br><br>Lokaal is niets gewist.` + (al ? ` In de cloud zijn al wel gewist: ${al}. Probeer het opnieuw om de rest te wissen.` : '') });
+      return;
+    }
+    const over = r.verwijderd.filter(v => v.overgeslagen).map(v => _esc(v.naam)).join(', ');
+    await meld({ titel: 'Alles is gewist', soort: 'ok', knop: 'Pagina herladen',
+      tekst: 'Cloud en browser zijn leeg. Je kunt nu opnieuw beginnen of importeren.' + (over ? `<br><br>Overgeslagen (geen gebruikerskolom): ${over}.` : '') });
+    location.reload();
+  } catch (err) {
+    await meld({ titel: 'Er ging iets mis', tekst: _esc(err.message), soort: 'gevaar' });
+  } finally {
+    if (knop) { knop.disabled = false; knop.textContent = 'Alles wissen…'; }
+    if (status) status.textContent = '';
   }
 }
 
