@@ -27,6 +27,14 @@ const ACCEPT = "application/vnd.retailer.v10+json";
 const MAX_DAGEN = 31;
 const TIJDBUDGET_MS = 100_000;   // daarna stoppen we netjes en melden we dat het onvolledig is
 
+/** Optionele afscherming: staat het secret EIGENAAR_EMAIL (één of meer e-mailadressen, komma-gescheiden)
+ *  ingesteld, dan mogen alleen die accounts de gedeelde sleutels van deze functie gebruiken.
+ *  Niet ingesteld = iedereen die is ingelogd (oud gedrag). */
+function toegestaan(email?: string | null): boolean {
+  const lijst = (Deno.env.get("EIGENAAR_EMAIL") || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  return !lijst.length || lijst.includes(String(email || "").toLowerCase());
+}
+
 const wacht = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const datumOk = (x?: unknown) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x);
 
@@ -325,6 +333,9 @@ async function afhandelen(req: Request): Promise<Response> {
   const { data: gebruiker } = await supabase.auth.getUser();
   if (!gebruiker?.user) return Response.json({ ok: false, fout: "Niet ingelogd." }, { status: 401 });
 
+  // Een ander account (bijvoorbeeld een testaccount) hoort de Bol-koppeling van de eigenaar niet te zien.
+  if (!toegestaan(gebruiker.user.email)) return Response.json({ ok: false, fout: "Voor dit account is geen Bol-koppeling ingesteld.", geenSleutels: true }, { status: 412 });
+
   const alle = accounts();
   if (!alle.length) return Response.json({ ok: false, fout: "De Bol-sleutels staan nog niet in Supabase (secrets BOL_CLIENT_ID en BOL_CLIENT_SECRET).", geenSleutels: true }, { status: 412 });
 
@@ -370,7 +381,13 @@ async function afhandelenDagelijks(req: Request): Promise<Response> {
   if (!alle.length) return Response.json({ ok: true, gebruikers: 0, opgeslagen: 0 }, { status: 200 });
   // Alleen gebruikers die de Bol-pagina al eens hebben gebruikt (er staan al bestellingen van hen).
   const { data: rijen } = await admin.from("bol_bestellingen").select("user_id").limit(1000);
-  const gebruikers = [...new Set((rijen || []).map((r: { user_id: string }) => r.user_id))];
+  let gebruikers = [...new Set((rijen || []).map((r: { user_id: string }) => r.user_id))];
+  const gefilterd: string[] = [];
+  for (const uid of gebruikers) {
+    const { data: u } = await admin.auth.admin.getUserById(uid);
+    if (toegestaan(u?.user?.email)) gefilterd.push(uid);
+  }
+  gebruikers = gefilterd;
   const tot = new Date().toISOString().slice(0, 10);
   const van = new Date(Date.now() - 6 * 864e5).toISOString().slice(0, 10);
   let opgeslagen = 0, mislukt = 0;

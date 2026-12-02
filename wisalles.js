@@ -7,8 +7,8 @@
 // Blijft bewust staan: de bankkoppeling zelf (bank_koppelingen), de nachtelijke cloud-back-ups
 // (cloud_backups), het logboek, je login en je weergave-instellingen (thema, stijl, menu).
 
-import { getClient, heeftClient } from './supabase.js?v=20261129a';
-import { pendingQueue } from './supabase-client-v2.js?v=20261129a';
+import { getClient, heeftClient } from './supabase.js?v=20261202a';
+import { pendingQueue } from './supabase-client-v2.js?v=20261202a';
 
 // Volgorde: kinderen vóór ouders waar dat uitmaakt; app_data en instellingen als laatste.
 export const CLOUD_TABELLEN = [
@@ -19,7 +19,7 @@ export const CLOUD_TABELLEN = [
 ];
 
 const BEHOUD_LOKAAL = new Set([
-  'xtenate_herstelpunten', 'xtenate_logboek', 'xtenate_logboek_wachtrij', 'xtenate_logboek_cloud_uit_tot', 'xtenate_auth',
+  'xtenate_eigenaar', 'xtenate_herstelpunten', 'xtenate_logboek', 'xtenate_logboek_wachtrij', 'xtenate_logboek_cloud_uit_tot', 'xtenate_auth',
   'xtenate_thema', 'xtenate_stijl', 'xtenate_menu_ingeklapt', 'xtenate_nav_groepen_dicht', 'xtenate_sync_url', 'xtenate_sync_aan',
   'xtenate_apikey', 'xtenate_laatste_backup', 'xtenate_net_geregistreerd'
 ]);

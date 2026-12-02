@@ -6,9 +6,10 @@
 // er nog steeds bij. Echte afscherming ontstaat pas wanneer de gegevens in
 // Supabase staan en Row Level Security ze bewaakt.
 
-import { getClient, leesbareFout, testVerbinding } from './supabase.js?v=20261129a';
-import { configProbleem, isGeconfigureerd } from './config.js?v=20261129a';
-import { loadDataHybrid, state } from './storage.js?v=20261129a';
+import { getClient, leesbareFout, testVerbinding } from './supabase.js?v=20261202a';
+import { configProbleem, isGeconfigureerd } from './config.js?v=20261202a';
+import { loadDataHybrid, state } from './storage.js?v=20261202a';
+import { controleerEigenaar, onthoudEigenaar } from './gebruikerswissel.js?v=20261202a';
 
 const el = id => document.getElementById(id);
 
@@ -167,6 +168,7 @@ export async function signUp(event) {
 
 export async function uitloggen() {
   if (!window.confirm('Uitloggen? Je gegevens blijven gewoon staan.')) return;
+  onthoudEigenaar(huidigeGebruiker()?.id);   // van wie zijn de lokale gegevens in deze browser?
   try {
     const sb = await getClient();
     await sb.auth.signOut();
@@ -236,6 +238,8 @@ async function verwerkNetGeregistreerd() {
 }
 
 function naarApp() {
+  // Andere gebruiker dan de vorige in deze browser? Dan eerst de lokale gegevens van de vorige wissen.
+  if (controleerEigenaar(huidigeGebruiker()?.id)) return;
   toonAccount();
   toonScherm('app');
 

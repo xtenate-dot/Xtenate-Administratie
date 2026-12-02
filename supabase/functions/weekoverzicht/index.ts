@@ -143,6 +143,14 @@ async function bouwMail(admin: ReturnType<typeof createClient>, uid: string, van
   return { html, onderwerp: alles ? `Weekoverzicht: ${alles} punt${alles === 1 ? "" : "en"} om te bekijken` : "Weekoverzicht: alles op orde" };
 }
 
+/** Optionele afscherming: staat het secret EIGENAAR_EMAIL (één of meer e-mailadressen, komma-gescheiden)
+ *  ingesteld, dan mogen alleen die accounts de gedeelde sleutels van deze functie gebruiken.
+ *  Niet ingesteld = iedereen die is ingelogd (oud gedrag). */
+function toegestaan(email?: string | null): boolean {
+  const lijst = (Deno.env.get("EIGENAAR_EMAIL") || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  return !lijst.length || lijst.includes(String(email || "").toLowerCase());
+}
+
 // ─── Aanroep ─────────────────────────────────────────────────────────────────
 
 Deno.serve(async (req: Request) => {
@@ -162,7 +170,13 @@ Deno.serve(async (req: Request) => {
     const vandaag = new Date().toISOString().slice(0, 10);
 
     const { data: rijen } = await admin.from("app_data").select("user_id").eq("sleutel", "facturen").limit(100);
-    const gebruikers = [...new Set((rijen || []).map((r: Rij) => r.user_id as string))];
+    let gebruikers = [...new Set((rijen || []).map((r: Rij) => r.user_id as string))];
+    const gefilterd: string[] = [];
+    for (const uid of gebruikers) {
+      const { data: u } = await admin.auth.admin.getUserById(uid);
+      if (toegestaan(u?.user?.email)) gefilterd.push(uid);
+    }
+    gebruikers = gefilterd;
     let verzonden = 0, mislukt = 0, laatsteStatus = 0;
     for (const uid of gebruikers) {
       const m = await bouwMail(admin, uid, vandaag);

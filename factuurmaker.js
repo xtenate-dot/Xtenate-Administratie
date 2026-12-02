@@ -6,10 +6,10 @@
 // (zie facturen.js). De voorraad en de boekingen worden NIET aangepast: de
 // verkoop komt via de bank binnen, zoals altijd.
 
-import { state, BEDRIJFSGEGEVENS, bewaarFactuurmakerInstellingen } from './storage.js?v=20261129a';
-import { esc, fmt } from './helpers.js?v=20261129a';
-import { modelNaarPdf } from './pdf.js?v=20261129a';
-import { voegFactuurToe, werkFactuurBij, vindFactuur, plusDagen, vandaagISO, standaardTermijn, factuurnummerInGebruik } from './facturen.js?v=20261129a';
+import { state, BEDRIJFSGEGEVENS, bewaarFactuurmakerInstellingen } from './storage.js?v=20261202a';
+import { esc, fmt } from './helpers.js?v=20261202a';
+import { modelNaarPdf } from './pdf.js?v=20261202a';
+import { voegFactuurToe, werkFactuurBij, vindFactuur, plusDagen, vandaagISO, standaardTermijn, factuurnummerInGebruik } from './facturen.js?v=20261202a';
 
 const KEY = 'xtenate_factuurmaker';
 const el = id => document.getElementById(id);
