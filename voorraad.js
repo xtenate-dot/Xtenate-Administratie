@@ -1,21 +1,21 @@
 // voorraad.js — Voorraad: kerncijfers, groepen per tab en voorraad per jaar.
 
-import { esc, fmt, gbCode } from './helpers.js?v=20261202a';
-import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261202a';
+import { esc, fmt, gbCode } from './helpers.js?v=20261203a';
+import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261203a';
 import {
   standaardMinVoorraad, groepId, groepNaam, saveCoversData, saveGroepen, standaardGroep, state,
   grootboekNamen
-} from './storage.js?v=20261202a';
-import { maakSorteerbaar } from './tables.js?v=20261202a';
-import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad } from './belasting.js?v=20261202a';
+} from './storage.js?v=20261203a';
+import { maakSorteerbaar } from './tables.js?v=20261203a';
+import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad } from './belasting.js?v=20261203a';
 import {
   bankPrijzenNu, inkoopprijsVan as _inkoopprijsVan, verkoopprijsVan,
   inkoopwaardeVan as _inkoopwaardeVan, verkoopwaardeVan as _verkoopwaardeVan,
   margeVan as _margeVan, omzetVan as _omzetVan, totalenVan
-} from './voorraadwaarde.js?v=20261202a';
-import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261202a';
-import { downloadModelPdf } from './pdf.js?v=20261202a';
-import { lopendJaar } from './jaren.js?v=20261202a';
+} from './voorraadwaarde.js?v=20261203a';
+import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261203a';
+import { downloadModelPdf } from './pdf.js?v=20261203a';
+import { lopendJaar } from './jaren.js?v=20261203a';
 
 const el = id => document.getElementById(id);
 

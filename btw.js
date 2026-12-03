@@ -10,9 +10,11 @@
 // (een privé-boeking die per ongeluk toch een btw_bedrag zou dragen) hier
 // zonder gevolg.
 
-import { isInkomst, isUitgave, fmt } from './helpers.js?v=20261202a';
-import { state, BTW_INSTELLINGEN } from './storage.js?v=20261202a';
-import { downloadModelPdf } from './pdf.js?v=20261202a';
+import { isInkomst, isUitgave, fmt, esc } from './helpers.js?v=20261203a';
+import { state, BTW_INSTELLINGEN } from './storage.js?v=20261203a';
+import { downloadModelPdf } from './pdf.js?v=20261203a';
+import { korStatus, KOR_GRENS } from './kor.js?v=20261203a';
+import { lopendJaar } from './jaren.js?v=20261203a';
 
 const el = id => document.getElementById(id);
 
@@ -111,6 +113,43 @@ function totalenKaart(titel, boekingen) {
     </div>`;
 }
 
+/** Beantwoordt in gewone taal: "moet ik btw afdragen?" (kleineondernemersregeling, grens op jaaromzet). */
+function btwCheckKaart() {
+  try {
+    const jaar = lopendJaar();
+    const k = korStatus(jaar);
+    const vorigJaar = String(Number(jaar) - 1);
+    const vorig = Number(vorigJaar) >= 2026 ? korStatus(vorigJaar) : null;
+    const pct = Math.max(0, Math.min(100, Math.round(k.pct * 100)));
+    const klasse = k.niveau === 'over' ? 'alert-error' : k.niveau === 'let-op' ? 'alert-warn' : 'alert-ok';
+    const kop = k.niveau === 'over'
+      ? `Je omzet in ${jaar} is boven de KOR-grens van ${fmt(KOR_GRENS)}`
+      : k.niveau === 'let-op'
+        ? `Nog geen btw af te dragen, maar de grens van ${fmt(KOR_GRENS)} komt in zicht`
+        : `Nee, over ${jaar} hoef je (nu) geen btw af te dragen`;
+    const uitleg = k.niveau === 'over'
+      ? 'Zodra de omzet boven de grens komt, vervalt de kleineondernemersregeling en moet je btw rekenen en aangifte doen. Volgens de Belastingdienst geldt dat vanaf het moment van overschrijding. Neem snel contact op met de Belastingdienst of je boekhouder.'
+      : k.niveau === 'let-op'
+        ? `Op koers van het huidige tempo kom je uit op ongeveer ${fmt(k.prognose ?? k.omzet)} voor heel ${jaar}. Houd de omzet in de gaten voordat je grote verkopen doet.`
+        : 'Zolang de omzet per kalenderjaar onder de grens blijft, val je onder de KOR: je rekent geen btw, draagt geen btw af en trekt ook geen voorbelasting af.';
+    return `<div class="card" style="margin-bottom:var(--spacing-4)">
+      <div class="card-title">Moet ik btw afdragen?</div>
+      <div class="alert ${klasse}" style="margin-bottom:12px"><b>${esc(kop)}</b><div style="margin-top:4px;font-size:13px">${esc(uitleg)}</div></div>
+      <div class="metrics">
+        <div class="metric"><div class="lbl">Omzet ${esc(jaar)} tot nu</div><div class="val">${fmt(k.omzet)}</div></div>
+        <div class="metric"><div class="lbl">Ruimte tot ${fmt(KOR_GRENS)}</div><div class="val ${k.ruimte < 0 ? 'neg' : 'pos'}">${fmt(k.ruimte)}</div></div>
+        ${k.prognose !== null ? `<div class="metric"><div class="lbl">Prognose heel ${esc(jaar)}</div><div class="val ${k.prognose > KOR_GRENS ? 'neg' : ''}">${fmt(k.prognose)}</div></div>` : ''}
+        ${vorig ? `<div class="metric"><div class="lbl">Omzet ${esc(vorigJaar)}</div><div class="val">${fmt(vorig.omzet)}</div></div>` : ''}
+      </div>
+      <div class="kor-meter-balk ${k.niveau === 'ok' ? '' : k.niveau}"><span style="width:${pct}%"></span></div>
+      <div class="muted" style="font-size:12.5px">${pct}% van de grens. Dit is een indicatie op basis van de omzet zoals de aangifte die berekent; welke omzet precies meetelt (bijvoorbeeld verkoop buiten Nederland of van bedrijfsmiddelen) beslis je met de Belastingdienst of je boekhouder.</div>
+    </div>`;
+  } catch (e) {
+    console.warn('Btw-check kon niet worden berekend:', e);
+    return '';
+  }
+}
+
 export function renderBtw() {
   const doel = el('btw-inhoud');
   if (!doel) return;
@@ -126,8 +165,9 @@ export function renderBtw() {
       .join('');
   }
 
+  const check = btwCheckKaart();
   if (!BTW_INSTELLINGEN?.btwPlichtigVanaf) {
-    doel.innerHTML = `<div class="card"><div class="muted">
+    doel.innerHTML = check + `<div class="card"><div class="muted">
       Er is nog geen BTW-plicht ingesteld. Stel eerst een omslagdatum in bij Beheer → BTW.
     </div></div>`;
     return;
@@ -140,7 +180,7 @@ export function renderBtw() {
     const vanaf = BTW_INSTELLINGEN.btwPlichtigVanaf;
     const voor = boekingenInKwartaal.filter(t => t.datum < vanaf);
     const na = boekingenInKwartaal.filter(t => t.datum >= vanaf);
-    doel.innerHTML = `
+    doel.innerHTML = check + `
       <div class="alert alert-warn" style="margin-bottom:var(--spacing-4)">
         Dit is het overgangskwartaal: de BTW-plicht gaat in op ${vanaf}, middenin dit kwartaal.
         De boekingen van vóór en na die datum staan daarom hieronder apart, niet als één gemengd totaal.
@@ -158,7 +198,7 @@ export function renderBtw() {
     return;
   }
 
-  doel.innerHTML = totalenKaart(kwartaalLabel(gekozenKwartaal), boekingenInKwartaal);
+  doel.innerHTML = check + totalenKaart(kwartaalLabel(gekozenKwartaal), boekingenInKwartaal);
 }
 
 export function wisselBtwKwartaal() {

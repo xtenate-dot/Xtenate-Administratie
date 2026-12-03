@@ -1,12 +1,13 @@
 # Openstaande wensen en afspraken (bijgewerkt 03-12-2026)
 
-## Gedaan 27-11 t/m 03-12-2026 (live, v20261202a)
+## Gedaan 27-11 t/m 03-12-2026 (live, v20261203a)
 - Nieuwe onderdelen gecontroleerd: Marge per artikel (staffels), veilingvergelijking (HNVI), winst en verlies per jaar, logboek. Zie sessie-overzicht; alles getest met testdata, NIET met echte data.
 - Logboek: lokaal + cloud (logboek.sql). **Cloud-deel staat uit tot de gebruiker logboek.sql in Supabase uitvoert.**
 - Data wissen: nette vensters (dialoog.js), nieuwe optie "Alles wissen" (wisalles.js; cloud eerst, dan browser; typwoord WISSEN).
 - Accountwissel: gebruikerswissel.js wist lokale gegevens als een ander account inlogt (voorheen bleef voorraad/HNVI/Marge staan).
 - Bol/weekoverzicht afschermen: edge functions kijken naar secret EIGENAAR_EMAIL. **Gebruiker moet het secret zetten en beide functies opnieuw deployen.**
 - Saldoverschil 02-12 opgelost: 1 cent op 06-02-2026 (HNVI-betalingen) + dubbele PostNL in augustus; app klopt weer met bank.
+- BTW-pagina: kaart "Moet ik btw afdragen?" (KOR-verdict met omzet, ruimte, prognose; btw.js).
 - Jaarwissel naar 2027 doorgetest met testboekingen (lopend jaar, saldo's, belastingmodel, jaarvergelijking): geen problemen.
 
 ## Nog te doen door de gebruiker

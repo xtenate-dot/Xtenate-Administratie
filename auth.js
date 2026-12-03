@@ -6,10 +6,10 @@
 // er nog steeds bij. Echte afscherming ontstaat pas wanneer de gegevens in
 // Supabase staan en Row Level Security ze bewaakt.
 
-import { getClient, leesbareFout, testVerbinding } from './supabase.js?v=20261202a';
-import { configProbleem, isGeconfigureerd } from './config.js?v=20261202a';
-import { loadDataHybrid, state } from './storage.js?v=20261202a';
-import { controleerEigenaar, onthoudEigenaar } from './gebruikerswissel.js?v=20261202a';
+import { getClient, leesbareFout, testVerbinding } from './supabase.js?v=20261203a';
+import { configProbleem, isGeconfigureerd } from './config.js?v=20261203a';
+import { loadDataHybrid, state } from './storage.js?v=20261203a';
+import { controleerEigenaar, onthoudEigenaar } from './gebruikerswissel.js?v=20261203a';
 
 const el = id => document.getElementById(id);
 
