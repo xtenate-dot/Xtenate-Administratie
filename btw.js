@@ -10,11 +10,11 @@
 // (een privé-boeking die per ongeluk toch een btw_bedrag zou dragen) hier
 // zonder gevolg.
 
-import { isInkomst, isUitgave, fmt, esc } from './helpers.js?v=20261203a';
-import { state, BTW_INSTELLINGEN } from './storage.js?v=20261203a';
-import { downloadModelPdf } from './pdf.js?v=20261203a';
-import { korStatus, KOR_GRENS } from './kor.js?v=20261203a';
-import { lopendJaar } from './jaren.js?v=20261203a';
+import { isInkomst, isUitgave, fmt, esc } from './helpers.js?v=20261203b';
+import { state, BTW_INSTELLINGEN } from './storage.js?v=20261203b';
+import { downloadModelPdf } from './pdf.js?v=20261203b';
+import { korStatus, KOR_GRENS } from './kor.js?v=20261203b';
+import { lopendJaar } from './jaren.js?v=20261203b';
 
 const el = id => document.getElementById(id);
 
