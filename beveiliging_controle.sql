@@ -56,12 +56,12 @@ bevindingen as (
          else 'eigenaarsrechten, alleen voor ingelogde gebruikers, vaste search_path' end
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public' and p.prosecdef
+  union all
+  -- Opslag (bonnetjes en dergelijke): een "public" bucket is voor iedereen met de link te lezen.
+  select 6, 'opslag: ' || name, case when public then 'LET OP' else 'OK' end,
+         case when public then 'bucket is openbaar: bestanden zijn zonder inloggen op te vragen' else 'bucket is privé' end
+  from storage.buckets
 )
 select oordeel, onderdeel, bevinding
 from bevindingen
 order by case oordeel when 'FOUT' then 0 when 'LET OP' then 1 else 2 end, volgorde, onderdeel;
-
--- Opslag (bonnetjes en dergelijke): een "public" bucket is voor iedereen met de link te lezen.
-select case when public then 'LET OP' else 'OK' end as oordeel, 'opslag: ' || name as onderdeel,
-       case when public then 'bucket is openbaar: bestanden zijn zonder inloggen op te vragen' else 'bucket is privé' end as bevinding
-from storage.buckets;
