@@ -1,21 +1,23 @@
 // voorraad.js — Voorraad: kerncijfers, groepen per tab en voorraad per jaar.
 
-import { esc, fmt, gbCode } from './helpers.js?v=20261203b';
-import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261203b';
+import { esc, fmt, gbCode } from './helpers.js?v=20261210a';
+import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261210a';
 import {
   standaardMinVoorraad, groepId, groepNaam, saveCoversData, saveGroepen, standaardGroep, state,
   grootboekNamen
-} from './storage.js?v=20261203b';
-import { maakSorteerbaar } from './tables.js?v=20261203b';
-import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad } from './belasting.js?v=20261203b';
+} from './storage.js?v=20261210a';
+import { maakSorteerbaar } from './tables.js?v=20261210a';
+import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad } from './belasting.js?v=20261210a';
 import {
   bankPrijzenNu, inkoopprijsVan as _inkoopprijsVan, verkoopprijsVan,
   inkoopwaardeVan as _inkoopwaardeVan, verkoopwaardeVan as _verkoopwaardeVan,
   margeVan as _margeVan, omzetVan as _omzetVan, totalenVan
-} from './voorraadwaarde.js?v=20261203b';
-import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261203b';
-import { downloadModelPdf } from './pdf.js?v=20261203b';
-import { lopendJaar } from './jaren.js?v=20261203b';
+} from './voorraadwaarde.js?v=20261210a';
+import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261210a';
+import { downloadModelPdf } from './pdf.js?v=20261210a';
+import { lopendJaar } from './jaren.js?v=20261210a';
+import { losseInkoopBetalingen, koppelInkoopAanArtikel } from './artikelregels.js?v=20261210a';
+import { meld } from './dialoog.js?v=20261210a';
 
 const el = id => document.getElementById(id);
 
@@ -1071,6 +1073,18 @@ function zetJaarLabels() {
   el('cv-26-label').textContent = `Verkocht in ${j} (stuks)`;
 }
 
+/** Vult de keuzelijst "Inkoopboeking koppelen" (alleen bij een nieuw artikel) met nog niet verwerkte inkoopbetalingen. */
+function vulInkoopKoppeling(nieuw) {
+  const groep = el('cv-koppel-groep');
+  if (!groep) return;
+  groep.style.display = nieuw ? '' : 'none';
+  const sel = el('cv-koppel');
+  if (!sel) return;
+  const lijst = nieuw ? losseInkoopBetalingen(modalJaar()) : [];
+  sel.innerHTML = '<option value="">— later koppelen —</option>' + lijst.map(t =>
+    `<option value="${esc(String(t.id))}">${esc(String(t.datum).split('-').reverse().join('-'))} · ${esc(t.naam || '—')} · ${esc(fmt(t.bedrag))}</option>`).join('');
+}
+
 export function openCoverModal() {
   state.editCoverId = null;
   el('cover-modal-title').textContent = 'Artikel toevoegen';
@@ -1084,6 +1098,7 @@ export function openCoverModal() {
   if (el('cv-log-blok')) el('cv-log-blok').style.display = 'none';
   if (el('cv-notitie')) el('cv-notitie').value = '';
   if (el('cv-reden')) el('cv-reden').value = 'Inkoop';
+  vulInkoopKoppeling(true);
   el('modal-cover').classList.add('open');
   el('cv-naam').focus();
 }
@@ -1163,6 +1178,7 @@ export function openCoverEdit(id) {
   if (el('cv-notitie')) el('cv-notitie').value = '';
   if (el('cv-reden')) el('cv-reden').value = 'Correctie';
   toonVoorraadLog(c);
+  vulInkoopKoppeling(false);
   el('cv-26').value = (c.jaren || {})[j]?.verkocht ?? (j === lopendJaar() ? c.omzet2026 ?? '' : '');
   el('cv-jaar-eind').value = (c.jaren || {})[j]?.eind ?? '';
   el('cv-zoek').value = c.zoekterm || '';
@@ -1270,22 +1286,35 @@ export async function saveCover() {
   // Auto-bereken eindstand voor dit jaar
   // Eindstand = Begin + Ingekocht - Verkocht
   // Begin = eindstand vorig jaar
+  // Bij een NIEUW artikel is "Ingekocht totaal" de inkoop van dit jaar. Die moet ook per jaar worden
+  // vastgelegd (jaren[jaar].inkoop): daar rekenen de bankprijs, de jaarstand en de aangifte mee.
+  const inkoopIngevuld = getal('cv-ink');
+  const nieuwInkoop = !bestaand && inkoopIngevuld > 0 ? inkoopIngevuld : null;
+  const koppelTx = !bestaand ? (el('cv-koppel')?.value || '') : '';
+  if (koppelTx && !(Number.isInteger(inkoopIngevuld) && inkoopIngevuld > 0)) {
+    await meld({ titel: 'Aantal ingekocht ontbreekt', soort: 'gevaar',
+      tekst: 'Je hebt een inkoopboeking gekozen, maar bij "Ingekocht totaal (stuks)" staat geen heel aantal boven 0. Vul in hoeveel stuks je hebt ingekocht, zodat de prijs per stuk berekend kan worden.' });
+    return;
+  }
   let eindEindstand = eindIngevoerd;
   if (verkochtDitJaar != null) {
     const jVorig = String(Number(j) - 1);
     const beginVoorraad = bestaand?.jaren?.[jVorig]?.eind ?? 0;
-    const inkoopDitJaar = bestaand?.jaren?.[j]?.inkoop ?? 0;
+    const inkoopDitJaar = bestaand?.jaren?.[j]?.inkoop ?? nieuwInkoop ?? 0;
     eindEindstand = beginVoorraad + inkoopDitJaar - (verkochtDitJaar || 0);
   }
 
   // Sla op in jaren
   const jaren = { ...(bestaand?.jaren || {}) };
-  if (verkochtDitJaar != null || eindEindstand != null) {
+  if (verkochtDitJaar != null || eindEindstand != null || nieuwInkoop != null) {
     jaren[j] = {
       ...(jaren[j] || {}),
+      ...(nieuwInkoop != null ? { inkoop: nieuwInkoop } : {}),
       eind: eindEindstand,
       verkocht: verkochtDitJaar ?? jaren[j]?.verkocht
     };
+    if (jaren[j].eind == null) delete jaren[j].eind;
+    if (jaren[j].verkocht == null) delete jaren[j].verkocht;
   } else {
     delete jaren[j];
   }
@@ -1296,7 +1325,7 @@ export async function saveCover() {
     categorie: el('cv-cat').value || standaardGroep(),
     inkoop: getal('cv-ink') ?? 0,
     verkoop: getal('cv-vk') ?? 0,
-    voorraad: getal('cv-vrd') ?? 0,
+    voorraad: getal('cv-vrd') ?? (!bestaand && eindEindstand != null ? Math.max(0, eindEindstand) : 0),
     omzet2026: j === lopendJaar() ? (verkochtDitJaar ?? 0) : (bestaand?.omzet2026 ?? 0),
     zoekterm: el('cv-zoek').value.trim(),
     prijs: getal('cv-prijs', true),
@@ -1312,6 +1341,13 @@ export async function saveCover() {
   else state.COVERS.push(obj);
 
   saveCoversData();
+
+  // Gekozen inkoopboeking: leg de koppeling vast (zelfde regel als "Inkoop verwerken").
+  let koppelMelding = null;
+  if (koppelTx) {
+    koppelMelding = koppelInkoopAanArtikel(obj.id, koppelTx, inkoopIngevuld)
+      ? null : 'De inkoopboeking kon niet worden gekoppeld (hij hangt al aan een artikel). Koppel hem later via Inkoop verwerken.';
+  }
 
   // Pas ná het opslaan loggen: het logboek beschrijft wat er is gebeurd en
   // stuurt niets aan. Bij een nieuw artikel is `van` null, dat is de start.
@@ -1336,6 +1372,7 @@ export async function saveCover() {
   
   closeCoverModal();
   renderCovers();
+  if (koppelMelding) await meld({ titel: 'Artikel opgeslagen, koppeling niet gelukt', tekst: koppelMelding, soort: 'gevaar' });
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

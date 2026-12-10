@@ -5,10 +5,10 @@
 // en zet daar de opbrengst per kanaal (Bol.com, Marktplaats, overig) naast.
 // De voorraadtelling zelf (aantal stuks) wordt hier NIET door aangepast; de regels geven alleen prijzen.
 
-import { state, saveArtikelRegels } from './storage.js?v=20261203b';
-import { esc, fmt } from './helpers.js?v=20261203b';
-import { lopendJaar, vandaagIso } from './jaren.js?v=20261203b';
-import { leesBestellingen } from './bol.js?v=20261203b';
+import { state, saveArtikelRegels } from './storage.js?v=20261210a';
+import { esc, fmt } from './helpers.js?v=20261210a';
+import { lopendJaar, vandaagIso } from './jaren.js?v=20261210a';
+import { leesBestellingen } from './bol.js?v=20261210a';
 
 export const KANALEN = ['Bol.com', 'Marktplaats', 'Overig'];
 const el = id => document.getElementById(id);
@@ -377,6 +377,25 @@ const regelsVanTx = txId => regels().inkopen.filter(r => String(r.txId) === Stri
 /** Aantal inkoopbetalingen van het gegeven jaar waar nog geen artikelen aan gekoppeld zijn. */
 export function onverwerkteInkoop(jaar = String(lopendJaar())) {
   return inkoopBetalingen().filter(t => String(t.datum).startsWith(String(jaar)) && !regelsVanTx(t.id).length).length;
+}
+
+/** Bankbetalingen op de inkooprekening van een jaar waar nog geen artikel aan hangt (voor "Inkoopboeking koppelen"). */
+export function losseInkoopBetalingen(jaar = String(lopendJaar())) {
+  return inkoopBetalingen().filter(t => String(t.datum).startsWith(String(jaar)) && !regelsVanTx(t.id).length);
+}
+
+/**
+ * Koppelt een nog onverwerkte inkoopbetaling aan één artikel: het hele bedrag wordt verdeeld over `aantal` stuks.
+ * Maakt precies dezelfde inkoopregel als "Inkoop verwerken". Geeft true bij gelukt. Past de voorraadaantallen niet aan.
+ */
+export function koppelInkoopAanArtikel(artikelId, txId, aantal) {
+  const t = [...state.HIST_TX, ...state.TX].find(x => String(x.id) === String(txId));
+  const n = Number(aantal);
+  if (!t || !Number.isInteger(n) || n <= 0 || regelsVanTx(t.id).length) return false;
+  regels().inkopen.push({ id: nieuwId('i'), artikelId, datum: t.datum, aantal: n, bedrag: r2(t.bedrag),
+    omschr: String(t.naam || '').slice(0, 60), txId: String(t.id) });
+  saveArtikelRegels();
+  return true;
 }
 
 let ivTx = null, ivRijen = [];

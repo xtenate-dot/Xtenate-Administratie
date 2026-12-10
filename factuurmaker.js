@@ -6,10 +6,10 @@
 // (zie facturen.js). De voorraad en de boekingen worden NIET aangepast: de
 // verkoop komt via de bank binnen, zoals altijd.
 
-import { state, BEDRIJFSGEGEVENS, bewaarFactuurmakerInstellingen } from './storage.js?v=20261203b';
-import { esc, fmt } from './helpers.js?v=20261203b';
-import { modelNaarPdf } from './pdf.js?v=20261203b';
-import { voegFactuurToe, werkFactuurBij, vindFactuur, plusDagen, vandaagISO, standaardTermijn, factuurnummerInGebruik } from './facturen.js?v=20261203b';
+import { state, BEDRIJFSGEGEVENS, bewaarFactuurmakerInstellingen } from './storage.js?v=20261210a';
+import { esc, fmt } from './helpers.js?v=20261210a';
+import { modelNaarPdf } from './pdf.js?v=20261210a';
+import { voegFactuurToe, werkFactuurBij, vindFactuur, plusDagen, vandaagISO, standaardTermijn, factuurnummerInGebruik } from './facturen.js?v=20261210a';
 
 const KEY = 'xtenate_factuurmaker';
 const el = id => document.getElementById(id);
@@ -78,7 +78,7 @@ function nieuwConcept() {
     klantNaam: '', klantAdres: '', klantPlaats: '', klantRef: '', klantEmail: '',
     nummer: volgendNummer(datum), datum, termijn: standaardTermijn('debiteur'),
     regels: [{ soort: 'vrij', omschr: '', aantal: 1, prijs: 0 }],
-    notitie: '', opgeslagenId: null
+    notitie: '', betaaltekst: '', opgeslagenId: null
   };
 }
 function concept() {
@@ -93,6 +93,22 @@ export function totalen(c = concept(), btw = opslag.instellingen.btw) {
   const sub = c.regels.reduce((s, r) => s + num(r.aantal) * num(r.prijs), 0);
   const btwBedrag = btw === 'btw21' ? Math.round(sub * 21) / 100 : 0;
   return { sub: Math.round(sub * 100) / 100, btw: btwBedrag, totaal: Math.round((sub + btwBedrag) * 100) / 100 };
+}
+
+/** Vaste teksten voor de knoppen onder "Betaaltekst". */
+export const BETAAL_VOORBEELDEN = {
+  bol: 'Betaling is voltooid via bol.com. Er hoeft niets meer te worden overgemaakt.'
+};
+
+/**
+ * De tekst onderaan de factuur over betalen. Leeg veld = de standaardzin (hieronder doorgegeven als
+ * `standaard`). Zelf getypte tekst mag {bedrag}, {datum}, {iban} en {nummer} bevatten; die worden ingevuld.
+ */
+export function betaalTekst(c, standaard, waarden) {
+  const eigen = String((c && c.betaaltekst) || '').trim();
+  if (!eigen) return { eigen: false, tekst: standaard };
+  const tekst = eigen.replace(/\{(bedrag|datum|iban|nummer)\}/g, (_, k) => waarden[k] ?? '');
+  return { eigen: true, tekst };
 }
 
 // ─── Het voorbeeld (een complete HTML-pagina, ook gebruikt om af te drukken) ─
@@ -124,7 +140,9 @@ export function factuurHtml(c = concept(), i = opslag.instellingen) {
 
   const kor = i.btw === 'kor'
     ? '<p class="klein na-totaal">Vrijgesteld van omzetbelasting op grond van de kleineondernemersregeling (KOR).</p>' : '';
-  const betaal = `<p>Wij verzoeken je het bedrag van <b>${eur(t.totaal)}</b> vóór <b>${nlDatum(verval)}</b> over te maken${i.iban ? ` op <b>${esc(i.iban)}</b>` : ''}${b.naam ? ` t.n.v. ${esc(b.naam)}` : ''}, onder vermelding van <b>${esc(c.nummer)}</b>.</p>`;
+  const betaalStandaard = `<p>Wij verzoeken je het bedrag van <b>${eur(t.totaal)}</b> vóór <b>${nlDatum(verval)}</b> over te maken${i.iban ? ` op <b>${esc(i.iban)}</b>` : ''}${b.naam ? ` t.n.v. ${esc(b.naam)}` : ''}, onder vermelding van <b>${esc(c.nummer)}</b>.</p>`;
+  const bz = betaalTekst(c, null, { bedrag: eur(t.totaal), datum: nlDatum(verval), iban: i.iban || '', nummer: c.nummer });
+  const betaal = bz.eigen ? `<p>${esc(bz.tekst).replace(/\n/g, '<br>')}</p>` : betaalStandaard;
 
   return `<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>${esc(i.titel || 'Factuur')} ${esc(c.nummer)}</title>
 <style>
@@ -180,6 +198,7 @@ export function factuurPdfModel(c = concept(), i = opslag.instellingen) {
   const rijen = c.regels.filter(r => String(r.omschr).trim() || num(r.prijs)).map(r => ({
     cellen: [r.omschr, String(num(r.aantal)).replace('.', ','), pdfBedrag(num(r.prijs)), pdfBedrag(num(r.aantal) * num(r.prijs))]
   }));
+  const bz = betaalTekst(c, null, { bedrag: pdfBedrag(t.totaal), datum: nlDatum(verval), iban: i.iban || '', nummer: c.nummer });
   const kolommen = [
     { kop: 'Omschrijving', breedte: 233 },
     { kop: 'Aantal', breedte: 55, rechts: true },
@@ -202,7 +221,7 @@ export function factuurPdfModel(c = concept(), i = opslag.instellingen) {
       { type: 'regel', label: 'Totaal', bedrag: t.totaal, totaal: true },
       ...(i.btw === 'kor' ? regels(['Vrijgesteld van omzetbelasting op grond van de kleineondernemersregeling (KOR).']) : []),
       ...regels([c.notitie]),
-      ...regels([`Wij verzoeken je het bedrag van ${pdfBedrag(t.totaal)} voor ${nlDatum(verval)} over te maken${i.iban ? ` op ${i.iban}` : ''}${b.naam ? ` t.n.v. ${b.naam}` : ''}, onder vermelding van ${c.nummer}.`]),
+      ...regels(bz.eigen ? bz.tekst.split('\n') : [`Wij verzoeken je het bedrag van ${pdfBedrag(t.totaal)} voor ${nlDatum(verval)} over te maken${i.iban ? ` op ${i.iban}` : ''}${b.naam ? ` t.n.v. ${b.naam}` : ''}, onder vermelding van ${c.nummer}.`]),
       ...(i.voettekst ? [{ type: 'voet', tekst: i.voettekst }] : [])
     ]
   };
@@ -239,7 +258,8 @@ export function mailTekst(c = concept(), i = opslag.instellingen) {
     c.klantNaam ? `Beste ${c.klantNaam},` : 'Beste klant,',
     '',
     `Hierbij ontvang je ${String(i.titel || 'factuur').toLowerCase()} ${c.nummer} (${pdfBedrag(t.totaal)}). In de bijlage vind je de pdf.`,
-    `Wil je het bedrag voor ${nlDatum(verval)} overmaken${i.iban ? ` op ${i.iban}` : ''}, onder vermelding van ${c.nummer}?`,
+    betaalTekst(c, `Wil je het bedrag voor ${nlDatum(verval)} overmaken${i.iban ? ` op ${i.iban}` : ''}, onder vermelding van ${c.nummer}?`,
+      { bedrag: pdfBedrag(t.totaal), datum: nlDatum(verval), iban: i.iban || '', nummer: c.nummer }).tekst,
     '',
     'Alvast bedankt en met vriendelijke groet,',
     b.naam || ''
@@ -316,6 +336,14 @@ export function renderFactuurmaker() {
         <div class="form-group"><label>Datum</label><input type="date" value="${esc(c.datum)}" onchange="fmVeld('datum',this.value)"></div>
         <div class="form-group"><label>Termijn (dgn)</label><input type="text" inputmode="numeric" value="${esc(c.termijn)}" oninput="fmVeld('termijn',this.value)"></div>
       </div>
+      <div class="form-group" style="margin-top:10px"><label>Betaaltekst onderaan <span class="muted">(leeg = standaardzin met bedrag, datum en IBAN)</span></label>
+        <textarea rows="3" placeholder="Bijvoorbeeld: Betaling is voltooid via bol.com." oninput="fmVeld('betaaltekst',this.value)">${esc(c.betaaltekst || '')}</textarea>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+          <button type="button" class="btn btn-sm" onclick="fmBetaalVoorbeeld('bol')">Bol.com: betaling voltooid</button>
+          <button type="button" class="btn btn-sm" onclick="fmBetaalVoorbeeld('')">Standaardzin terugzetten</button>
+        </div>
+        <div class="muted" style="font-size:12px;margin-top:4px">Je mag {bedrag}, {datum}, {iban} en {nummer} gebruiken; die worden ingevuld.</div>
+      </div>
     </div>
 
     <div class="card" style="padding:14px;margin-bottom:12px">
@@ -387,6 +415,13 @@ function fmVeld(naam, waarde) {
   }
   bewaar();
   if (naam === 'datum') renderFactuurmaker(); else tekenPreview();
+}
+
+function fmBetaalVoorbeeld(soort) {
+  const c = concept();
+  c.betaaltekst = soort ? BETAAL_VOORBEELDEN[soort] || '' : '';
+  bewaar();
+  renderFactuurmaker();
 }
 
 function fmKiesKlant(naam) {
@@ -551,6 +586,6 @@ function fmOpslaan() {
 }
 
 Object.assign(window, {
-  renderFactuurmaker, fmVeld, fmKiesKlant, fmRegel, fmVoegRegel, fmVerwijderRegel,
+  renderFactuurmaker, fmVeld, fmBetaalVoorbeeld, fmKiesKlant, fmRegel, fmVoegRegel, fmVerwijderRegel,
   fmKiesArtikel, fmInst, fmInstellingenOpen, fmLogo, fmWisLogo, fmNieuw, fmPrint, fmOpslaan, fmMail
 });

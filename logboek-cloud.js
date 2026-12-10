@@ -7,8 +7,8 @@
 //  - Elke fout wordt ingeslikt. Bestaat de tabel nog niet, dan stopt dit 24 uur (één melding).
 //  - Elke regel heeft een client_id; opnieuw versturen kan dus nooit een dubbele regel geven.
 
-import { getClient, heeftClient } from './supabase.js?v=20261203b';
-import { zetCloudSink } from './logboek.js?v=20261203b';
+import { getClient, heeftClient } from './supabase.js?v=20261210a';
+import { zetCloudSink } from './logboek.js?v=20261210a';
 
 const WACHTRIJ = 'xtenate_logboek_wachtrij';
 const UIT_TOT = 'xtenate_logboek_cloud_uit_tot';

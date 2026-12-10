@@ -29,15 +29,15 @@
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="theme.css?v=20261203b">
-<link rel="stylesheet" href="layout.css?v=20261203b">
-<link rel="stylesheet" href="components.css?v=20261203b">
-<link rel="stylesheet" href="systeem.css?v=20261203b">
-<link rel="stylesheet" href="glass.css?v=20261203b">
-<link rel="stylesheet" href="stijlen.css?v=20261203b">
-<link rel="stylesheet" href="polish.css?v=20261203b">
-<link rel="stylesheet" href="marge.css?v=20261203b">
-<link rel="stylesheet" href="responsive.css?v=20261203b">
+<link rel="stylesheet" href="theme.css?v=20261210a">
+<link rel="stylesheet" href="layout.css?v=20261210a">
+<link rel="stylesheet" href="components.css?v=20261210a">
+<link rel="stylesheet" href="systeem.css?v=20261210a">
+<link rel="stylesheet" href="glass.css?v=20261210a">
+<link rel="stylesheet" href="stijlen.css?v=20261210a">
+<link rel="stylesheet" href="polish.css?v=20261210a">
+<link rel="stylesheet" href="marge.css?v=20261210a">
+<link rel="stylesheet" href="responsive.css?v=20261210a">
 </head>
 <body>
 
@@ -1462,6 +1462,9 @@
     <div class="form-group"><label>Verkoopprijs (€)</label><input type="text" inputmode="decimal" id="cv-prijs" placeholder="bijv. 31,95"></div>
     <div class="form-group"><label>Ingekocht totaal (stuks)</label><input type="number" id="cv-ink" placeholder="0" min="0"></div>
     <div class="form-group"><label>Verkocht totaal (stuks)</label><input type="number" id="cv-vk" placeholder="0" min="0"></div>
+    <div class="form-group full" id="cv-koppel-groep"><label>Inkoopboeking koppelen <span style="color:var(--text-muted)">(optioneel, alleen bij een nieuw artikel)</span></label>
+      <select id="cv-koppel" aria-label="Inkoopboeking koppelen"><option value="">— later koppelen —</option></select>
+      <div style="font-size:12px;line-height:1.45;margin-top:5px;color:var(--text-secondary)">Kies de bankbetaling (rekening 7000) waarmee je dit artikel hebt ingekocht. Het hele bedrag wordt verdeeld over de ingekochte stuks hierboven en bepaalt de kostprijs. Zaten er meer artikelen in de betaling? Laat dit leeg en gebruik later Inkoop verwerken.</div></div>
     <div class="form-group"><label id="cv-26-label">Verkocht in 2026 (stuks)</label><input type="number" id="cv-26" placeholder="0" min="0"></div>
     <div class="form-group"><label id="cv-jaar-eind-label">Eindvoorraad 31-12-2026</label><input type="number" id="cv-jaar-eind" placeholder="leeg = niet vastgelegd" min="0"></div>
     <div class="form-sectie">Zoeken</div>
@@ -1545,6 +1548,6 @@
 </div>
 </div>
 
-<script type="module" src="app.js?v=20261203b"></script>
+<script type="module" src="app.js?v=20261210a"></script>
 </body>
 </html>

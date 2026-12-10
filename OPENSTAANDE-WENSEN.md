@@ -1,5 +1,7 @@
 # Openstaande wensen en afspraken (bijgewerkt 03-12-2026)
 
+## Gedaan 10-12-2026: factuurmaker eigen betaaltekst (bol.com-voorbeeld); nieuw voorraadartikel legt inkoop per jaar vast en kan aan een inkoopboeking worden gekoppeld.
+
 ## Gedaan 27-11 t/m 03-12-2026 (live, v20261203a)
 - Nieuwe onderdelen gecontroleerd: Marge per artikel (staffels), veilingvergelijking (HNVI), winst en verlies per jaar, logboek. Zie sessie-overzicht; alles getest met testdata, NIET met echte data.
 - Logboek: lokaal + cloud (logboek.sql). **Cloud-deel staat uit tot de gebruiker logboek.sql in Supabase uitvoert.**
