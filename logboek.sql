@@ -87,4 +87,7 @@ begin
   return jsonb_build_object('aantal', v_aantal, 'ok', true, 'eerste_fout_id', null);
 end $$;
 revoke all on function public.logboek_controle() from public, anon;
+-- Triggerfuncties kunnen alleen als trigger draaien; toch geen uitvoerrecht voor anderen (netjes en voor de controlequery).
+revoke all on function public.logboek_voor_insert() from public, anon, authenticated;
+revoke all on function public.logboek_niet_wijzigen() from public, anon, authenticated;
 grant execute on function public.logboek_controle() to authenticated;

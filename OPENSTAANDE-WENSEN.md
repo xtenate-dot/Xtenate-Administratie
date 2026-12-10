@@ -1,5 +1,13 @@
 # Openstaande wensen en afspraken (bijgewerkt 03-12-2026)
 
+## Gedaan 10-12-2026 (Opus): beveiliging en synchronisatie (v20261210b)
+- Beveiliging: SQL-functies en edge functions in de repo nagelopen: in orde (inlogcontrole, cron-geheim, CORS, bank per gebruiker).
+- Opgelost: HNVI-factuurimport toonde omschrijving onbeschermd (XSS), herstelpunt-reden idem.
+- logboek.sql: triggerfuncties geen uitvoerrecht meer voor anderen.
+- Nieuw: beveiliging_controle.sql (alleen lezen) — gebruiker moet dit in Supabase draaien voor de tabellen die NIET in de repo staan (boekingen, hnvi_loten, voorraadartikelen, relaties, app_data, bank_inbox, bank_koppelingen, ...). Uitkomst nog bespreken.
+- Sync opgelost: (1) nieuwere wijziging werd uit de wachtrij gewist als de oude net verstuurd werd; (2) twee verzendrondes tegelijk; (3) "nog niet verstuurd"-lijst van app_data stond alleen in geheugen -> na herladen overschreef de cloud lokale wijzigingen (facturen, voorraad, uren, ...); (4) wachtrij wordt nu over geladen cloudgegevens gelegd.
+- Nog open (sync): saveToSupabase doet delete+insert (niet atomair; wachtrij vangt het op). Twee apparaten tegelijk = laatste wint, geen conflictmelding. Anthropic-sleutel staat in de browser (xtenate_apikey).
+
 ## Gedaan 10-12-2026: factuurmaker eigen betaaltekst (bol.com-voorbeeld); nieuw voorraadartikel legt inkoop per jaar vast en kan aan een inkoopboeking worden gekoppeld.
 
 ## Gedaan 27-11 t/m 03-12-2026 (live, v20261203a)

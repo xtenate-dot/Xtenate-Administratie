@@ -11,8 +11,8 @@
  * Fase 3A Implementation
  */
 
-import { logWachtrijWijziging } from './logboek.js?v=20261210a';
-import { getClient, heeftClient, leesbareFout } from './supabase.js?v=20261210a';
+import { logWachtrijWijziging } from './logboek.js?v=20261210b';
+import { getClient, heeftClient, leesbareFout } from './supabase.js?v=20261210b';
 
 // ===== NOODREM =====
 export function syncIsAangezet() {
@@ -1488,11 +1488,21 @@ export async function deleteFromSupabase(id, type = 'auto') {
 
 // ===== SYNC PENDING QUEUE =====
 
+let wachtrijBezig = false;
+
 export async function syncPendingQueue() {
   if (!heeftClient()) {
     console.log('⚠️  Supabase not available, skipping sync');
     return;
   }
+  // Nooit twee rondes tegelijk (autosync én het laden kunnen dit aanroepen): dan zou hetzelfde item
+  // dubbel worden verstuurd en telden de pogingen twee keer op.
+  if (wachtrijBezig) return;
+  wachtrijBezig = true;
+  try { return await syncPendingQueueRonde(); } finally { wachtrijBezig = false; }
+}
+
+async function syncPendingQueueRonde() {
   
   // Verwijderen gaat voor. Staat er zowel een 'create' als een 'delete' voor
   // hetzelfde ding, dan moet het verwijderen als laatste gebeuren — anders
@@ -1531,7 +1541,9 @@ export async function syncPendingQueue() {
       }
       
       if (success) {
-        clearPendingQueueItem(key);
+        // Alleen weghalen als er tijdens het versturen geen nieuwere wijziging op dezelfde sleutel is
+        // gezet. Anders zou die nieuwere versie uit de wachtrij verdwijnen en de cloud de oude houden.
+        if (pendingQueue[key] === pending) clearPendingQueueItem(key);
         synced++;
       } else {
         pending.status = 'pending';

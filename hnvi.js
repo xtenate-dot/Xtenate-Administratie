@@ -1,16 +1,16 @@
 // hnvi.js — HNVI/Xtenate voorraadbeheer, inclusief AI-factuurimport.
 
-import { bedragUit, ddmm, esc, fmt, leegVlak } from './helpers.js?v=20261210a';
-import { maakSorteerbaar } from './tables.js?v=20261210a';
-import { openApiKeyModal } from './modals.js?v=20261210a';
-import { saveHnviData, state } from './storage.js?v=20261210a';
+import { bedragUit, ddmm, esc, fmt, leegVlak } from './helpers.js?v=20261210b';
+import { maakSorteerbaar } from './tables.js?v=20261210b';
+import { openApiKeyModal } from './modals.js?v=20261210b';
+import { saveHnviData, state } from './storage.js?v=20261210b';
 
 /** Globaal boekjaar vertaald naar het hnvi-filter: 'all' betekent hier ''. */
 const hnviJaar = () => (state.huidigJaar === 'all' ? '' : (state.huidigJaar || ''));
-import { splitsLoten, lotAantal, lotVerkochtStuks } from './hnvilot.js?v=20261210a';
-import { saveHnviToSupabase, deleteFromSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261210a';
-import { downloadModelPdf } from './pdf.js?v=20261210a';
-import { renderVeilingVergelijk } from './hnvi-veilingen.js?v=20261210a';
+import { splitsLoten, lotAantal, lotVerkochtStuks } from './hnvilot.js?v=20261210b';
+import { saveHnviToSupabase, deleteFromSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261210b';
+import { downloadModelPdf } from './pdf.js?v=20261210b';
+import { renderVeilingVergelijk } from './hnvi-veilingen.js?v=20261210b';
 
 /** De loten zoals ze nu op het scherm staan: status- en jaarfilter meegenomen. */
 function zichtbareLoten() {
@@ -495,7 +495,7 @@ Als er meerdere identieke items zijn (bijv 4x iPhone SE) maak dan voor elk een a
         <th style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--border-default);color:var(--text-secondary);font-weight:500">Inkoop incl.</th>
       </tr></thead>
       <tbody>${state.hnviImportItems.map(i => `<tr>
-        <td style="padding:7px 8px;border-bottom:1px solid var(--border-default)">${i.omschrijving}</td>
+        <td style="padding:7px 8px;border-bottom:1px solid var(--border-default)">${esc(i.omschrijving)}</td>
         <td style="padding:7px 8px;border-bottom:1px solid var(--border-default);color:var(--text-secondary)">${i.datum.slice(8,10)}-${i.datum.slice(5,7)}</td>
         <td style="padding:7px 8px;border-bottom:1px solid var(--border-default);text-align:right;font-weight:500">${fmt2(i.inkoop)}</td>
       </tr>`).join('')}</tbody>

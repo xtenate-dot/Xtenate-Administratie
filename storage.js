@@ -4,7 +4,7 @@
 // verwijzen zonder dat we losse globale variabelen nodig hebben.
 
 // Fase 3A: Import Supabase client v2 (pending queue + RLS)
-import { logInstelling } from './logboek.js?v=20261210a';
+import { logInstelling } from './logboek.js?v=20261210b';
 import {
   loadBoekingenFromSupabase,
   loadHnviFromSupabase,
@@ -20,14 +20,30 @@ import {
   saveAppData,
   loadAppData,
   laatsteAppDataFout
-} from './supabase-client-v2.js?v=20261210a';
+} from './supabase-client-v2.js?v=20261210b';
 
 /**
  * Stuurt een los lijstje (groepen, facturen, tellers) naar de cloud zonder
  * erop te wachten. Mislukt het, dan blijft het lokaal staan en probeert de
  * automatische synchronisatie het straks opnieuw.
  */
-const appDataVuil = new Set();
+// Welke sleutels nog niet in de cloud staan. Dit stond eerder alleen in het geheugen: herlaadde je
+// de pagina voordat het versturen lukte (offline, sessie verlopen), dan was de markering weg en
+// overschreef de oudere cloudversie bij het volgende laden je lokale wijziging. Nu bewaard in de browser.
+const VUIL_SLEUTEL = 'xtenate_appdata_vuil';
+const appDataVuil = new Set((() => {
+  try { const l = JSON.parse(localStorage.getItem(VUIL_SLEUTEL) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; }
+})());
+const bewaarVuil = () => { try { localStorage.setItem(VUIL_SLEUTEL, JSON.stringify([...appDataVuil])); } catch { /* vol of geblokkeerd */ } };
+const markeerVuil = sleutel => { appDataVuil.add(sleutel); bewaarVuil(); };
+const wisVuil = sleutel => { if (appDataVuil.delete(sleutel)) bewaarVuil(); };
+
+// Versie per sleutel: een geslaagde verzending mag de markering alleen weghalen als er intussen geen
+// nieuwere wijziging is bijgekomen (anders zou een oudere, geslaagde poging de nieuwe "vergeten").
+const appDataVersie = {};
+
+/** Sleutels met lokale wijzigingen die nog niet in de cloud staan; die mag het laden niet overschrijven. */
+export function appDataNietVerstuurd() { return new Set(appDataVuil); }
 
 // Aantal mislukte pogingen op rij, per sleutel — alleen opgehoogd door de
 // retry-lus hieronder (duwOpenstaandeAppData), niet door de eerste,
@@ -39,7 +55,8 @@ const APP_DATA_MAX_POGINGEN = 5;
 
 function duwAppData(sleutel, waarde) {
   logInstelling(sleutel);   // logboek; vangt eigen fouten op
-  appDataVuil.add(sleutel);
+  markeerVuil(sleutel);
+  const versie = appDataVersie[sleutel] = (appDataVersie[sleutel] || 0) + 1;
   // Een nieuwe wijziging krijgt een schone lei, ook als de vorige waarde van
   // deze sleutel al vastgelopen was — precies zoals addToPendingQueue() een
   // nieuwe boeking-wijziging ook altijd met attempts:0 begint, nooit met de
@@ -48,7 +65,7 @@ function duwAppData(sleutel, waarde) {
   // geklikt, terwijl er net nieuwe data is om te versturen.
   delete appDataPogingen[sleutel];
   saveAppData(sleutel, waarde)
-    .then(ok => { if (ok) { appDataVuil.delete(sleutel); delete appDataPogingen[sleutel]; } })
+    .then(ok => { if (ok && appDataVersie[sleutel] === versie) { wisVuil(sleutel); delete appDataPogingen[sleutel]; } })
     .catch(() => {});
 }
 
@@ -64,10 +81,10 @@ export async function duwOpenstaandeAppData() {
   for (const sleutel of [...appDataVuil]) {
     if ((appDataPogingen[sleutel] || 0) >= APP_DATA_MAX_POGINGEN) continue;
     const waarde = appDataWaarde(sleutel);
-    if (waarde === undefined) { appDataVuil.delete(sleutel); delete appDataPogingen[sleutel]; continue; }
+    if (waarde === undefined) { wisVuil(sleutel); delete appDataPogingen[sleutel]; continue; }
+    const versie = appDataVersie[sleutel] || 0;
     if (await saveAppData(sleutel, waarde)) {
-      appDataVuil.delete(sleutel);
-      delete appDataPogingen[sleutel];
+      if ((appDataVersie[sleutel] || 0) === versie) { wisVuil(sleutel); delete appDataPogingen[sleutel]; }
     } else {
       appDataPogingen[sleutel] = (appDataPogingen[sleutel] || 0) + 1;
     }
@@ -855,6 +872,43 @@ state.hnviImportItems = [];
  * 3. Load pending queue for recovery
  * 4. Retry syncing pending items
  */
+/**
+ * Wijzigingen in de wachtrij zijn nog niet in de cloud. Na het laden uit de cloud zouden ze dus
+ * "verdwijnen" uit beeld (ze staan wel nog in de wachtrij en gaan later alsnog mee). Hier worden ze
+ * opnieuw over de geladen gegevens gelegd, zodat je ziet wat je echt hebt ingevoerd.
+ */
+export function pasWachtrijToe() {
+  try {
+    const zelfde = (a, b) => String(a) === String(b);
+    for (const p of Object.values(pendingQueue)) {
+      if (!p || p.id == null) continue;
+      if (p.operation === 'delete') {
+        if (p.soort === 'hnvi') state.HNVI_LOTS = state.HNVI_LOTS.filter(x => !zelfde(x.id, p.id));
+        else if (p.soort === 'cover') state.COVERS = state.COVERS.filter(x => !zelfde(x.id, p.id));
+        else if (p.soort === 'boeking') {
+          state.TX = state.TX.filter(x => !zelfde(x.id, p.id));
+          state.HIST_TX = state.HIST_TX.filter(x => !zelfde(x.id, p.id));
+        }
+        continue;   // 'auto': onbekend waar het stond, dan niets aanraken
+      }
+      if (!p.data) continue;
+      const leg = (lijst, extraVelden = true) => {
+        const i = lijst.findIndex(x => zelfde(x.id, p.id));
+        if (i >= 0) { lijst[i] = extraVelden ? { ...lijst[i], ...p.data } : p.data; return true; }
+        return false;
+      };
+      if (p.operation === 'hnvi') { if (!leg(state.HNVI_LOTS, false)) state.HNVI_LOTS.push(p.data); }
+      else if (p.operation === 'cover') { if (!leg(state.COVERS, false)) state.COVERS.push(p.data); }
+      else if (p.operation === 'create' || p.operation === 'update') {
+        // Een boeking in de wachtrij bevat alleen de cloudvelden; lokale extra velden blijven behouden.
+        if (!leg(state.TX) && !leg(state.HIST_TX)) (p.isHistoric ? state.HIST_TX : state.TX).push({ ...p.data });
+      }
+    }
+  } catch (err) {
+    console.warn('Wachtrij over de geladen gegevens leggen mislukt:', err.message);
+  }
+}
+
 export async function loadDataHybrid() {
   console.log('📦 Loading data (hybrid: Supabase → localStorage fallback)...');
   
@@ -938,6 +992,10 @@ export async function loadDataHybrid() {
     try {
       const extra = await loadAppData();
       if (extra) {
+        // Lokale wijzigingen die nog niet in de cloud staan, gaan voor: de cloudversie is dan ouder.
+        const nietVerstuurd = [...appDataVuil].filter(k => k in extra);
+        for (const k of nietVerstuurd) delete extra[k];
+        if (nietVerstuurd.length) console.log(`⏳ Lokale wijzigingen gaan voor op de cloud (nog niet verstuurd): ${nietVerstuurd.join(', ')}`);
         if (Array.isArray(extra.groepen) && extra.groepen.length) {
           state.GROEPEN = extra.groepen.filter(g => g && g.id && g.naam);
           console.log(`✅ Groepen uit Supabase: ${state.GROEPEN.length}`);
@@ -1067,6 +1125,7 @@ export async function loadDataHybrid() {
 
   // Load pending queue (recovery from offline changes)
   loadPendingQueue();
+  pasWachtrijToe();
   const pendingCount = Object.keys(pendingQueue).length;
   if (pendingCount > 0) {
     console.log(`⏳ Found ${pendingCount} pending items, attempting sync...`);
