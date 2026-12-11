@@ -5,17 +5,17 @@
 // ongewijzigd: elke tegel roept dezelfde globale functie aan als het
 // zijbalk-item, dus er verandert niets aan wat ze doen.
 
-import { herstelpuntenBlok } from './herstelpunt.js?v=20261211a';
-import { logLijst, soortLabel, actieLabel } from './logboek.js?v=20261211a';
-import { haalCloudLogboek, controleerCloudLogboek, cloudStatus } from './logboek-cloud.js?v=20261211a';
-import { cloudBackupBlok } from './cloudbackup.js?v=20261211a';
-import { draaiControles } from './controle.js?v=20261211a';
-import { esc } from './helpers.js?v=20261211a';
-import { saveVoorraadInstellingen, standaardMinVoorraad, saveControleInstellingen, CONTROLE_INSTELLINGEN, saveBtwInstellingen, BTW_INSTELLINGEN, saveBedrijfsgegevens, BEDRIJFSGEGEVENS, saveKmInstellingen, KM_INSTELLINGEN, saveFactuurInstellingen, FACTUUR_INSTELLINGEN, appDataStatus, state, rekeningenLijst, bankKoppelingDagenTotVerval } from './storage.js?v=20261211a';
-import { werkBankKoppelingRekBijInSupabase } from './supabase-client-v2.js?v=20261211a';
-import { hertekenHuidigePagina } from './ui.js?v=20261211a';
-import { getPendingItems } from './supabase-client-v2.js?v=20261211a';
-import { syncNu } from './autosync.js?v=20261211a';
+import { herstelpuntenBlok } from './herstelpunt.js?v=20261211b';
+import { logLijst, soortLabel, actieLabel } from './logboek.js?v=20261211b';
+import { haalCloudLogboek, controleerCloudLogboek, cloudStatus } from './logboek-cloud.js?v=20261211b';
+import { cloudBackupBlok } from './cloudbackup.js?v=20261211b';
+import { draaiControles } from './controle.js?v=20261211b';
+import { esc } from './helpers.js?v=20261211b';
+import { saveVoorraadInstellingen, standaardMinVoorraad, saveControleInstellingen, CONTROLE_INSTELLINGEN, saveBtwInstellingen, BTW_INSTELLINGEN, saveBedrijfsgegevens, BEDRIJFSGEGEVENS, saveKmInstellingen, KM_INSTELLINGEN, saveFactuurInstellingen, FACTUUR_INSTELLINGEN, appDataStatus, state, rekeningenLijst, bankKoppelingDagenTotVerval } from './storage.js?v=20261211b';
+import { werkBankKoppelingRekBijInSupabase } from './supabase-client-v2.js?v=20261211b';
+import { hertekenHuidigePagina } from './ui.js?v=20261211b';
+import { getPendingItems } from './supabase-client-v2.js?v=20261211b';
+import { syncNu } from './autosync.js?v=20261211b';
 
 const el = id => document.getElementById(id);
 

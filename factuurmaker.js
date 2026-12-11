@@ -6,10 +6,10 @@
 // (zie facturen.js). De voorraad en de boekingen worden NIET aangepast: de
 // verkoop komt via de bank binnen, zoals altijd.
 
-import { state, BEDRIJFSGEGEVENS, bewaarFactuurmakerInstellingen } from './storage.js?v=20261211a';
-import { esc, fmt } from './helpers.js?v=20261211a';
-import { modelNaarPdf } from './pdf.js?v=20261211a';
-import { voegFactuurToe, werkFactuurBij, vindFactuur, plusDagen, vandaagISO, standaardTermijn, factuurnummerInGebruik } from './facturen.js?v=20261211a';
+import { state, BEDRIJFSGEGEVENS, bewaarFactuurmakerInstellingen } from './storage.js?v=20261211b';
+import { esc, fmt } from './helpers.js?v=20261211b';
+import { modelNaarPdf } from './pdf.js?v=20261211b';
+import { voegFactuurToe, werkFactuurBij, vindFactuur, plusDagen, vandaagISO, standaardTermijn, factuurnummerInGebruik } from './facturen.js?v=20261211b';
 
 const KEY = 'xtenate_factuurmaker';
 const el = id => document.getElementById(id);
@@ -232,10 +232,10 @@ export function factuurPdfModel(c = concept(), i = opslag.instellingen) {
  * Oudere facturen hebben geen `maker`-gegevens: dan komt het adres uit de relatie (`relatie`) en wordt
  * KOR/21% afgeleid uit het opgeslagen bedrag. Geeft null als de factuur geen regels heeft.
  */
-export async function opgeslagenFactuurModel(f, relatie = null) {
-  if (!f || !Array.isArray(f.regels) || !f.regels.length) return null;
+function herbouwFactuur(f, relatie) {
   const m = f.maker || {};
-  const i = { ...opslag.instellingen };
+  const i = { ...opslag.instellingen, ...(m.inst || {}) };
+  if (m.inst) i.logo = opslag.instellingen.logo;   // het logo zelf wordt niet per factuur bewaard
   const sub = f.regels.reduce((s, r) => s + num(r.aantal) * num(r.prijs), 0);
   i.btw = m.btw || (Math.abs(Math.round(sub * 121) / 100 - f.bedrag) < 0.015 && sub > 0 ? 'btw21' : 'kor');
   const dagen = Math.round((Date.parse(f.vervaldatum) - Date.parse(f.datum)) / 86400000);
@@ -248,10 +248,37 @@ export async function opgeslagenFactuurModel(f, relatie = null) {
     termijn: Number.isFinite(dagen) && dagen >= 0 ? dagen : standaardTermijn('debiteur'),
     regels: f.regels, notitie: m.notitie || '', betaaltekst: m.betaaltekst || ''
   };
-  const model = factuurPdfModel(c, i);
-  const logo = await logoAlsJpeg(i.logo, i.logoRechts ? 'rechts' : 'links');
-  if (logo) model.logo = logo;
-  return model;
+  return { c, i };
+}
+
+/** HTML van de opgeslagen factuur: precies dezelfde opmaak als in de factuurmaker. Null zonder regels. */
+export function opgeslagenFactuurHtml(f, relatie = null) {
+  if (!f || !Array.isArray(f.regels) || !f.regels.length) return null;
+  const { c, i } = herbouwFactuur(f, relatie);
+  return { html: factuurHtml(c, i), titel: `${i.titel || 'Factuur'} ${c.nummer}`.trim() };
+}
+
+/** Opent het afdrukvenster (kies daar "Opslaan als pdf") voor een opgeslagen factuur. */
+export function printOpgeslagenFactuur(f, relatie = null) {
+  const r = opgeslagenFactuurHtml(f, relatie);
+  if (!r) return false;
+  const fr = document.createElement('iframe');
+  fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+  fr.srcdoc = r.html;
+  const oudeTitel = document.title;
+  const klaar = () => { document.title = oudeTitel; setTimeout(() => fr.remove(), 500); };
+  fr.onload = () => {
+    setTimeout(() => {
+      try {
+        document.title = r.titel;   // bepaalt de bestandsnaam bij "Opslaan als pdf"
+        window.addEventListener('afterprint', klaar, { once: true });
+        fr.contentWindow.focus(); fr.contentWindow.print();
+      } catch { klaar(); alert('Afdrukken lukt niet vanuit dit venster.'); }
+      setTimeout(klaar, 60000);
+    }, 250);
+  };
+  document.body.appendChild(fr);
+  return true;
 }
 
 /** Zet het opgeslagen logo om naar jpeg-bytes (pdf.js kan alleen jpeg), op wit. */
@@ -603,7 +630,8 @@ function fmOpslaan() {
     maker: {
       klantAdres: c.klantAdres || '', klantPlaats: c.klantPlaats || '', klantRef: c.klantRef || '',
       klantEmail: c.klantEmail || '', notitie: c.notitie || '', betaaltekst: c.betaaltekst || '',
-      btw: opslag.instellingen.btw
+      btw: opslag.instellingen.btw,
+      inst: { ...opslag.instellingen, logo: '' }   // indeling van dat moment (zonder logo)
     }
   };
   const bestaand = c.opgeslagenId && vindFactuur(c.opgeslagenId);

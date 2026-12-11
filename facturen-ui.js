@@ -14,16 +14,16 @@ import {
   facturenVan, openstaandSaldo, factuurnummerInGebruik,
   vindBoeking, koppelBetaling, ontkoppelBetaling,
   ouderdomsanalyse, OUDERDOM_VOLGORDE
-} from './facturen.js?v=20261211a';
-import { esc, fmt, ddmm, bedragUit, leegVlak, isInkomst, isUitgave, weergaveNaam } from './helpers.js?v=20261211a';
-import { downloadModelPdf } from './pdf.js?v=20261211a';
-import { opgeslagenFactuurModel } from './factuurmaker.js?v=20261211a';
-import { state, grootboekNamen, grootboekOptgroepen, BEDRIJFSGEGEVENS } from './storage.js?v=20261211a';
-import { zoekBoekingen } from './search.js?v=20261211a';
-import { vindRelatieOpNaam, vindRelatie, zoekRelaties, maakRelatie, hernoemRelatie, voegRelatiesSamen, herlaadRelaties, bewaarRelatieAdres, relatieNummer, zorgRelatienummer } from './relaties.js?v=20261211a';
-import { maakHerinnering } from './herinnering.js?v=20261211a';
-import { bijlagenVan, voegBonnetjeToe, bonnetjesBeschikbaar } from './bonnetjes.js?v=20261211a';
-import { kiesFactuurUpload, resetFactuurUpload, wachtendFactuurBestand, toonBestaandeBijlage, kiesMeerdereFacturen, overslaanFactuur, leegRij, rij, zetRijUi, volgendeInRij } from './factuurupload.js?v=20261211a';
+} from './facturen.js?v=20261211b';
+import { esc, fmt, ddmm, bedragUit, leegVlak, isInkomst, isUitgave, weergaveNaam } from './helpers.js?v=20261211b';
+import { downloadModelPdf } from './pdf.js?v=20261211b';
+import { printOpgeslagenFactuur } from './factuurmaker.js?v=20261211b';
+import { state, grootboekNamen, grootboekOptgroepen, BEDRIJFSGEGEVENS } from './storage.js?v=20261211b';
+import { zoekBoekingen } from './search.js?v=20261211b';
+import { vindRelatieOpNaam, vindRelatie, zoekRelaties, maakRelatie, hernoemRelatie, voegRelatiesSamen, herlaadRelaties, bewaarRelatieAdres, relatieNummer, zorgRelatienummer } from './relaties.js?v=20261211b';
+import { maakHerinnering } from './herinnering.js?v=20261211b';
+import { bijlagenVan, voegBonnetjeToe, bonnetjesBeschikbaar } from './bonnetjes.js?v=20261211b';
+import { kiesFactuurUpload, resetFactuurUpload, wachtendFactuurBestand, toonBestaandeBijlage, kiesMeerdereFacturen, overslaanFactuur, leegRij, rij, zetRijUi, volgendeInRij } from './factuurupload.js?v=20261211b';
 export { kiesFactuurUpload, kiesMeerdereFacturen, overslaanFactuur };
 
 const el = id => document.getElementById(id);
@@ -771,15 +771,15 @@ function factuurModel(f) {
   };
 }
 
-export async function downloadFactuurPdf(id) {
+export function downloadFactuurPdf(id) {
   const f = vindFactuur(id);
   if (!f) return;
-  // Facturen die in de factuurmaker zijn opgesteld: dezelfde echte factuur als daar (met regels, adres, logo).
+  // Facturen die in de factuurmaker zijn opgesteld: precies dezelfde factuur als daar (afdrukvenster -> "Opslaan als pdf").
   if (f.soort === 'debiteur' && Array.isArray(f.regels) && f.regels.length) {
     try {
-      const model = await opgeslagenFactuurModel(f, (f.relatieId ? vindRelatie(f.relatieId) : null) || vindRelatieOpNaam(f.relatie));
-      if (model) { downloadModelPdf(model, `factuur-${f.factuurnummer || f.id}.pdf`); return; }
-    } catch (e) { console.warn('factuur-pdf uit factuurmaker mislukt, valt terug op overzicht', e); }
+      const relatie = (f.relatieId ? vindRelatie(f.relatieId) : null) || vindRelatieOpNaam(f.relatie);
+      if (printOpgeslagenFactuur(f, relatie)) return;
+    } catch (e) { console.warn('factuur uit factuurmaker mislukt, valt terug op overzicht', e); }
   }
   downloadModelPdf(factuurModel(f), `factuur-${f.factuurnummer || f.id}.pdf`);
 }
