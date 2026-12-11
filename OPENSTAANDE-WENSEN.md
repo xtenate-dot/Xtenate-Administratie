@@ -1,5 +1,12 @@
 # Openstaande wensen en afspraken (bijgewerkt 11-12-2026)
 
+## Gedaan 11-12-2026 (v20261211f, Opus): voorraad volgt ingekocht/verkocht
+- Aanleiding: belasting toonde bij covers EUR 210 inkoopkosten (verkocht) EN EUR 210 "nog op de plank". Oorzaak: kosten = prijs x jaren[jaar].verkocht, plank = prijs x Huidige voorraad (art.voorraad); twee losse velden. Bij "Verkocht in 2026" invullen bleef Huidige voorraad staan (en het vinkje "Ook bij de voorraad optellen" verhoogde die wel). De winst klopte; alleen de plankwaarde was te hoog.
+- Artikelvenster (lopend jaar): Huidige voorraad beweegt live mee met wijzigingen in "Ingekocht in" (+) en "Verkocht in" (-); alleen het verschil wordt verrekend, handmatig overschrijven blijft kan. Reden in voorraadlog wordt Inkoop/Verkoop. Onder Huidige voorraad een melding als begin + ingekocht - verkocht (+ retour) afwijkt van het ingevulde aantal.
+- Belasting: let-op als bij artikelen (lopend jaar) de voorraad niet klopt met begin + ingekocht - verkocht. Berekening zelf niet gewijzigd.
+- Bestaande artikelen die al scheef staan worden NIET automatisch gecorrigeerd (geen datawijziging zonder ja): gebruiker past Huidige voorraad zelf aan; de melding noemt het verwachte aantal. Controle-pagina had dezelfde check al ("voorraadtelling klopt niet").
+- Getest met jsdom (voorraad-test: 4 ingekocht, 3 verkocht -> voorraad 1; 3x15 + 1x15 = 60 ingekocht).
+
 ## Gedaan 11-12-2026 (v20261211e, Opus): boeking splitsen
 - Nieuw splitsen.js: knop "Splitsen..." in het boekingsvenster (alleen bij bewerken) en "Splits en koppel" in het factuur-koppelvenster als de betaling groter is dan wat de factuur nog nodig heeft. Delen krijgen elk een eigen grootboek (type volgt: 601 = prive_opname, 600 = prive_storting; bij geld eruit is 600 niet kiesbaar, bij geld erin 601 niet). Laatste deel is altijd de rest, dus totaal = bankbedrag.
 - Deel 1 behoudt het oorspronkelijke id (bonnetjes, factuurkoppelingen, artikelen/inkoopregels blijven eraan hangen); overige delen krijgen een nieuw id uit state.nxtTx, bron 'handmatig', dezelfde datum/naam/rek/relatie/kostenplaats. Historische boeking: delen blijven in HIST_TX.

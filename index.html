@@ -29,15 +29,15 @@
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="theme.css?v=20261211e">
-<link rel="stylesheet" href="layout.css?v=20261211e">
-<link rel="stylesheet" href="components.css?v=20261211e">
-<link rel="stylesheet" href="systeem.css?v=20261211e">
-<link rel="stylesheet" href="glass.css?v=20261211e">
-<link rel="stylesheet" href="stijlen.css?v=20261211e">
-<link rel="stylesheet" href="polish.css?v=20261211e">
-<link rel="stylesheet" href="marge.css?v=20261211e">
-<link rel="stylesheet" href="responsive.css?v=20261211e">
+<link rel="stylesheet" href="theme.css?v=20261211f">
+<link rel="stylesheet" href="layout.css?v=20261211f">
+<link rel="stylesheet" href="components.css?v=20261211f">
+<link rel="stylesheet" href="systeem.css?v=20261211f">
+<link rel="stylesheet" href="glass.css?v=20261211f">
+<link rel="stylesheet" href="stijlen.css?v=20261211f">
+<link rel="stylesheet" href="polish.css?v=20261211f">
+<link rel="stylesheet" href="marge.css?v=20261211f">
+<link rel="stylesheet" href="responsive.css?v=20261211f">
 </head>
 <body>
 
@@ -1424,7 +1424,8 @@
       <select id="cv-cat" aria-label="Productgroep"></select>
     </div>
     <div class="form-sectie">Voorraad</div>
-    <div class="form-group"><label>Huidige voorraad</label><input type="number" id="cv-vrd" placeholder="0" min="0"></div>
+    <div class="form-group"><label>Huidige voorraad</label><input type="number" id="cv-vrd" placeholder="0" min="0">
+      <div id="cv-vrd-hint" style="font-size:12px;line-height:1.45;margin-top:5px;color:var(--text-secondary)"></div></div>
     <div class="form-group"><label>Melden onder <span style="color:var(--text-muted)" id="cv-min-hint">(standaard 3)</span></label><input type="number" id="cv-min" placeholder="3" min="0"></div>
     <div class="form-group">
       <label>Reden van de voorraadwijziging</label>
@@ -1550,6 +1551,6 @@
 </div>
 </div>
 
-<script type="module" src="app.js?v=20261211e"></script>
+<script type="module" src="app.js?v=20261211f"></script>
 </body>
 </html>

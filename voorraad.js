@@ -1,23 +1,23 @@
 // voorraad.js — Voorraad: kerncijfers, groepen per tab en voorraad per jaar.
 
-import { esc, fmt, gbCode } from './helpers.js?v=20261211e';
-import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261211e';
+import { esc, fmt, gbCode } from './helpers.js?v=20261211f';
+import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261211f';
 import {
   standaardMinVoorraad, groepId, groepNaam, saveCoversData, saveGroepen, standaardGroep, state,
   grootboekNamen
-} from './storage.js?v=20261211e';
-import { maakSorteerbaar } from './tables.js?v=20261211e';
-import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad, inkoopprijzenUitBank } from './belasting.js?v=20261211e';
+} from './storage.js?v=20261211f';
+import { maakSorteerbaar } from './tables.js?v=20261211f';
+import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad, inkoopprijzenUitBank } from './belasting.js?v=20261211f';
 import {
   bankPrijzenNu, inkoopprijsVan as _inkoopprijsVan, verkoopprijsVan,
   inkoopwaardeVan as _inkoopwaardeVan, verkoopwaardeVan as _verkoopwaardeVan,
   margeVan as _margeVan, omzetVan as _omzetVan, totalenVan
-} from './voorraadwaarde.js?v=20261211e';
-import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261211e';
-import { downloadModelPdf } from './pdf.js?v=20261211e';
-import { lopendJaar } from './jaren.js?v=20261211e';
-import { losseInkoopBetalingen, koppelInkoopAanArtikel, inkopenVan } from './artikelregels.js?v=20261211e';
-import { meld } from './dialoog.js?v=20261211e';
+} from './voorraadwaarde.js?v=20261211f';
+import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261211f';
+import { downloadModelPdf } from './pdf.js?v=20261211f';
+import { lopendJaar } from './jaren.js?v=20261211f';
+import { losseInkoopBetalingen, koppelInkoopAanArtikel, inkopenVan } from './artikelregels.js?v=20261211f';
+import { meld } from './dialoog.js?v=20261211f';
 
 const el = id => document.getElementById(id);
 
@@ -1239,6 +1239,29 @@ export function openCoverEdit(id) {
   eindstandHandler = berekenEindstand;
   ['cv-26', 'cv-ink-jaar'].forEach(v => el(v)?.addEventListener('input', berekenEindstand));
 
+  // Huidige voorraad beweegt mee met wat je bij Ingekocht en Verkocht wijzigt (alleen lopend jaar).
+  // Zo blijft "nog op de plank" in de belasting kloppen met wat je verkocht hebt, zonder dat je het twee keer invult.
+  // Je kunt de voorraad daarna nog steeds zelf aanpassen: er wordt alleen het verschil verrekend.
+  let eerderInk = getal('cv-ink-jaar') ?? 0, eerderVerk = getal('cv-26') ?? 0;
+  const volgVoorraad = () => {
+    const ink = getal('cv-ink-jaar') ?? 0, verk = getal('cv-26') ?? 0;
+    const delta = (ink - eerderInk) - (verk - eerderVerk);
+    const inkWijzigde = ink !== eerderInk;
+    eerderInk = ink; eerderVerk = verk;
+    if (j === lopendJaar() && delta) {
+      el('cv-vrd').value = (getal('cv-vrd') ?? Number(c.voorraad) ?? 0) + delta;
+      if (el('cv-reden')) el('cv-reden').value = inkWijzigde && delta > 0 ? 'Inkoop' : delta < 0 ? 'Verkoop' : 'Correctie';
+    }
+    toonVoorraadHint(c, j);
+  };
+  if (voorraadVolgHandler) ['cv-26', 'cv-ink-jaar'].forEach(v => el(v)?.removeEventListener('input', voorraadVolgHandler));
+  voorraadVolgHandler = volgVoorraad;
+  ['cv-26', 'cv-ink-jaar'].forEach(v => el(v)?.addEventListener('input', volgVoorraad));
+  el('cv-vrd').removeEventListener('input', voorraadHintHandler || (() => {}));
+  voorraadHintHandler = () => toonVoorraadHint(c, j);
+  el('cv-vrd').addEventListener('input', voorraadHintHandler);
+  toonVoorraadHint(c, j);
+
   // De hint moet meebewegen met de velden waar hij van afhangt.
   ververBankPrijzen();
   ververInkoopprijsHint();
@@ -1253,6 +1276,26 @@ export function openCoverEdit(id) {
 }
 
 let eindstandHandler = null;
+let voorraadVolgHandler = null;
+let voorraadHintHandler = null;
+
+/** Toont onder Huidige voorraad wat Begin + Ingekocht − Verkocht oplevert, als dat afwijkt van wat er staat. */
+function toonVoorraadHint(c, j) {
+  const doel = el('cv-vrd-hint');
+  if (!doel) return;
+  doel.textContent = '';
+  if (j !== lopendJaar()) return;
+  const ink = getal('cv-ink-jaar'), verk = getal('cv-26');
+  if (ink == null && verk == null) return;
+  const begin = Number(c.jaren?.[String(Number(j) - 1)]?.eind) || 0;
+  const retour = Number(c.jaren?.[j]?.retour) || 0;
+  const verwacht = begin + (ink ?? 0) - (verk ?? 0) + retour;
+  const nu = getal('cv-vrd') ?? 0;
+  if (verwacht !== nu) {
+    doel.style.color = 'var(--semantic-warning-bright)';
+    doel.textContent = `Begin ${begin} + ingekocht ${ink ?? 0} \u2212 verkocht ${verk ?? 0}${retour ? ` + retour ${retour}` : ''} = ${verwacht}, maar hier staat ${nu}. In de belasting telt "nog op de plank" met dit aantal.`;
+  }
+}
 
 export function closeCoverModal() { el('modal-cover').classList.remove('open'); }
 

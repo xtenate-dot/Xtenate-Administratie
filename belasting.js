@@ -1,14 +1,14 @@
 // belasting.js — Belasting-pagina (indicatieve IB-berekening).
 
-import { splitsLoten } from './hnvilot.js?v=20261211e';
-import { tarievenVoor, ibDetail, pct, zelfstandigenaftrekAan, zetZelfstandigenaftrek, bewaarTarieven, herstelStandaardTarieven } from './tarieven.js?v=20261211e';
-import { lopendJaar, txVanJaar } from './jaren.js?v=20261211e';
-import { charts, dc, kleurVoorGb } from './charts.js?v=20261211e';
-import { ddmm, fmt, gbCode, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isPriveBetaaldeKost, isUitgave } from './helpers.js?v=20261211e';
-import { downloadModelPdf } from './pdf.js?v=20261211e';
-import { state, grootboekNamen } from './storage.js?v=20261211e';
-import { kmAftrek, kmTarief, totaalKmVanJaar } from './km.js?v=20261211e';
-import { totaalAfschrijvingVanJaar } from './activa.js?v=20261211e';
+import { splitsLoten } from './hnvilot.js?v=20261211f';
+import { tarievenVoor, ibDetail, pct, zelfstandigenaftrekAan, zetZelfstandigenaftrek, bewaarTarieven, herstelStandaardTarieven } from './tarieven.js?v=20261211f';
+import { lopendJaar, txVanJaar } from './jaren.js?v=20261211f';
+import { charts, dc, kleurVoorGb } from './charts.js?v=20261211f';
+import { ddmm, fmt, gbCode, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isPriveBetaaldeKost, isUitgave } from './helpers.js?v=20261211f';
+import { downloadModelPdf } from './pdf.js?v=20261211f';
+import { state, grootboekNamen } from './storage.js?v=20261211f';
+import { kmAftrek, kmTarief, totaalKmVanJaar } from './km.js?v=20261211f';
+import { totaalAfschrijvingVanJaar } from './activa.js?v=20261211f';
 
 
 /** Sleutel waaronder de handmatige posten van één jaar staan opgeslagen. */
@@ -644,6 +644,27 @@ export function renderBelasting() {
       soort: 'gunstig',
       tekst: `HNVI-controle OK: ${fmt(bank7010)} op GB 7010 = ${fmt(hnviLoten)} in loten ingevoerd.`
     });
+  }
+
+  // "Nog op de plank" rekent met het voorraadaantal; de inkoopkosten met het aantal verkochte stuks. Lopen die uit elkaar
+  // (iets verkocht maar de voorraad niet verlaagd, of andersom), dan telt dezelfde inkoop twee keer mee in beeld.
+  if (jaar === lopendJaar()) {
+    const vorig = String(Number(jaar) - 1);
+    const scheef = handelsartikelen.filter(art => {
+      const jr = art.jaren?.[jaar];
+      if (!jr || !(prijsPerStuk(art, prijzenUitBank, jaar) > 0)) return false;
+      const ink = Number(jr.inkoop) || 0, vk = Number(jr.verkocht) || 0;
+      if (!(ink > 0 || vk > 0)) return false;
+      const begin = Number(art.jaren?.[vorig]?.eind) || 0;
+      return begin + ink - vk + (Number(jr.retour) || 0) !== (Number(art.voorraad) || 0);
+    });
+    if (scheef.length) {
+      const namen = scheef.slice(0, 3).map(a => a.artikel).filter(Boolean).join(', ');
+      punten.push({
+        soort: 'let-op',
+        tekst: `Bij ${scheef.length} ${scheef.length === 1 ? 'artikel' : 'artikelen'} klopt de voorraad niet met begin + ingekocht − verkocht${namen ? ` (${escHtml(namen)}${scheef.length > 3 ? ', …' : ''})` : ''}. Daardoor kan "nog op de plank" te hoog of te laag zijn. Pas bij Voorraad het aantal aan; de winst rekent met het aantal verkochte stuks en verandert daardoor niet.`
+      });
+    }
   }
 
   const zonderPrijs = handelsartikelen.filter(a => !(prijsPerStuk(a, prijzenUitBank, jaar) > 0));
