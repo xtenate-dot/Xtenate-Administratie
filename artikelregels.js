@@ -5,12 +5,12 @@
 // en zet daar de opbrengst per kanaal (Bol.com, Marktplaats, overig) naast.
 // De voorraadtelling zelf (aantal stuks) wordt hier NIET door aangepast; de regels geven alleen prijzen.
 
-import { state, saveArtikelRegels, saveCoversData } from './storage.js?v=20261211f';
-import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261211f';
-import { legVast } from './voorraadlog.js?v=20261211f';
-import { esc, fmt } from './helpers.js?v=20261211f';
-import { lopendJaar, vandaagIso } from './jaren.js?v=20261211f';
-import { leesBestellingen } from './bol.js?v=20261211f';
+import { state, saveArtikelRegels, saveCoversData } from './storage.js?v=20261211g';
+import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261211g';
+import { legVast } from './voorraadlog.js?v=20261211g';
+import { esc, fmt } from './helpers.js?v=20261211g';
+import { lopendJaar, vandaagIso } from './jaren.js?v=20261211g';
+import { leesBestellingen } from './bol.js?v=20261211g';
 
 export const KANALEN = ['Bol.com', 'Marktplaats', 'Overig'];
 const el = id => document.getElementById(id);
@@ -615,6 +615,7 @@ export function openInkoopLijst() {
     <div class="pm-inhoud">
       <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">
         <select onchange="zetInkoopLijst(this.value)" aria-label="Jaar">${jaren.map(y => `<option${y === jaar ? ' selected' : ''}>${esc(y)}</option>`).join('')}</select>
+        <button type="button" class="btn btn-sm" style="margin-left:auto" onclick="openBestellingenImport()">Bestellingen importeren…</button>
         <label style="font-size:14px"><input type="checkbox" ${ilAlleenOpen ? 'checked' : ''} onchange="zetInkoopLijst(null,this.checked)"> alleen nog te verwerken</label></div>
       <table class="pm-tabel"><thead><tr><th>Datum</th><th>Leverancier</th><th style="text-align:right">Bedrag</th><th>Artikelen</th><th></th></tr></thead><tbody>
       ${toon.map(t => { const rg = regelsVanTx(t.id); return `<tr><td>${esc(String(t.datum).slice(8, 10) + '-' + String(t.datum).slice(5, 7))}</td>
@@ -624,3 +625,6 @@ export function openInkoopLijst() {
         <td style="text-align:right"><button type="button" class="btn-details" onclick="openInkoopVerwerken('${esc(String(t.id))}')">${rg.length ? 'Wijzig' : 'Verwerk'}</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="muted" style="padding:14px">Alles is verwerkt.</td></tr>'}
       </tbody></table></div>`, true);
 }
+
+// Voor bestellingen.js (importvenster): dezelfde hulpmiddelen, zodat daar precies dezelfde inkoopregels ontstaan.
+export { toonVenster, regelsVanTx, verwerkVoorraadVerschil, naInkoopWijziging, nieuwId, artikelVan, r2, getal, regels as artikelRegelsLijst };
