@@ -2,19 +2,19 @@
 // controlelijst, de inkoop die wel en niet meetelt, het resultaat en de
 // aangifte. Alleen kijken; er wordt niets aangepast.
 
-import { state, saveCoversData } from './storage.js?v=20261211d';
-import { maakHerstelpunt } from './herstelpunt.js?v=20261211d';
-import { lopendJaar, txVanJaar, vandaagIso } from './jaren.js?v=20261211d';
-import { esc, fmt, MND_KORT, isUitgave } from './helpers.js?v=20261211d';
-import { aangifteModel, inkoopOverzicht, ibOver, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261211d';
-import { totaalUren, URENCRITERIUM } from './uren.js?v=20261211d';
+import { state, saveCoversData } from './storage.js?v=20261211e';
+import { maakHerstelpunt } from './herstelpunt.js?v=20261211e';
+import { lopendJaar, txVanJaar, vandaagIso } from './jaren.js?v=20261211e';
+import { esc, fmt, MND_KORT, isUitgave } from './helpers.js?v=20261211e';
+import { aangifteModel, inkoopOverzicht, ibOver, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261211e';
+import { totaalUren, URENCRITERIUM } from './uren.js?v=20261211e';
 const nlU = n => Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 1 });
-import { heeftBonnetje } from './bonnetjes.js?v=20261211d';
-import { korStatus } from './kor.js?v=20261211d';
-import { draaiControles } from './controle.js?v=20261211d';
-import { banksaldoTot } from './jaren.js?v=20261211d';
-import { telInbox } from './bankinbox.js?v=20261211d';
-import { facturenVan, restBedrag } from './facturen.js?v=20261211d';
+import { heeftBonnetje } from './bonnetjes.js?v=20261211e';
+import { korStatus } from './kor.js?v=20261211e';
+import { draaiControles } from './controle.js?v=20261211e';
+import { banksaldoTot } from './jaren.js?v=20261211e';
+import { telInbox } from './bankinbox.js?v=20261211e';
+import { facturenVan, restBedrag } from './facturen.js?v=20261211e';
 
 const el = id => document.getElementById(id);
 const jr = x => String(x || '').slice(0, 4);

@@ -14,16 +14,17 @@ import {
   facturenVan, openstaandSaldo, factuurnummerInGebruik,
   vindBoeking, koppelBetaling, ontkoppelBetaling,
   ouderdomsanalyse, OUDERDOM_VOLGORDE
-} from './facturen.js?v=20261211d';
-import { esc, fmt, ddmm, bedragUit, leegVlak, isInkomst, isUitgave, weergaveNaam } from './helpers.js?v=20261211d';
-import { downloadModelPdf } from './pdf.js?v=20261211d';
-import { printOpgeslagenFactuur } from './factuurmaker.js?v=20261211d';
-import { state, grootboekNamen, grootboekOptgroepen, BEDRIJFSGEGEVENS } from './storage.js?v=20261211d';
-import { zoekBoekingen } from './search.js?v=20261211d';
-import { vindRelatieOpNaam, vindRelatie, zoekRelaties, maakRelatie, hernoemRelatie, voegRelatiesSamen, herlaadRelaties, bewaarRelatieAdres, relatieNummer, zorgRelatienummer } from './relaties.js?v=20261211d';
-import { maakHerinnering } from './herinnering.js?v=20261211d';
-import { bijlagenVan, voegBonnetjeToe, bonnetjesBeschikbaar } from './bonnetjes.js?v=20261211d';
-import { kiesFactuurUpload, resetFactuurUpload, wachtendFactuurBestand, toonBestaandeBijlage, kiesMeerdereFacturen, overslaanFactuur, leegRij, rij, zetRijUi, volgendeInRij } from './factuurupload.js?v=20261211d';
+} from './facturen.js?v=20261211e';
+import { esc, fmt, ddmm, bedragUit, leegVlak, isInkomst, isUitgave, weergaveNaam } from './helpers.js?v=20261211e';
+import { downloadModelPdf } from './pdf.js?v=20261211e';
+import { printOpgeslagenFactuur } from './factuurmaker.js?v=20261211e';
+import { state, grootboekNamen, grootboekOptgroepen, BEDRIJFSGEGEVENS } from './storage.js?v=20261211e';
+import { zoekBoekingen } from './search.js?v=20261211e';
+import { openSplitsen } from './splitsen.js?v=20261211e';
+import { vindRelatieOpNaam, vindRelatie, zoekRelaties, maakRelatie, hernoemRelatie, voegRelatiesSamen, herlaadRelaties, bewaarRelatieAdres, relatieNummer, zorgRelatienummer } from './relaties.js?v=20261211e';
+import { maakHerinnering } from './herinnering.js?v=20261211e';
+import { bijlagenVan, voegBonnetjeToe, bonnetjesBeschikbaar } from './bonnetjes.js?v=20261211e';
+import { kiesFactuurUpload, resetFactuurUpload, wachtendFactuurBestand, toonBestaandeBijlage, kiesMeerdereFacturen, overslaanFactuur, leegRij, rij, zetRijUi, volgendeInRij } from './factuurupload.js?v=20261211e';
 export { kiesFactuurUpload, kiesMeerdereFacturen, overslaanFactuur };
 
 const el = id => document.getElementById(id);
@@ -562,6 +563,8 @@ let koppelFactuurId = null;
 function boekingRij(t, factuur, actieLabel, toegewezen = null) {
   const positief = isInkomst(t) || t.type === 'prive_storting';
   const verschil = toegewezen == null && Math.abs(Number(t.bedrag) - restBedrag(factuur)) > 0.005;
+  // Een betaling die groter is dan wat de factuur nog nodig heeft (bijv. inkoop + privé in één betaling): splitsen kan hier meteen.
+  const splitsMogelijk = toegewezen == null && restBedrag(factuur) > 0.005 && Number(t.bedrag) - restBedrag(factuur) > 0.005;
   const naam = grootboekNamen()[t.gb] || '';
   return `
     <div class="ctrl-item">
@@ -572,6 +575,7 @@ function boekingRij(t, factuur, actieLabel, toegewezen = null) {
       ${verschil ? `<span class="badge badge-amber" style="margin-right:8px">${Number(t.bedrag) < restBedrag(factuur) ? 'deelbetaling van' : 'meer dan'} ${fmt(restBedrag(factuur))}</span>` : ''}
       ${toegewezen != null && Math.abs(toegewezen - Number(t.bedrag)) > 0.005 ? `<span class="badge badge-blue" style="margin-right:8px">${fmt(toegewezen)} hiervan bij deze factuur</span>` : ''}
       <span class="${positief ? 'pos' : 'neg'}" style="padding-right:12px">${positief ? '+' : '–'}${fmt(t.bedrag)}</span>
+      ${splitsMogelijk ? `<button type="button" class="btn-details" style="margin-right:6px" data-split-tx="${esc(t.id)}" title="Verdeel de betaling: het deel voor deze factuur wordt gekoppeld, de rest krijgt een eigen grootboek">Splits en koppel</button>` : ''}
       <button type="button" class="btn-details" data-tx="${esc(t.id)}">${esc(actieLabel)}</button>
     </div>`;
 }
@@ -637,6 +641,12 @@ export function zoekFactuurBoeking() {
   doel.innerHTML = resultaten.map(t => boekingRij(t, f, 'Koppelen')).join('');
   doel.querySelectorAll('[data-tx]').forEach(k =>
     k.addEventListener('click', () => koppelBoekingAanFactuur(k.dataset.tx)));
+  doel.querySelectorAll('[data-split-tx]').forEach(k =>
+    k.addEventListener('click', () => {
+      const txId = k.dataset.splitTx;
+      // Deel 1 (het bedrag van de factuur) behoudt het id van de betaling; daar koppelen we de factuur aan.
+      openSplitsen(txId, { eersteBedrag: restBedrag(f), naKlaar: () => koppelBoekingAanFactuur(txId) });
+    }));
 }
 
 function koppelBoekingAanFactuur(txId) {

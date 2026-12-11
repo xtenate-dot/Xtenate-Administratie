@@ -1,5 +1,13 @@
 # Openstaande wensen en afspraken (bijgewerkt 11-12-2026)
 
+## Gedaan 11-12-2026 (v20261211e, Opus): boeking splitsen
+- Nieuw splitsen.js: knop "Splitsen..." in het boekingsvenster (alleen bij bewerken) en "Splits en koppel" in het factuur-koppelvenster als de betaling groter is dan wat de factuur nog nodig heeft. Delen krijgen elk een eigen grootboek (type volgt: 601 = prive_opname, 600 = prive_storting; bij geld eruit is 600 niet kiesbaar, bij geld erin 601 niet). Laatste deel is altijd de rest, dus totaal = bankbedrag.
+- Deel 1 behoudt het oorspronkelijke id (bonnetjes, factuurkoppelingen, artikelen/inkoopregels blijven eraan hangen); overige delen krijgen een nieuw id uit state.nxtTx, bron 'handmatig', dezelfde datum/naam/rek/relatie/kostenplaats. Historische boeking: delen blijven in HIST_TX.
+- Geweigerd: deel 1 kleiner dan het aan facturen toegewezen bedrag; bij gekoppelde artikelen: deel 1 niet op 7000 of kleiner dan het artikelbedrag. Vergrendeld jaar: extra bevestiging.
+- Sync: deel 1 'update', rest 'create' via de bestaande wachtrij (zelfde route als saveTx). Bankimport herkent de gesplitste betaling (zoekSplitsing).
+- Geen tussenrekening 2000 gebouwd (gebruiker akkoord): "nog niet weten" = bestaande vraagpost. Rekeningen onder 4000 tellen niet mee als kosten/omzet.
+- Getest met jsdom (split-test, split2-test); nog niet in de live app. Niet gebouwd: factuurregels met meerdere grootboeken op de factuur zelf.
+
 ## Gedaan 11-12-2026 (v20261211d, Opus): koppelen verschuift andere jaren niet meer
 - Fout: een artikel met eigen inkoopregels ging in ALLE jaren uit de bankverdeling (inkoopprijzenUitBank). Koppelen van een 2026-betaling verdubbelde zo in een test de inkoopkosten van 2025 (100 -> 200). Nu alleen uit de verdeling in de jaren waarin het zelf regels heeft (jarenMetInkoopRegels). Getest: 2025 blijft 100; 2026 juist.
 - Advies aan gebruiker: per artikel per jaar alle inkopen koppelen of geen; eerst 2026; oudere jaren alleen als inzicht en kosten voor/na vergelijken (2025 is ingediend).

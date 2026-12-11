@@ -3,16 +3,16 @@
 import {
   bedragUit, ddmm, esc, fmt, isInkomst, isUitgave, leegVlak, maandLabel, MND_KORT, rekBadge,
   typeBadge, vulMaandSelect, weergaveNaam
-} from './helpers.js?v=20261211d';
+} from './helpers.js?v=20261211e';
 import {
   MAAND_SALDOS, saveHistTxData, saveTxData, state, isBtwPlichtig, zetKostenplaats, kostenplaatsVan, kostenplaatsNamen,
   grootboekNamen, rekeningNamen, grootboekOptgroepen, rekeningenLijst
-, jaarIsVergrendeld} from './storage.js?v=20261211d';
-import { maakSorteerbaar } from './tables.js?v=20261211d';
-import { EERSTE_TX_JAAR, isTxJaar, lopendJaar, txVanJaar, banksaldoTot, jaarVan } from './jaren.js?v=20261211d';
-import { heeftBonnetje, startModalBonnetjes, sluitModalBonnetjes, bewaarWachtende } from './bonnetjes.js?v=20261211d';
-import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261211d';
-import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking } from './facturen.js?v=20261211d';
+, jaarIsVergrendeld} from './storage.js?v=20261211e';
+import { maakSorteerbaar } from './tables.js?v=20261211e';
+import { EERSTE_TX_JAAR, isTxJaar, lopendJaar, txVanJaar, banksaldoTot, jaarVan } from './jaren.js?v=20261211e';
+import { heeftBonnetje, startModalBonnetjes, sluitModalBonnetjes, bewaarWachtende } from './bonnetjes.js?v=20261211e';
+import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261211e';
+import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking } from './facturen.js?v=20261211e';
 
 // Fase 3A: Supabase pending queue
 import {
@@ -20,7 +20,7 @@ import {
   syncPendingQueue,
   pendingQueue,
   isSupabaseReady
-} from './supabase-client-v2.js?v=20261211d';
+} from './supabase-client-v2.js?v=20261211e';
 
 const el = id => document.getElementById(id);
 
@@ -291,6 +291,7 @@ export function bewerkBoeking(id) {
   el('tx-modal-title').textContent = historisch ? `Boeking bewerken (${tx.datum.slice(0, 4)})` : 'Boeking bewerken';
   el('tx-save-btn').textContent = 'Opslaan';
   el('tx-delete-btn').style.display = 'block'; // Toon delete-knop in edit mode
+  if (el('tx-split-btn')) el('tx-split-btn').style.display = '';
   el('tx-d').value = tx.datum || '';
   el('tx-b').value = tx.bedrag != null ? String(tx.bedrag).replace('.', ',') : '';
   el('tx-n').value = tx.naam || '';
@@ -319,6 +320,7 @@ export function openTxModal() {
   el('tx-modal-title').textContent = 'Transactie toevoegen';
   el('tx-save-btn').textContent = 'Opslaan';
   el('tx-delete-btn').style.display = 'none'; // Verberg delete-knop in add mode
+  if (el('tx-split-btn')) el('tx-split-btn').style.display = 'none';
   el('tx-d').value = new Date().toISOString().split('T')[0];
   el('tx-b').value = '';
   el('tx-n').value = '';
