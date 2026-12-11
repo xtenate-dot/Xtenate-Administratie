@@ -4,11 +4,11 @@
 // en stelt een artikel voor. Je ziet eerst een voorbeeld; pas na "Verwerk" ontstaan de inkoopregels, op precies
 // dezelfde manier als bij "Inkoop verwerken" (txId, bedrag uit de bank). Er verandert niets aan de bank zelf.
 
-import { state } from './storage.js?v=20261211i';
-import { esc, fmt } from './helpers.js?v=20261211i';
-import { lopendJaar } from './jaren.js?v=20261211i';
-import { saveArtikelRegels } from './storage.js?v=20261211i';
-import { inkoopBetalingen, toonVenster, regelsVanTx, verwerkVoorraadVerschil, naInkoopWijziging, nieuwId, artikelVan, r2, artikelRegelsLijst } from './artikelregels.js?v=20261211i';
+import { state } from './storage.js?v=20261211j';
+import { esc, fmt } from './helpers.js?v=20261211j';
+import { lopendJaar } from './jaren.js?v=20261211j';
+import { saveArtikelRegels } from './storage.js?v=20261211j';
+import { inkoopBetalingen, toonVenster, regelsVanTx, verwerkVoorraadVerschil, naInkoopWijziging, nieuwId, artikelVan, r2, artikelRegelsLijst } from './artikelregels.js?v=20261211j';
 
 const MAP_KEY = 'xtenate_bestel_artikel';
 const DAG = 86400000;
@@ -146,7 +146,32 @@ export function biControleer() {
     if (o.artikel && a.bron !== 'uit je lijst' && a.bron !== 'onthouden') fouten.push(`Regel ${i + 1}: artikel "${o.artikel}" staat niet in je voorraad (bestelling wel gelezen)`);
     rijen.push({ ...o, al, txId: tx ? String(tx.id) : '', artikelId: a.id, bron: a.bron, ontvangen: false, aan: !al });
   });
+  koppelSamenBetalingen(gebruikt);
   tekenVoorbeeld();
+}
+
+/** Tweede ronde: één betaling voor 2 tot 4 bestellingen (bij AliExpress vaak samen afgerekend), en kleine afwijkingen (koers, kosten). */
+function koppelSamenBetalingen(gebruikt) {
+  const dagen = (o, t) => (ms(String(t.datum)) - ms(o.datum)) / DAG;
+  const zoek = (pool, k, doel, tol) => {
+    const rec = (start, over, som, gekozen) => {
+      if (over === 0) return Math.abs(som - doel) < tol ? gekozen : null;
+      for (let i = start; i < pool.length; i++) { const r = rec(i + 1, over - 1, som + pool[i].totaal, [...gekozen, pool[i]]); if (r) return r; }
+      return null;
+    };
+    return rec(0, k, 0, []);
+  };
+  for (const [tol, ks] of [[0.015, [1, 2, 3, 4]], [0.30, [1, 2]]]) {
+    const vrij = vrijeBetalingen().filter(t => !gebruikt.has(String(t.id))).sort((a, b) => String(a.datum).localeCompare(String(b.datum)));
+    for (const t of vrij) {
+      for (const k of ks) {
+        const pool = rijen.filter(o => !o.txId && !o.al && o.valuta === 'EUR' && dagen(o, t) >= -4 && dagen(o, t) <= 15);
+        if (pool.length < k) break;
+        const hit = zoek(pool, k, Number(t.bedrag), tol);
+        if (hit) { hit.forEach(o => { o.txId = String(t.id); }); gebruikt.add(String(t.id)); break; }
+      }
+    }
+  }
 }
 
 function betalingOpties(o, gekozen) {
