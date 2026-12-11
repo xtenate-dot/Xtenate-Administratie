@@ -8,12 +8,12 @@
 import {
   state, saveHistTxData, saveTxData, saveRekeningen, saveGrootboek, jaarIsVergrendeld,
   grootboekNamen, grootboekOptgroepen, rekeningenLijst
-} from './storage.js?v=20261211c';
-import { addToPendingQueue, syncPendingQueue, isSupabaseReady } from './supabase-client-v2.js?v=20261211c';
-import { esc, fmt, isInkomst, maandLabel } from './helpers.js?v=20261211c';
-import { lopendJaar, txVanJaar, banksaldoTot, vandaagIso } from './jaren.js?v=20261211c';
-import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261211c';
-import { telInbox } from './bankinbox.js?v=20261211c';
+} from './storage.js?v=20261211d';
+import { addToPendingQueue, syncPendingQueue, isSupabaseReady } from './supabase-client-v2.js?v=20261211d';
+import { esc, fmt, isInkomst, maandLabel } from './helpers.js?v=20261211d';
+import { lopendJaar, txVanJaar, banksaldoTot, vandaagIso } from './jaren.js?v=20261211d';
+import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261211d';
+import { telInbox } from './bankinbox.js?v=20261211d';
 
 const el = id => document.getElementById(id);
 export const VRAAGPOST_GB = '9999';

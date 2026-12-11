@@ -1,5 +1,9 @@
 # Openstaande wensen en afspraken (bijgewerkt 11-12-2026)
 
+## Gedaan 11-12-2026 (v20261211d, Opus): koppelen verschuift andere jaren niet meer
+- Fout: een artikel met eigen inkoopregels ging in ALLE jaren uit de bankverdeling (inkoopprijzenUitBank). Koppelen van een 2026-betaling verdubbelde zo in een test de inkoopkosten van 2025 (100 -> 200). Nu alleen uit de verdeling in de jaren waarin het zelf regels heeft (jarenMetInkoopRegels). Getest: 2025 blijft 100; 2026 juist.
+- Advies aan gebruiker: per artikel per jaar alle inkopen koppelen of geen; eerst 2026; oudere jaren alleen als inzicht en kosten voor/na vergelijken (2025 is ingediend).
+
 ## Gedaan 11-12-2026 (v20261211c, Opus): inkoop koppelen en verkochte stuks in de belasting
 - Oorzaak melding "Geen bankprijs: 0 ingekochte stuks": de belasting telt kosten = prijs per stuk x jaren[jaar].verkocht. Zonder gekoppelde inkoop, handmatige prijs of jaren[jaar].inkoop is de prijs 0, dus verkochte stuks gaven geen inkoopkosten. "Ingekocht totaal" (c.inkoop) deed bij een bestaand artikel niets voor de prijs of de eindstand.
 - Artikelvenster: nieuw veld "Ingekocht in {jaar}" = jaren[jaar].inkoop (alleen bewaard als je het wijzigt; leegmaken wist het). Eindvoorraad rekent live mee. Leeg maken van Verkocht+Eind wist niet meer de hele jaarregel (inkoop/retour blijven). Melding telt gekoppelde inkoop mee en rekent met de waarde in het venster.

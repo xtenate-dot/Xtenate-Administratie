@@ -1,14 +1,14 @@
 // belasting.js — Belasting-pagina (indicatieve IB-berekening).
 
-import { splitsLoten } from './hnvilot.js?v=20261211c';
-import { tarievenVoor, ibDetail, pct, zelfstandigenaftrekAan, zetZelfstandigenaftrek, bewaarTarieven, herstelStandaardTarieven } from './tarieven.js?v=20261211c';
-import { lopendJaar, txVanJaar } from './jaren.js?v=20261211c';
-import { charts, dc, kleurVoorGb } from './charts.js?v=20261211c';
-import { ddmm, fmt, gbCode, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isPriveBetaaldeKost, isUitgave } from './helpers.js?v=20261211c';
-import { downloadModelPdf } from './pdf.js?v=20261211c';
-import { state, grootboekNamen } from './storage.js?v=20261211c';
-import { kmAftrek, kmTarief, totaalKmVanJaar } from './km.js?v=20261211c';
-import { totaalAfschrijvingVanJaar } from './activa.js?v=20261211c';
+import { splitsLoten } from './hnvilot.js?v=20261211d';
+import { tarievenVoor, ibDetail, pct, zelfstandigenaftrekAan, zetZelfstandigenaftrek, bewaarTarieven, herstelStandaardTarieven } from './tarieven.js?v=20261211d';
+import { lopendJaar, txVanJaar } from './jaren.js?v=20261211d';
+import { charts, dc, kleurVoorGb } from './charts.js?v=20261211d';
+import { ddmm, fmt, gbCode, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isPriveBetaaldeKost, isUitgave } from './helpers.js?v=20261211d';
+import { downloadModelPdf } from './pdf.js?v=20261211d';
+import { state, grootboekNamen } from './storage.js?v=20261211d';
+import { kmAftrek, kmTarief, totaalKmVanJaar } from './km.js?v=20261211d';
+import { totaalAfschrijvingVanJaar } from './activa.js?v=20261211d';
 
 
 /** Sleutel waaronder de handmatige posten van één jaar staan opgeslagen. */
@@ -221,7 +221,14 @@ function regelPrijs(art, jaar) {
   }
   return n > 0 ? bedrag / n : null;
 }
-const heeftInkoopRegels = art => (state.ARTIKELREGELS?.inkopen || []).some(r => String(r.artikelId) === String(art?.id) && Number(r.aantal) > 0 && Number(r.bedrag) > 0);
+/**
+ * De jaren waarin een artikel eigen inkoopregels heeft (met aantal en bedrag). Alleen in die jaren gaat het
+ * artikel uit de bankverdeling; in andere jaren blijft het meedoen, zodat koppelen in het ene jaar een
+ * eerder (al ingediend) jaar niet verschuift.
+ */
+const jarenMetInkoopRegels = art => new Set((state.ARTIKELREGELS?.inkopen || [])
+  .filter(r => String(r.artikelId) === String(art?.id) && Number(r.aantal) > 0 && Number(r.bedrag) > 0)
+  .map(r => String(r.datum || '').slice(0, 4)));
 
 /**
  * Welke inkooprekening artikel-voorraad draagt: 7000 (AliExpress en Alibaba, ook voor
@@ -287,12 +294,14 @@ export function inkoopprijzenUitBank(alleTX, covers) {
 
   for (const art of covers || []) {
     if (!isHandelsvoorraad(art)) continue;
-    if (heeftHandmatigePrijs(art) || heeftInkoopRegels(art)) continue;   // eigen prijs of eigen inkoopregels: buiten de verdeling
+    if (heeftHandmatigePrijs(art)) continue;   // eigen prijs: buiten de verdeling
+    const eigenJaren = jarenMetInkoopRegels(art);   // jaren met eigen inkoopregels: in die jaren buiten de verdeling
     const gb = inkoopRekeningVan(art);
     const f = factorVan(art);
     gewogen[gb] = gewogen[gb] || {};
     ruweStuks[gb] = ruweStuks[gb] || {};
     for (const [jr, v] of Object.entries(art.jaren || {})) {
+      if (eigenJaren.has(String(jr))) continue;
       const st = Number(v?.inkoop) || 0;
       gewogen[gb][jr] = (gewogen[gb][jr] || 0) + f * st;
       ruweStuks[gb][jr] = (ruweStuks[gb][jr] || 0) + st;

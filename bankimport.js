@@ -5,14 +5,14 @@
 // niet nog eens voorgesteld. Grootboek en soort worden afgeleid uit eerdere
 // boekingen met dezelfde naam; wat onbekend is kies je zelf.
 
-import { state, saveTxData, jaarIsVergrendeld } from './storage.js?v=20261211c';
-import { isTxJaar, jaarVan, EERSTE_TX_JAAR, vandaagIso } from './jaren.js?v=20261211c';
-import { esc, fmt } from './helpers.js?v=20261211c';
-import { addToPendingQueue } from './supabase-client-v2.js?v=20261211c';
-import { maakHerstelpunt } from './herstelpunt.js?v=20261211c';
-import { facturenVan, isOpenstaand, koppelBetaling, vindFactuur, restBedrag, isDeelsBetaald } from './facturen.js?v=20261211c';
-import { vindRelatie, relatieNummer } from './relaties.js?v=20261211c';
-import { telInbox, haalInboxOp, zetInboxStatus } from './bankinbox.js?v=20261211c';
+import { state, saveTxData, jaarIsVergrendeld } from './storage.js?v=20261211d';
+import { isTxJaar, jaarVan, EERSTE_TX_JAAR, vandaagIso } from './jaren.js?v=20261211d';
+import { esc, fmt } from './helpers.js?v=20261211d';
+import { addToPendingQueue } from './supabase-client-v2.js?v=20261211d';
+import { maakHerstelpunt } from './herstelpunt.js?v=20261211d';
+import { facturenVan, isOpenstaand, koppelBetaling, vindFactuur, restBedrag, isDeelsBetaald } from './facturen.js?v=20261211d';
+import { vindRelatie, relatieNummer } from './relaties.js?v=20261211d';
+import { telInbox, haalInboxOp, zetInboxStatus } from './bankinbox.js?v=20261211d';
 
 const REK = '1010';          // dagboek "Bank" (rekening 1010)
 const el = id => document.getElementById(id);

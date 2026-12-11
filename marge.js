@@ -5,7 +5,7 @@
 // gelezen, zodat een gewijzigde inkoopprijs hier nooit de cijfers elders raakt.
 // De opzet en de formules komen uit het bestand "Winst / kostprijsberekening".
 
-import { state, bewaarMarge } from './storage.js?v=20261211c';
+import { state, bewaarMarge } from './storage.js?v=20261211d';
 
 export const KANALEN = {
   nl:  { naam: 'Bol.com Nederland',        kort: 'Bol NL',  soort: 'bol' },

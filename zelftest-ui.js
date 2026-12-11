@@ -1,6 +1,6 @@
 // zelftest-ui.js — het venster rond de Supabase-zelftest.
 
-import { draaiZelftest } from './zelftest.js?v=20261211c';
+import { draaiZelftest } from './zelftest.js?v=20261211d';
 
 const el = id => document.getElementById(id);
 let bezig = false;
