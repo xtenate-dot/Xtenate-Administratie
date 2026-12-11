@@ -1,5 +1,10 @@
 # Openstaande wensen en afspraken (bijgewerkt 03-12-2026)
 
+## Gedaan 11-12-2026 (v20261211b): factuur-pdf in Facturen
+- Pdf-knop bij verkoopfacturen uit de factuurmaker opent nu de originele afdrukversie (factuurmaker.js: opgeslagenFactuurHtml / printOpgeslagenFactuur). Bij bewaren wordt `maker` (adres, notitie, betaaltekst, btw, indeling zonder logo) mee opgeslagen. Oudere facturen: adres uit relatie, KOR/21% afgeleid uit bedrag, huidige instellingen. Facturen zonder regels houden het oude overzichts-pdf.
+- beveiliging_controle.sql is gedraaid (10-12): alle 28 tabellen RLS aan, alle policies "eigen rijen", bucket bonnetjes privé; anon-grants zijn Supabase-standaard (RLS blokkeert). Nog te controleren: definities van koppel_bankrekening en zet_stamgegevens_klaar (staan niet in repo; select pg_get_functiondef(...)).
+- Nog door gebruiker te doen: registratie uitzetten (Auth > Email), secret EIGENAAR_EMAIL + bol-koppeling en weekoverzicht opnieuw uitrollen, xtenate02 leegmaken, logboek.sql (optioneel), 2026-108 openen in factuurmaker en opnieuw opslaan.
+
 ## Gedaan 10-12-2026 (Opus): beveiliging en synchronisatie (v20261210b)
 - Beveiliging: SQL-functies en edge functions in de repo nagelopen: in orde (inlogcontrole, cron-geheim, CORS, bank per gebruiker).
 - Opgelost: HNVI-factuurimport toonde omschrijving onbeschermd (XSS), herstelpunt-reden idem.
