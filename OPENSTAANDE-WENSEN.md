@@ -1,6 +1,6 @@
 # Openstaande wensen en afspraken (bijgewerkt 11-12-2026)
 
-## Gedaan 11-12-2026 (v20261211h, Opus): voorraad volgt ingekocht/verkocht
+## Gedaan 11-12-2026 (v20261211i, Opus): voorraad volgt ingekocht/verkocht
 - Aanleiding: belasting toonde bij covers EUR 210 inkoopkosten (verkocht) EN EUR 210 "nog op de plank". Oorzaak: kosten = prijs x jaren[jaar].verkocht, plank = prijs x Huidige voorraad (art.voorraad); twee losse velden. Bij "Verkocht in 2026" invullen bleef Huidige voorraad staan (en het vinkje "Ook bij de voorraad optellen" verhoogde die wel). De winst klopte; alleen de plankwaarde was te hoog.
 - Artikelvenster (lopend jaar): Huidige voorraad beweegt live mee met wijzigingen in "Ingekocht in" (+) en "Verkocht in" (-); alleen het verschil wordt verrekend, handmatig overschrijven blijft kan. Reden in voorraadlog wordt Inkoop/Verkoop. Onder Huidige voorraad een melding als begin + ingekocht - verkocht (+ retour) afwijkt van het ingevulde aantal.
 - Belasting: let-op als bij artikelen (lopend jaar) de voorraad niet klopt met begin + ingekocht - verkocht. Berekening zelf niet gewijzigd.
@@ -264,7 +264,7 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - €0-regels: de database eist bedrag > 0 (boekingen_bedrag_check), dus een boeking van €0 kan niet worden opgeslagen en werd bij het synchroniseren stilletjes overgeslagen. Ze staan nu in het voorstel als "bedrag €0,00: er valt niets te boeken" en tellen als afgehandeld (ook voor de inbox). Wil je ze toch vastleggen, dan moet de database-eis worden aangepast (structuurwijziging; alleen op jouw verzoek).
 
 
-## v20261211h — Bestellingen importeren (AliExpress/Alibaba)
+## v20261211i — Bestellingen importeren (AliExpress/Alibaba)
 - Nieuw `bestellingen.js`; knop "Bestellingen importeren…" in Inkoop verwerken (lijst). Je plakt per regel `datum; bestelnr; product; aantal; totaal`.
 - De app zoekt per bestelling een vrije betaling op GB 7000 (zelfde bedrag, -3 tot +14 dagen) en stelt een artikel voor (onthouden product→artikel staat alleen in localStorage `xtenate_bestel_artikel`, of woordovereenkomst met artikelnaam/zoekterm).
 - Voorbeeld eerst; pas na "Verwerk" ontstaan inkoopregels (txId, bedrag uit de bank, omschr = bestelnr · product). Bestelnummer dat al in een inkoopregel staat telt als al verwerkt.
@@ -272,7 +272,11 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Bestellingen uit Gmail 2026 (gelezen, niets opgeslagen): 6x AliExpress 16-11 t/m 10-12 (totaal 243,08, 18 stuks) en 1x Alibaba 18-09 (USD 16,90, 150 haakbeschermers). Gebruiker leest bestellingen uit de AliExpress-site, niet uit Gmail.
 - Nog open: artikel Haakbeschermers aanmaken; autovleugels waarschijnlijk privé (GB 601 via Splitsen).
 
-## v20261211h — importvenster: varianten uit elkaar, zelfde product = zelfde artikel
+## v20261211i — importvenster: varianten uit elkaar, zelfde product = zelfde artikel
 - Onthoudsleutel (product→artikel) bevat nu de variant (eerder werd bij 30 tekens afgekapt, waardoor varianten door elkaar liepen).
 - Kies je bij één regel een artikel, dan krijgen andere regels met dezelfde titel én variant zonder artikel hetzelfde artikel. Volledige productnaam met variant zichtbaar.
 - Open: automatisch artikel voorstellen werkt alleen op woordovereenkomst met artikelnaam/zoekterm. Wacht op de artikellijst van de gebruiker voor een betere koppeling (Engelse variantnamen vs Nederlandse artikelnamen).
+
+## v20261211i — importvenster: optionele zesde kolom "artikel"
+- Importregel mag eindigen op de exacte artikelnaam uit de app (bron "uit je lijst"). Onthouden keuze van de gebruiker gaat voor. Onbekende naam: melding, bestelling wel gelezen.
+- Artikelnamen komen uit Administratie_2026_7.xlsx (tabblad Voorraad & Mutaties). Veel AliExpress-varianten zijn codes (LQW, WYZ, HM, E, …) en kunnen niet automatisch; die kiest de gebruiker 1x in het venster (zelfde product krijgt zelfde artikel).

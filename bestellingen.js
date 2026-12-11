@@ -4,11 +4,11 @@
 // en stelt een artikel voor. Je ziet eerst een voorbeeld; pas na "Verwerk" ontstaan de inkoopregels, op precies
 // dezelfde manier als bij "Inkoop verwerken" (txId, bedrag uit de bank). Er verandert niets aan de bank zelf.
 
-import { state } from './storage.js?v=20261211h';
-import { esc, fmt } from './helpers.js?v=20261211h';
-import { lopendJaar } from './jaren.js?v=20261211h';
-import { saveArtikelRegels } from './storage.js?v=20261211h';
-import { inkoopBetalingen, toonVenster, regelsVanTx, verwerkVoorraadVerschil, naInkoopWijziging, nieuwId, artikelVan, r2, artikelRegelsLijst } from './artikelregels.js?v=20261211h';
+import { state } from './storage.js?v=20261211i';
+import { esc, fmt } from './helpers.js?v=20261211i';
+import { lopendJaar } from './jaren.js?v=20261211i';
+import { saveArtikelRegels } from './storage.js?v=20261211i';
+import { inkoopBetalingen, toonVenster, regelsVanTx, verwerkVoorraadVerschil, naInkoopWijziging, nieuwId, artikelVan, r2, artikelRegelsLijst } from './artikelregels.js?v=20261211i';
 
 const MAP_KEY = 'xtenate_bestel_artikel';
 const DAG = 86400000;
@@ -64,11 +64,13 @@ export function leesRegel(regel) {
     aantal = parseInt(gewoneGetallen[0].replace(/\D/g, ''), 10);
     if (!Number.isFinite(totaal) && gewoneGetallen.length > 1) totaal = Number(gewoneGetallen[gewoneGetallen.length - 1].replace(/\D/g, ''));
   }
-  const product = rest.sort((a, b) => b.length - a.length)[0] || '';
+  // Twee tekstkolommen: de eerste is het product, de laatste (optioneel, kolom 6) de naam van het artikel in de app.
+  const product = rest.length >= 2 ? rest[0] : (rest[0] || '');
+  const artikel = rest.length >= 2 ? rest[rest.length - 1] : '';
   if (!datum) return { fout: 'geen datum gevonden (dd-mm-jjjj)' };
   if (!Number.isInteger(aantal) || aantal <= 0) return { fout: 'geen aantal gevonden' };
   if (!Number.isFinite(totaal) || totaal <= 0) return { fout: 'geen totaalbedrag gevonden' };
-  return { datum, bestelnr, product, aantal, totaal: r2(totaal), valuta };
+  return { datum, bestelnr, product, artikel, aantal, totaal: r2(totaal), valuta };
 }
 
 // ─── Bank zoeken ──────────────────────────────────────────────────────────
@@ -90,9 +92,14 @@ function zoekBetaling(o, gebruikt) {
 
 // ─── Artikel voorstellen ──────────────────────────────────────────────────
 const woorden = s => new Set(String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length >= 4));
-function stelArtikelVoor(product) {
+function stelArtikelVoor(product, naam = '') {
   const onthouden = leesMap()[sleutel(product)];
   if (onthouden && artikelVan(onthouden)) return { id: String(onthouden), bron: 'onthouden' };
+  if (naam) {
+    const n = naam.trim().toLowerCase();
+    const c = state.COVERS.find(x => String(x.artikel).trim().toLowerCase() === n);
+    if (c) return { id: String(c.id), bron: 'uit je lijst' };
+  }
   const pw = woorden(product);
   let beste = null, score = 0, gelijk = false;
   for (const c of state.COVERS) {
@@ -114,7 +121,7 @@ export function openBestellingenImport() {
       <button type="button" class="pm-kruis" data-ar-sluit aria-label="Sluiten">×</button></div>
     <div class="pm-inhoud">
       <p class="muted" style="font-size:14px;margin:0 0 8px">Plak hieronder één bestelling per regel, gescheiden door <b>;</b> of een tab (bijvoorbeeld uit Excel):<br>
-        <code>datum; bestelnummer; product; aantal; totaalbedrag</code><br>
+        <code>datum; bestelnummer; product; aantal; totaalbedrag</code> en eventueel als zesde kolom de naam van het artikel<br>
         Bijvoorbeeld: <code>02-12-2026; 3078568939856378; Motorhelmhoezen cartoon; 4; 65,01</code>. Een bedrag in dollars (<code>USD 16,90</code>) mag ook; dan kies je zelf de betaling.</p>
       <textarea id="bi-invoer" rows="9" style="width:100%;font-family:monospace;font-size:13px" placeholder="02-12-2026; 3078568939856378; Motorhelmhoezen cartoon; 4; 65,01">${esc(invoer)}</textarea>
       <p class="muted" style="font-size:13px;margin:8px 0 0">Er wordt nog niets opgeslagen. Je ziet eerst een voorbeeld met de gevonden betaling en het voorgestelde artikel.</p>
@@ -135,7 +142,8 @@ export function biControleer() {
     const al = o.bestelnr && nrs.some(t => t.includes(o.bestelnr)) || rijen.some(x => o.bestelnr && x.bestelnr === o.bestelnr);
     const tx = al ? null : zoekBetaling(o, gebruikt);
     if (tx) gebruikt.add(String(tx.id));
-    const a = stelArtikelVoor(o.product);
+    const a = stelArtikelVoor(o.product, o.artikel);
+    if (o.artikel && a.bron !== 'uit je lijst' && a.bron !== 'onthouden') fouten.push(`Regel ${i + 1}: artikel "${o.artikel}" staat niet in je voorraad (bestelling wel gelezen)`);
     rijen.push({ ...o, al, txId: tx ? String(tx.id) : '', artikelId: a.id, bron: a.bron, ontvangen: false, aan: !al });
   });
   tekenVoorbeeld();
