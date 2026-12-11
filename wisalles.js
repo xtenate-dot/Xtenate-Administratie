@@ -7,8 +7,8 @@
 // Blijft bewust staan: de bankkoppeling zelf (bank_koppelingen), de nachtelijke cloud-back-ups
 // (cloud_backups), het logboek, je login en je weergave-instellingen (thema, stijl, menu).
 
-import { getClient, heeftClient } from './supabase.js?v=20261211g';
-import { pendingQueue } from './supabase-client-v2.js?v=20261211g';
+import { getClient, heeftClient } from './supabase.js?v=20261211h';
+import { pendingQueue } from './supabase-client-v2.js?v=20261211h';
 
 // Volgorde: kinderen vóór ouders waar dat uitmaakt; app_data en instellingen als laatste.
 export const CLOUD_TABELLEN = [

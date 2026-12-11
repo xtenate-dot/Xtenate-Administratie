@@ -4,11 +4,11 @@
 // en stelt een artikel voor. Je ziet eerst een voorbeeld; pas na "Verwerk" ontstaan de inkoopregels, op precies
 // dezelfde manier als bij "Inkoop verwerken" (txId, bedrag uit de bank). Er verandert niets aan de bank zelf.
 
-import { state } from './storage.js?v=20261211g';
-import { esc, fmt } from './helpers.js?v=20261211g';
-import { lopendJaar } from './jaren.js?v=20261211g';
-import { saveArtikelRegels } from './storage.js?v=20261211g';
-import { inkoopBetalingen, toonVenster, regelsVanTx, verwerkVoorraadVerschil, naInkoopWijziging, nieuwId, artikelVan, r2, artikelRegelsLijst } from './artikelregels.js?v=20261211g';
+import { state } from './storage.js?v=20261211h';
+import { esc, fmt } from './helpers.js?v=20261211h';
+import { lopendJaar } from './jaren.js?v=20261211h';
+import { saveArtikelRegels } from './storage.js?v=20261211h';
+import { inkoopBetalingen, toonVenster, regelsVanTx, verwerkVoorraadVerschil, naInkoopWijziging, nieuwId, artikelVan, r2, artikelRegelsLijst } from './artikelregels.js?v=20261211h';
 
 const MAP_KEY = 'xtenate_bestel_artikel';
 const DAG = 86400000;
@@ -17,7 +17,7 @@ let rijen = [];
 let fouten = [];
 
 // ─── Onthouden welk product bij welk artikel hoort (alleen in deze browser) ──
-const sleutel = p => String(p || '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 30);
+const sleutel = p => String(p || '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 90);   // inclusief variant, anders lopen varianten door elkaar
 const leesMap = () => { try { return JSON.parse(localStorage.getItem(MAP_KEY) || '{}') || {}; } catch { return {}; } };
 const bewaarMap = m => { try { localStorage.setItem(MAP_KEY, JSON.stringify(m)); } catch { /* geen opslag: dan onthoudt hij het niet */ } };
 
@@ -163,7 +163,7 @@ function tekenVoorbeeld() {
       ${heeft ? `<table class="pm-tabel" style="font-size:13px"><thead><tr><th></th><th>Bestelling</th><th>Betaling (GB 7000)</th><th>Artikel</th><th title="Al binnen? Dan gaan de stuks ook bij de voorraad">Binnen</th></tr></thead><tbody>
         ${rijen.map((o, i) => `<tr id="bi-r-${i}">
           <td><input type="checkbox" id="bi-aan-${i}" ${o.aan ? 'checked' : ''} ${o.al ? 'disabled' : ''} onchange="biZet(${i},'aan',this.checked)" aria-label="Verwerk deze bestelling"></td>
-          <td>${esc(o.datum.slice(8, 10) + '-' + o.datum.slice(5, 7))} · ${o.aantal}× ${esc(o.product.slice(0, 40))}<div class="muted" style="font-size:12px">${esc(o.bestelnr || 'geen bestelnr')} · ${o.valuta === 'USD' ? 'USD ' + o.totaal.toFixed(2).replace('.', ',') : fmt(o.totaal)}</div>
+          <td>${esc(o.datum.slice(8, 10) + '-' + o.datum.slice(5, 7))} · ${o.aantal}× ${esc(o.product)}<div class="muted" style="font-size:12px">${esc(o.bestelnr || 'geen bestelnr')} · ${o.valuta === 'USD' ? 'USD ' + o.totaal.toFixed(2).replace('.', ',') : fmt(o.totaal)}</div>
             <div id="bi-s-${i}" style="font-size:12px"></div></td>
           <td><select id="bi-t-${i}" onchange="biZet(${i},'txId',this.value)" style="max-width:210px" ${o.al ? 'disabled' : ''}>${betalingOpties(o, o.txId)}</select></td>
           <td><select id="bi-a-${i}" onchange="biZet(${i},'artikelId',this.value)" style="max-width:190px" ${o.al ? 'disabled' : ''}>${artikelOpties(o.artikelId)}</select>
@@ -185,6 +185,14 @@ export function biZet(i, veld, waarde) {
   if (veld === 'artikelId') o.bron = '';
   if (veld === 'txId' && waarde && !o.aan && !o.al) o.aan = true;
   const b = cel(`bi-b-${i}`); if (b && veld === 'artikelId') b.textContent = '';
+  if (veld === 'artikelId' && waarde) {          // zelfde product (zelfde titel én variant) zonder artikel: krijgt hetzelfde artikel
+    rijen.forEach((x, j) => {
+      if (j === i || x.al || x.artikelId || sleutel(x.product) !== sleutel(o.product)) return;
+      x.artikelId = waarde; x.bron = 'zelfde product';
+      const sel = cel(`bi-a-${j}`); if (sel) sel.value = waarde;
+      const lab = cel(`bi-b-${j}`); if (lab) lab.textContent = 'zelfde product';
+    });
+  }
   biStatus();
 }
 

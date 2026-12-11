@@ -7,11 +7,11 @@
 // Deel 1 BLIJFT de oorspronkelijke boeking (zelfde id): daaraan blijven bonnetjes, gekoppelde facturen en
 // gekoppelde artikelen hangen. De overige delen zijn nieuwe boekingen met dezelfde datum, naam en rekening.
 
-import { state, grootboekNamen, saveTxData, saveHistTxData, kostenplaatsVan, zetKostenplaats, jaarIsVergrendeld, isBtwPlichtig } from './storage.js?v=20261211g';
-import { esc, fmt, isInkomst, isUitgave } from './helpers.js?v=20261211g';
-import { addToPendingQueue, syncPendingQueue, isSupabaseReady } from './supabase-client-v2.js?v=20261211g';
-import { facturenBijBoeking, toegewezenBedrag } from './facturen.js?v=20261211g';
-import { closeTx } from './bank.js?v=20261211g';
+import { state, grootboekNamen, saveTxData, saveHistTxData, kostenplaatsVan, zetKostenplaats, jaarIsVergrendeld, isBtwPlichtig } from './storage.js?v=20261211h';
+import { esc, fmt, isInkomst, isUitgave } from './helpers.js?v=20261211h';
+import { addToPendingQueue, syncPendingQueue, isSupabaseReady } from './supabase-client-v2.js?v=20261211h';
+import { facturenBijBoeking, toegewezenBedrag } from './facturen.js?v=20261211h';
+import { closeTx } from './bank.js?v=20261211h';
 
 const el = id => document.getElementById(id);
 const cent = n => Math.round((Number(n) || 0) * 100);
