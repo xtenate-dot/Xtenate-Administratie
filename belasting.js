@@ -1,14 +1,14 @@
 // belasting.js — Belasting-pagina (indicatieve IB-berekening).
 
-import { splitsLoten } from './hnvilot.js?v=20261211b';
-import { tarievenVoor, ibDetail, pct, zelfstandigenaftrekAan, zetZelfstandigenaftrek, bewaarTarieven, herstelStandaardTarieven } from './tarieven.js?v=20261211b';
-import { lopendJaar, txVanJaar } from './jaren.js?v=20261211b';
-import { charts, dc, kleurVoorGb } from './charts.js?v=20261211b';
-import { ddmm, fmt, gbCode, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isPriveBetaaldeKost, isUitgave } from './helpers.js?v=20261211b';
-import { downloadModelPdf } from './pdf.js?v=20261211b';
-import { state, grootboekNamen } from './storage.js?v=20261211b';
-import { kmAftrek, kmTarief, totaalKmVanJaar } from './km.js?v=20261211b';
-import { totaalAfschrijvingVanJaar } from './activa.js?v=20261211b';
+import { splitsLoten } from './hnvilot.js?v=20261211c';
+import { tarievenVoor, ibDetail, pct, zelfstandigenaftrekAan, zetZelfstandigenaftrek, bewaarTarieven, herstelStandaardTarieven } from './tarieven.js?v=20261211c';
+import { lopendJaar, txVanJaar } from './jaren.js?v=20261211c';
+import { charts, dc, kleurVoorGb } from './charts.js?v=20261211c';
+import { ddmm, fmt, gbCode, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isPriveBetaaldeKost, isUitgave } from './helpers.js?v=20261211c';
+import { downloadModelPdf } from './pdf.js?v=20261211c';
+import { state, grootboekNamen } from './storage.js?v=20261211c';
+import { kmAftrek, kmTarief, totaalKmVanJaar } from './km.js?v=20261211c';
+import { totaalAfschrijvingVanJaar } from './activa.js?v=20261211c';
 
 
 /** Sleutel waaronder de handmatige posten van één jaar staan opgeslagen. */
@@ -638,6 +638,18 @@ export function renderBelasting() {
   }
 
   const zonderPrijs = handelsartikelen.filter(a => !(prijsPerStuk(a, prijzenUitBank, jaar) > 0));
+  // Verkochte stuks zonder kostprijs: die verkoop telt wel als omzet, maar de inkoop ervan niet als kosten.
+  const verkochtStuks = a => jaar === 'all'
+    ? Object.values(a.jaren || {}).reduce((n, j) => n + (Number(j?.verkocht) || 0), 0)
+    : Number(a.jaren?.[jaar]?.verkocht) || 0;
+  const verkochtZonderPrijs = zonderPrijs.filter(a => verkochtStuks(a) > 0);
+  if (verkochtZonderPrijs.length) {
+    const lijst = verkochtZonderPrijs.slice(0, 5).map(a => `${a.artikel} (${verkochtStuks(a)} st.)`).join(', ');
+    punten.unshift({
+      soort: 'waarschuwing',
+      tekst: `${verkochtZonderPrijs.length} ${verkochtZonderPrijs.length === 1 ? 'artikel heeft' : 'artikelen hebben'} verkochte stuks maar geen inkoopprijs: ${escHtml(lijst)}${verkochtZonderPrijs.length > 5 ? ', …' : ''}. De inkoop daarvan telt nu niet als kosten. Koppel de inkoopbetaling aan het artikel (Bank of Dagboeken › Inkoop), of vul bij Voorraad "Ingekocht in" in.`
+    });
+  }
   if (zonderPrijs.length) {
     const namen = zonderPrijs.slice(0, 3).map(a => a.artikel).filter(Boolean).join(', ');
     punten.push({

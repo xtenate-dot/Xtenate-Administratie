@@ -3,16 +3,16 @@
 import {
   bedragUit, ddmm, esc, fmt, isInkomst, isUitgave, leegVlak, maandLabel, MND_KORT, rekBadge,
   typeBadge, vulMaandSelect, weergaveNaam
-} from './helpers.js?v=20261211b';
+} from './helpers.js?v=20261211c';
 import {
   MAAND_SALDOS, saveHistTxData, saveTxData, state, isBtwPlichtig, zetKostenplaats, kostenplaatsVan, kostenplaatsNamen,
   grootboekNamen, rekeningNamen, grootboekOptgroepen, rekeningenLijst
-, jaarIsVergrendeld} from './storage.js?v=20261211b';
-import { maakSorteerbaar } from './tables.js?v=20261211b';
-import { EERSTE_TX_JAAR, isTxJaar, lopendJaar, txVanJaar, banksaldoTot, jaarVan } from './jaren.js?v=20261211b';
-import { heeftBonnetje, startModalBonnetjes, sluitModalBonnetjes, bewaarWachtende } from './bonnetjes.js?v=20261211b';
-import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261211b';
-import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking } from './facturen.js?v=20261211b';
+, jaarIsVergrendeld} from './storage.js?v=20261211c';
+import { maakSorteerbaar } from './tables.js?v=20261211c';
+import { EERSTE_TX_JAAR, isTxJaar, lopendJaar, txVanJaar, banksaldoTot, jaarVan } from './jaren.js?v=20261211c';
+import { heeftBonnetje, startModalBonnetjes, sluitModalBonnetjes, bewaarWachtende } from './bonnetjes.js?v=20261211c';
+import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261211c';
+import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking } from './facturen.js?v=20261211c';
 
 // Fase 3A: Supabase pending queue
 import {
@@ -20,7 +20,7 @@ import {
   syncPendingQueue,
   pendingQueue,
   isSupabaseReady
-} from './supabase-client-v2.js?v=20261211b';
+} from './supabase-client-v2.js?v=20261211c';
 
 const el = id => document.getElementById(id);
 
@@ -247,7 +247,7 @@ export function renderBank() {
         <td class="muted" style="padding-left:16px" data-v="${t.datum}">${ddmm(t.datum)}</td>
         <td class="td-trunc">${esc(weergaveNaam(t))}${heeftBonnetje(t.id) ? ' <span title="Heeft een bijlage" aria-label="Heeft een bijlage">📎</span>' : ''}${kostenplaatsVan(t.id) ? ` <span class="badge" title="Kostenplaats">${esc(kostenplaatsVan(t.id))}</span>` : ''}${t.omschr && t.omschr !== t.naam
           ? ` <span style="color:var(--text-muted);font-size:11px">· ${esc(t.omschr)}</span>` : ''}</td>
-        <td data-v="${esc(t.gb)}"><span class="gbnr">${esc(t.gb)}</span> ${esc(GBNM[t.gb] || '')}</td>
+        <td data-v="${esc(t.gb)}"><span class="gbnr">${esc(t.gb)}</span> ${esc(GBNM[t.gb] || '')}${inkoopKnop(t)}</td>
         <td data-v="${esc(t.rek)}">${rekBadge(t.rek, REKNM[t.rek])}</td>
         <td style="text-align:right;padding-right:16px" data-v="${t.bedrag}">${typeBadge(t.type, t.bedrag)}</td>
       </tr>`).join('')
@@ -267,6 +267,14 @@ function vindTx(id) {
   if (inTX) return { tx: inTX, historisch: false };
   const inHist = state.HIST_TX.find(t => String(t.id) === String(id));
   return inHist ? { tx: inHist, historisch: true } : null;
+}
+
+
+/** Knopje "Inkoop" bij uitgaven op 7000: artikelen en aantallen bij deze betaling invullen. */
+function inkoopKnop(t) {
+  if (String(t.gb) !== '7000' || t.type !== 'uitgave') return '';
+  const klaar = (state.ARTIKELREGELS?.inkopen || []).some(r => String(r.txId) === String(t.id));
+  return ` <button type="button" class="btn-details" style="margin-left:6px;padding:1px 8px;font-size:12px" title="Artikelen en aantallen bij deze inkoop invullen" onclick="openInkoopVerwerken('${esc(String(t.id))}')">${klaar ? 'Inkoop \u2713' : 'Inkoop'}</button>`;
 }
 
 /**

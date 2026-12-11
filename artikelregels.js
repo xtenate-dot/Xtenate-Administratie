@@ -5,10 +5,12 @@
 // en zet daar de opbrengst per kanaal (Bol.com, Marktplaats, overig) naast.
 // De voorraadtelling zelf (aantal stuks) wordt hier NIET door aangepast; de regels geven alleen prijzen.
 
-import { state, saveArtikelRegels } from './storage.js?v=20261211b';
-import { esc, fmt } from './helpers.js?v=20261211b';
-import { lopendJaar, vandaagIso } from './jaren.js?v=20261211b';
-import { leesBestellingen } from './bol.js?v=20261211b';
+import { state, saveArtikelRegels, saveCoversData } from './storage.js?v=20261211c';
+import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261211c';
+import { legVast } from './voorraadlog.js?v=20261211c';
+import { esc, fmt } from './helpers.js?v=20261211c';
+import { lopendJaar, vandaagIso } from './jaren.js?v=20261211c';
+import { leesBestellingen } from './bol.js?v=20261211c';
 
 export const KANALEN = ['Bol.com', 'Marktplaats', 'Overig'];
 const el = id => document.getElementById(id);
@@ -502,12 +504,57 @@ export function openInkoopVerwerken(txId) {
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
         <button type="button" class="btn btn-sm" onclick="ivRijToevoegen()">+ Artikel</button>
         <div id="iv-samen" style="font-size:14px"></div></div>
-      <p class="muted" style="font-size:13px;margin:10px 0 0">Dit past je voorraadaantallen niet aan; die houd je zelf bij. Het bepaalt alleen wat een stuk gekost heeft, en dus wat bij verkoop als kosten telt.</p>
+      ${String(t.datum).slice(0, 4) === String(lopendJaar()) ? `<label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:12px 0 0">
+        <input type="checkbox" id="iv-voorraad" ${bestaand.some(r => r.opVoorraad) ? 'checked' : ''} style="margin-top:3px">
+        <span>Ook bij de voorraad optellen <span class="muted">(Ingekocht in ${esc(String(t.datum).slice(0, 4))} en Huidige voorraad gaan met deze aantallen omhoog). Laat uit als je de stuks al bij Voorraad hebt ingevuld.</span></span></label>`
+        : `<p class="muted" style="font-size:13px;margin:10px 0 0">Deze betaling valt in een eerder jaar; de voorraadaantallen pas je daar zelf aan.</p>`}
+      <p class="muted" style="font-size:13px;margin:10px 0 0">Dit bepaalt wat een stuk gekost heeft. Verkoop je later stuks (Verkocht bij Voorraad), dan telt de belasting die prijs als inkoopkosten.</p>
     </div>
     <div class="pm-voet"><button type="button" class="btn" data-ar-sluit>Annuleren</button>
       ${bestaand.length ? '<button type="button" class="btn" style="margin-right:auto" onclick="ivVerwijderAlles()">Koppeling weghalen</button>' : ''}
       <button type="button" class="btn btn-primary" onclick="ivBewaar()">Opslaan</button></div>`, true);
   ivRekenen();
+}
+
+/**
+ * Telt stuks bij of af van een artikel ("Ook bij de voorraad optellen"): Ingekocht in {jaar}, de eindstand
+ * van dat jaar als die vastligt, en de huidige voorraad. Alleen voor het lopende jaar. Logt de wijziging.
+ */
+async function pasVoorraadAan(artikelId, jaar, delta, notitie) {
+  const c = artikelVan(artikelId);
+  if (!c || !delta) return;
+  const j = { ...((c.jaren || {})[jaar] || {}) };
+  j.inkoop = (Number(j.inkoop) || 0) + delta;
+  if (j.eind != null && j.eind !== '') j.eind = Number(j.eind) + delta;
+  const nieuw = { ...c, jaren: { ...(c.jaren || {}), [jaar]: j }, voorraad: (Number(c.voorraad) || 0) + delta };
+  state.COVERS = state.COVERS.map(x => (x === c ? nieuw : x));
+  saveCoversData();
+  legVast({ artikelId: c.id, artikel: c.artikel, van: c.voorraad ?? null, naar: nieuw.voorraad,
+    reden: delta > 0 ? 'Inkoop' : 'Correctie', notitie, bron: 'inkoop verwerken' });
+  try {
+    const ok = await saveCoverToSupabase(nieuw);
+    if (!ok) addToPendingQueue(nieuw, 'cover', false);
+  } catch (e) {
+    console.warn('Supabase niet bereikbaar, in wachtrij gezet:', e);
+    addToPendingQueue(nieuw, 'cover', false);
+  }
+}
+
+/** Stuks per artikel die bij deze betaling eerder bij de voorraad zijn opgeteld. */
+function opgeteldPerArtikel(txId) {
+  const m = new Map();
+  for (const r of regelsVanTx(txId)) if (r.opVoorraad) m.set(String(r.artikelId), (m.get(String(r.artikelId)) || 0) + (Number(r.aantal) || 0));
+  return m;
+}
+
+async function verwerkVoorraadVerschil(oud, nieuw, tx) {
+  const jaar = String(tx.datum).slice(0, 4);
+  if (jaar !== String(lopendJaar())) return;   // alleen het lopende jaar: daar hoort de huidige voorraad bij
+  const notitie = `Bankbetaling ${String(tx.datum).split('-').reverse().join('-')} ${String(tx.naam || '').slice(0, 40)}`;
+  for (const id of new Set([...oud.keys(), ...nieuw.keys()])) {
+    const delta = (nieuw.get(id) || 0) - (oud.get(id) || 0);
+    if (delta) await pasVoorraadAan(id, jaar, delta, notitie);
+  }
 }
 
 function naInkoopWijziging() {
@@ -517,13 +564,17 @@ function naInkoopWijziging() {
   window.hertekenHuidigePagina?.();
 }
 
-export function ivVerwijderAlles() {
-  if (!ivTx || !confirm('De artikelen bij deze betaling weghalen?')) return;
-  regels().inkopen = regels().inkopen.filter(r => String(r.txId) !== String(ivTx.id));
+export async function ivVerwijderAlles() {
+  if (!ivTx) return;
+  const oud = opgeteldPerArtikel(ivTx.id);
+  if (!confirm(oud.size ? 'De artikelen bij deze betaling weghalen? De stuks die hiermee bij de voorraad waren opgeteld, gaan er weer af.' : 'De artikelen bij deze betaling weghalen?')) return;
+  const tx = ivTx;
+  regels().inkopen = regels().inkopen.filter(r => String(r.txId) !== String(tx.id));
+  await verwerkVoorraadVerschil(oud, new Map(), tx);
   naInkoopWijziging();
 }
 
-export function ivBewaar() {
+export async function ivBewaar() {
   if (!ivTx) return;
   ivLees();
   const b = ivBereken();
@@ -532,11 +583,17 @@ export function ivBewaar() {
   if (b.rijen.some(r => (r.artikelId || String(r.aantal).trim() !== '') && !b.geldig(r))) { alert('Een regel is niet compleet: kies een artikel en vul een heel aantal in, of haal de regel weg.'); return; }
   if (b.restNegatief) { alert('De vaste prijzen zijn samen hoger dan het bedrag van de betaling. Pas een prijs of aantal aan.'); return; }
   if (!b.heeftRest && Math.abs(b.verschil) > 0.005 && !confirm(`De regels komen samen op ${fmt(b.som)}, de betaling is ${fmt(ivTx.bedrag)}. Toch opslaan?`)) return;
-  regels().inkopen = regels().inkopen.filter(r => String(r.txId) !== String(ivTx.id));
+  const tx = ivTx;
+  const opVoorraad = !!el('iv-voorraad')?.checked;
+  const oud = opgeteldPerArtikel(tx.id);
+  const nieuw = new Map();
+  regels().inkopen = regels().inkopen.filter(r => String(r.txId) !== String(tx.id));
   for (const r of goed) {
-    regels().inkopen.push({ id: nieuwId('i'), artikelId: r.artikelId, datum: ivTx.datum, aantal: r.n, bedrag: r2(r.bedrag),
-      omschr: String(ivTx.naam || '').slice(0, 60), txId: String(ivTx.id) });
+    regels().inkopen.push({ id: nieuwId('i'), artikelId: r.artikelId, datum: tx.datum, aantal: r.n, bedrag: r2(r.bedrag),
+      omschr: String(tx.naam || '').slice(0, 60), txId: String(tx.id), ...(opVoorraad ? { opVoorraad: true } : {}) });
+    if (opVoorraad) nieuw.set(String(r.artikelId), (nieuw.get(String(r.artikelId)) || 0) + r.n);
   }
+  await verwerkVoorraadVerschil(oud, nieuw, tx);
   naInkoopWijziging();
 }
 

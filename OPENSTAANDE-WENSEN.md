@@ -1,4 +1,14 @@
-# Openstaande wensen en afspraken (bijgewerkt 03-12-2026)
+# Openstaande wensen en afspraken (bijgewerkt 11-12-2026)
+
+## Gedaan 11-12-2026 (v20261211c, Opus): inkoop koppelen en verkochte stuks in de belasting
+- Oorzaak melding "Geen bankprijs: 0 ingekochte stuks": de belasting telt kosten = prijs per stuk x jaren[jaar].verkocht. Zonder gekoppelde inkoop, handmatige prijs of jaren[jaar].inkoop is de prijs 0, dus verkochte stuks gaven geen inkoopkosten. "Ingekocht totaal" (c.inkoop) deed bij een bestaand artikel niets voor de prijs of de eindstand.
+- Artikelvenster: nieuw veld "Ingekocht in {jaar}" = jaren[jaar].inkoop (alleen bewaard als je het wijzigt; leegmaken wist het). Eindvoorraad rekent live mee. Leeg maken van Verkocht+Eind wist niet meer de hele jaarregel (inkoop/retour blijven). Melding telt gekoppelde inkoop mee en rekent met de waarde in het venster.
+- Inkoop verwerken: vinkje "Ook bij de voorraad optellen" (alleen lopend jaar): telt de stuks bij jaren[jaar].inkoop, eind (als vastgelegd) en voorraad; regels krijgen opVoorraad; wijzigen/weghalen zet het verschil terug; voorraadlog bron 'inkoop verwerken'.
+- Bank: knop "Inkoop" bij uitgaven op 7000 in de banklijst en blok "Artikelen" in het detailpaneel (zelfde venster als Dagboeken).
+- Belasting: waarschuwing bovenaan voor artikelen met verkochte stuks zonder inkoopprijs. Berekening zelf ongewijzigd.
+- Getest met jsdom-scenario (60 euro op 7000, 3 verkocht: 0 -> 36/45/30/60 afhankelijk van aantallen; terugdraaien; nieuw artikel). Bestaande tests: zelfde uitkomst als voor de wijziging. Nog niet in de live app getest.
+- Let op: bankprijs zonder koppeling = alle 7000-bedragen van het jaar gedeeld door alle ingekochte stuks van artikelen zonder koppeling (gemiddelde). Koppelen per betaling is nauwkeuriger.
+- Nog open: Bol-commissie en PostNL per artikel in Winst per artikel (alleen inzicht, niet belasting); gebruiker heeft hier nog niet over beslist.
 
 ## Gedaan 11-12-2026 (v20261211b): factuur-pdf in Facturen
 - Pdf-knop bij verkoopfacturen uit de factuurmaker opent nu de originele afdrukversie (factuurmaker.js: opgeslagenFactuurHtml / printOpgeslagenFactuur). Bij bewaren wordt `maker` (adres, notitie, betaaltekst, btw, indeling zonder logo) mee opgeslagen. Oudere facturen: adres uit relatie, KOR/21% afgeleid uit bedrag, huidige instellingen. Facturen zonder regels houden het oude overzichts-pdf.

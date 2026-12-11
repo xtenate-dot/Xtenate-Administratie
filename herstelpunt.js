@@ -2,14 +2,14 @@
 // met een knop om terug te zetten. De momentopname staat in deze browser; de
 // cloud wordt bij terugzetten weer gelijkgetrokken met die opname.
 
-import { logGebeurtenis } from './logboek.js?v=20261211b';
-import { esc } from './helpers.js?v=20261211b';
+import { logGebeurtenis } from './logboek.js?v=20261211c';
+import { esc } from './helpers.js?v=20261211c';
 import {
   state, load, save, saveTxData, saveHistTxData, saveCoversData, saveHnviData
-} from './storage.js?v=20261211b';
+} from './storage.js?v=20261211c';
 import {
   vervangBoekingenInSupabase, vervangVoorraadInSupabase, saveHnviToSupabase, deleteFromSupabase
-} from './supabase-client-v2.js?v=20261211b';
+} from './supabase-client-v2.js?v=20261211c';
 
 const SLEUTEL = 'xtenate_herstelpunten';
 const MAX = 3;

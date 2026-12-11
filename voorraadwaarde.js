@@ -22,10 +22,10 @@
 // (`voorraadEind` in belasting.js). Home en Excel horen daar niet van af te
 // wijken, anders staan er twee voorraadwaarden in dezelfde administratie.
 
-import { inkoopprijzenUitBank, prijsPerStuk } from './belasting.js?v=20261211b';
-import { PRIJS_COVER } from './helpers.js?v=20261211b';
-import { state } from './storage.js?v=20261211b';
-import { gemKostprijs } from './artikelregels.js?v=20261211b';
+import { inkoopprijzenUitBank, prijsPerStuk } from './belasting.js?v=20261211c';
+import { PRIJS_COVER } from './helpers.js?v=20261211c';
+import { state } from './storage.js?v=20261211c';
+import { gemKostprijs } from './artikelregels.js?v=20261211c';
 
 /**
  * De uit de bank afgeleide prijzen. Loopt over alle boekingen, dus bereken je
