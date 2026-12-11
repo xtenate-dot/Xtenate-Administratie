@@ -7,7 +7,7 @@
 //
 // Deze module bevat geen interface. De schermen komen in stap 3 en 4.
 
-import { FACTUUR_INSTELLINGEN, saveFacturen, state } from './storage.js?v=20261210b';
+import { FACTUUR_INSTELLINGEN, saveFacturen, state } from './storage.js?v=20261211a';
 
 export const SOORTEN = ['debiteur', 'crediteur'];
 
@@ -79,6 +79,7 @@ export function maakFactuur(gegevens = {}) {
     gb: gegevens.gb || '',
     // Optioneel: de regels van een in de factuurmaker opgestelde factuur.
     ...(Array.isArray(gegevens.regels) ? { regels: gegevens.regels } : {}),
+    ...(gegevens.maker && typeof gegevens.maker === 'object' ? { maker: gegevens.maker } : {}),
     aangemaakt: gegevens.aangemaakt || new Date().toISOString()
   };
 }

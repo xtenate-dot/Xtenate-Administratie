@@ -6,10 +6,10 @@
 // (zie facturen.js). De voorraad en de boekingen worden NIET aangepast: de
 // verkoop komt via de bank binnen, zoals altijd.
 
-import { state, BEDRIJFSGEGEVENS, bewaarFactuurmakerInstellingen } from './storage.js?v=20261210b';
-import { esc, fmt } from './helpers.js?v=20261210b';
-import { modelNaarPdf } from './pdf.js?v=20261210b';
-import { voegFactuurToe, werkFactuurBij, vindFactuur, plusDagen, vandaagISO, standaardTermijn, factuurnummerInGebruik } from './facturen.js?v=20261210b';
+import { state, BEDRIJFSGEGEVENS, bewaarFactuurmakerInstellingen } from './storage.js?v=20261211a';
+import { esc, fmt } from './helpers.js?v=20261211a';
+import { modelNaarPdf } from './pdf.js?v=20261211a';
+import { voegFactuurToe, werkFactuurBij, vindFactuur, plusDagen, vandaagISO, standaardTermijn, factuurnummerInGebruik } from './facturen.js?v=20261211a';
 
 const KEY = 'xtenate_factuurmaker';
 const el = id => document.getElementById(id);
@@ -225,6 +225,33 @@ export function factuurPdfModel(c = concept(), i = opslag.instellingen) {
       ...(i.voettekst ? [{ type: 'voet', tekst: i.voettekst }] : [])
     ]
   };
+}
+
+/**
+ * De echte factuur (zoals de factuurmaker hem maakt) opnieuw opbouwen uit een opgeslagen factuur.
+ * Oudere facturen hebben geen `maker`-gegevens: dan komt het adres uit de relatie (`relatie`) en wordt
+ * KOR/21% afgeleid uit het opgeslagen bedrag. Geeft null als de factuur geen regels heeft.
+ */
+export async function opgeslagenFactuurModel(f, relatie = null) {
+  if (!f || !Array.isArray(f.regels) || !f.regels.length) return null;
+  const m = f.maker || {};
+  const i = { ...opslag.instellingen };
+  const sub = f.regels.reduce((s, r) => s + num(r.aantal) * num(r.prijs), 0);
+  i.btw = m.btw || (Math.abs(Math.round(sub * 121) / 100 - f.bedrag) < 0.015 && sub > 0 ? 'btw21' : 'kor');
+  const dagen = Math.round((Date.parse(f.vervaldatum) - Date.parse(f.datum)) / 86400000);
+  const c = {
+    klantNaam: f.relatie || '',
+    klantAdres: m.klantAdres ?? (relatie && relatie.adres) ?? '',
+    klantPlaats: m.klantPlaats ?? (relatie && relatie.postcodePlaats) ?? '',
+    klantRef: m.klantRef || '', klantEmail: m.klantEmail || '',
+    nummer: f.factuurnummer || String(f.id), datum: f.datum,
+    termijn: Number.isFinite(dagen) && dagen >= 0 ? dagen : standaardTermijn('debiteur'),
+    regels: f.regels, notitie: m.notitie || '', betaaltekst: m.betaaltekst || ''
+  };
+  const model = factuurPdfModel(c, i);
+  const logo = await logoAlsJpeg(i.logo, i.logoRechts ? 'rechts' : 'links');
+  if (logo) model.logo = logo;
+  return model;
 }
 
 /** Zet het opgeslagen logo om naar jpeg-bytes (pdf.js kan alleen jpeg), op wit. */
@@ -571,7 +598,13 @@ function fmOpslaan() {
   const omschrijving = regels.map(r => `${num(r.aantal)}× ${r.omschr}`).join('; ').slice(0, 300);
   const gegevens = {
     soort: 'debiteur', relatie: c.klantNaam, factuurnummer: c.nummer, datum: c.datum,
-    vervaldatum: plusDagen(c.datum, num(c.termijn)), bedrag: t.totaal, omschrijving, regels
+    vervaldatum: plusDagen(c.datum, num(c.termijn)), bedrag: t.totaal, omschrijving, regels,
+    // Wat er nodig is om later exact dezelfde factuur opnieuw als pdf te maken.
+    maker: {
+      klantAdres: c.klantAdres || '', klantPlaats: c.klantPlaats || '', klantRef: c.klantRef || '',
+      klantEmail: c.klantEmail || '', notitie: c.notitie || '', betaaltekst: c.betaaltekst || '',
+      btw: opslag.instellingen.btw
+    }
   };
   const bestaand = c.opgeslagenId && vindFactuur(c.opgeslagenId);
   if (!bestaand && factuurnummerInGebruik('debiteur', c.klantNaam, c.nummer)) {

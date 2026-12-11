@@ -6,11 +6,11 @@
 // importfunctie leest; de overige kolommen zijn ingevuld met gegevens die het
 // bestand voor jou leesbaar maken maar bij het inlezen worden overgeslagen.
 
-import { isInkomst, maandLabel } from './helpers.js?v=20261210b';
-import { HOME_TOTALS, MAAND_SALDOS, groepNaam, state, grootboekNamen, rekeningNamen } from './storage.js?v=20261210b';
-import { bankPrijzenNu, inkoopwaardeVan } from './voorraadwaarde.js?v=20261210b';
-import { btwRelevant } from './btw.js?v=20261210b';
-import { txVanJaar, lopendJaar, berekendMaandSaldo } from './jaren.js?v=20261210b';
+import { isInkomst, maandLabel } from './helpers.js?v=20261211a';
+import { HOME_TOTALS, MAAND_SALDOS, groepNaam, state, grootboekNamen, rekeningNamen } from './storage.js?v=20261211a';
+import { bankPrijzenNu, inkoopwaardeVan } from './voorraadwaarde.js?v=20261211a';
+import { btwRelevant } from './btw.js?v=20261211a';
+import { txVanJaar, lopendJaar, berekendMaandSaldo } from './jaren.js?v=20261211a';
 
 const CREDITKAART = '1030';
 
