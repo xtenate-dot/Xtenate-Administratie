@@ -201,3 +201,8 @@
   .topbar .search-field input { min-width: 0; width: 100%; }
   .topbar .icon-btn { flex-shrink: 0; }
 }
+
+/* AI-voorstellen in het boekingsformulier */
+.ai-gevuld { outline: 2px solid var(--semantic-info-bright, #3b82f6); outline-offset: 1px; background: color-mix(in srgb, var(--semantic-info-bright, #3b82f6) 8%, transparent); }
+.ai-melding { font-size: 13px; line-height: 1.45; padding: 10px 12px; margin: 0 0 12px; border-left: 3px solid var(--semantic-info-bright, #3b82f6); background: var(--accent-softer, rgba(59,130,246,.08)); border-radius: 6px; }
+.ai-melding > div + div { margin-top: 3px; }

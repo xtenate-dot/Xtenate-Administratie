@@ -8,9 +8,9 @@
 // De koppeling loopt via het boekingnummer. Een back-up als bestand staat in
 // Beheer: de fiscus wil de stukken zeven jaar zien.
 
-import { state } from './storage.js?v=20261211n';
-import { esc } from './helpers.js?v=20261211n';
-import { getClient, heeftClient } from './supabase.js?v=20261211n';
+import { state } from './storage.js?v=20261211o';
+import { esc } from './helpers.js?v=20261211o';
+import { getClient, heeftClient } from './supabase.js?v=20261211o';
 
 const DB_NAAM = 'xtenate_bonnetjes';
 const MAX_PDF = 8 * 1024 * 1024;
@@ -277,6 +277,13 @@ export async function kiesBonnetjes(ev) {
   tekenModalBonnetjes();
   if (fouten.length && el('tx-bonnetje-fout')) el('tx-bonnetje-fout').textContent = fouten.join(' · ');
   window.hertekenBankNaBonnetje && window.hertekenBankNaBonnetje();
+}
+
+/** Zet een bestand klaar als bijlage bij de boeking die nu in het venster openstaat; het wordt bewaard bij Opslaan. */
+export async function voegWachtendToe(bestand) {
+  if (!bonnetjesBeschikbaar) return;
+  wachtend.push(await maakBijlage(bestand));
+  tekenModalBonnetjes();
 }
 
 export function schrapWachtendBonnetje(n) { wachtend.splice(n, 1); tekenModalBonnetjes(); }

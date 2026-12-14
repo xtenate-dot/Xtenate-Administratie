@@ -5,17 +5,18 @@
 // ongewijzigd: elke tegel roept dezelfde globale functie aan als het
 // zijbalk-item, dus er verandert niets aan wat ze doen.
 
-import { herstelpuntenBlok } from './herstelpunt.js?v=20261211n';
-import { logLijst, soortLabel, actieLabel } from './logboek.js?v=20261211n';
-import { haalCloudLogboek, controleerCloudLogboek, cloudStatus } from './logboek-cloud.js?v=20261211n';
-import { cloudBackupBlok } from './cloudbackup.js?v=20261211n';
-import { draaiControles } from './controle.js?v=20261211n';
-import { esc } from './helpers.js?v=20261211n';
-import { saveVoorraadInstellingen, standaardMinVoorraad, saveControleInstellingen, CONTROLE_INSTELLINGEN, saveBtwInstellingen, BTW_INSTELLINGEN, saveBedrijfsgegevens, BEDRIJFSGEGEVENS, saveKmInstellingen, KM_INSTELLINGEN, saveFactuurInstellingen, FACTUUR_INSTELLINGEN, appDataStatus, state, rekeningenLijst, bankKoppelingDagenTotVerval } from './storage.js?v=20261211n';
-import { werkBankKoppelingRekBijInSupabase } from './supabase-client-v2.js?v=20261211n';
-import { hertekenHuidigePagina } from './ui.js?v=20261211n';
-import { getPendingItems } from './supabase-client-v2.js?v=20261211n';
-import { syncNu } from './autosync.js?v=20261211n';
+import { herstelpuntenBlok } from './herstelpunt.js?v=20261211o';
+import { logLijst, soortLabel, actieLabel } from './logboek.js?v=20261211o';
+import { haalCloudLogboek, controleerCloudLogboek, cloudStatus } from './logboek-cloud.js?v=20261211o';
+import { cloudBackupBlok } from './cloudbackup.js?v=20261211o';
+import { draaiControles } from './controle.js?v=20261211o';
+import { esc } from './helpers.js?v=20261211o';
+import { aiInstellingenBlok } from './ai.js?v=20261211o';
+import { saveVoorraadInstellingen, standaardMinVoorraad, saveControleInstellingen, CONTROLE_INSTELLINGEN, saveBtwInstellingen, BTW_INSTELLINGEN, saveBedrijfsgegevens, BEDRIJFSGEGEVENS, saveKmInstellingen, KM_INSTELLINGEN, saveFactuurInstellingen, FACTUUR_INSTELLINGEN, appDataStatus, state, rekeningenLijst, bankKoppelingDagenTotVerval } from './storage.js?v=20261211o';
+import { werkBankKoppelingRekBijInSupabase } from './supabase-client-v2.js?v=20261211o';
+import { hertekenHuidigePagina } from './ui.js?v=20261211o';
+import { getPendingItems } from './supabase-client-v2.js?v=20261211o';
+import { syncNu } from './autosync.js?v=20261211o';
 
 const el = id => document.getElementById(id);
 
@@ -170,6 +171,7 @@ export function renderBeheer() {
     synchronisatieBlok() +
     voorraadInstellingenBlok() +
     btwInstellingenBlok() +
+    aiInstellingenBlok() +
     bedrijfsgegevensBlok() +
     factuurInstellingenBlok() +
     kmInstellingenBlok() +

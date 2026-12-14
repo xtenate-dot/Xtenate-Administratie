@@ -8,10 +8,12 @@
 //      passende naam, en tonen de beste voorstellen. Jij kiest er één: de foto wordt dan als bijlage bewaard.
 // Je kunt het bedrag en de datum altijd zelf corrigeren als de tekst niet goed is gelezen.
 
-import { state } from './storage.js?v=20261211n';
-import { esc, fmt, ddmm, isUitgave } from './helpers.js?v=20261211n';
-import { heeftBonnetje, voegBonnetjeToe, bonnetjesBeschikbaar } from './bonnetjes.js?v=20261211n';
-import { haalInboxOp } from './bankinbox.js?v=20261211n';
+import { state } from './storage.js?v=20261211o';
+import { esc, fmt, ddmm, isUitgave } from './helpers.js?v=20261211o';
+import { heeftBonnetje, voegBonnetjeToe, bonnetjesBeschikbaar } from './bonnetjes.js?v=20261211o';
+import { haalInboxOp } from './bankinbox.js?v=20261211o';
+import { aiAan, heeftSleutel } from './ai.js?v=20261211o';
+import { leesMetAiNaToestemming, leesDocumentMetAi, aiSamenvattingHtml } from './aiscan.js?v=20261211o';
 
 const TESSERACT = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
 const MAANDEN = { jan: 1, feb: 2, mrt: 3, maa: 3, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, dec: 12 };
@@ -156,6 +158,8 @@ function teken() {
       </div>
       ${toestand.bezig ? `<p class="muted">${esc(toestand.bezig)}<br><span style="font-size:13px">De eerste keer kan dit een minuut duren (taaldata wordt eenmalig geladen).</span></p>` : ''}
       ${toestand.boodschap ? `<p style="font-size:14px">${esc(toestand.boodschap)}</p>` : ''}
+      ${toestand.ai ? aiSamenvattingHtml(toestand.ai) : ''}
+      ${heeftBestand && !toestand.bezig && !toestand.ai ? `<div style="margin-bottom:12px"><button class="btn" onclick="bonScanLeesAi()" title="Laat AI datum, bedrag, btw en grootboek voorstellen. Het bestand gaat daarvoor naar Anthropic.">✨ Lees met AI</button></div>` : ''}
       ${heeftBestand && !toestand.bezig ? `
         <div class="card" style="padding:10px 12px;margin-bottom:12px;font-size:14px">
           <div><b>Gelezen van de bon:</b> ${toestand.bedragen.length ? 'bedrag ' + toestand.bedragen.slice(0, 3).map(b => fmt(b.bedrag)).join(' / ') : 'geen bedrag herkend'}${toestand.datum ? ' · datum ' + esc(ddmm(toestand.datum)) + '-' + toestand.datum.slice(0, 4) : ' · geen datum herkend'}</div>
@@ -175,6 +179,8 @@ function teken() {
     </div>
     <div class="pm-voet"><span class="pm-hint">De foto wordt verkleind en veilig in je eigen opslag bewaard (zeven jaar bewaarplicht).</span>
       <div class="pm-knoppen"><button class="btn" onclick="sluitBonScan()">Sluiten</button>
+      ${toestand.ai && !toestand.bezig ? `<button class="btn" onclick="aiOpenFormulier('nieuw')">Nieuwe boeking invullen</button>
+      <button class="btn" onclick="aiOpenFormulier('bestaand')"${lijst.length ? '' : ' disabled'}>Gekozen boeking aanvullen</button>` : ''}
       <button class="btn btn-primary" onclick="bewaarBonScan()"${lijst.length && !toestand.bezig ? '' : ' disabled'}>Koppel aan gekozen boeking</button></div></div></div>`;
 }
 
@@ -184,6 +190,11 @@ export async function kiesBonScanBestand(ev) {
   if (!f || !toestand) return;
   bestand = f; toestand = { tekst: '', bedragen: [], datum: '', woorden: [], handmatig: '', boodschap: '', bezig: 'Bon wordt gelezen…' };
   teken();
+  if (aiAan() && heeftSleutel()) {
+    toestand.bezig = '✨ AI leest de bon…'; teken();
+    if (await leesViaAi(f, false)) return;
+    toestand.bezig = 'Bon wordt gelezen…'; teken();   // AI lukte niet: de gewone uitleesmethode als terugval
+  }
   try {
     if (f.type === 'application/pdf' || /\.pdf$/i.test(f.name)) {
       toestand.boodschap = 'Van een pdf kan ik de tekst niet lezen. Typ het bedrag hieronder om de boeking te vinden.';
@@ -198,6 +209,36 @@ export async function kiesBonScanBestand(ev) {
   }
   toestand.bezig = '';
   teken();
+}
+
+/** Zet het AI-voorstel in het venster; de bestaande zoekfunctie vindt er dan de passende boekingen bij. */
+function zetUitlezing(u) {
+  toestand.ai = u;
+  toestand.bedragen = u.totaal != null ? [{ bedrag: u.totaal, prio: 3 }] : [];
+  toestand.datum = u.datum || '';
+  toestand.woorden = [...new Set(String(u.leverancier || '').toLowerCase().split(/[^a-z0-9à-ÿ]+/).filter(w => w.length >= 4))].slice(0, 12);
+  toestand.tekst = toestand.tekst || 'ai';
+  toestand.boodschap = u.totaal == null ? 'Het bedrag is niet in euro of niet leesbaar: typ het bedrag hieronder om de boeking te vinden.' : '';
+}
+
+/** Leest met AI. Geeft true als dat gelukt is. `metToestemming`: eerst uitleg en aanzetten als AI nog uit staat. */
+async function leesViaAi(f, metToestemming) {
+  try {
+    const u = metToestemming ? await leesMetAiNaToestemming(f) : await leesDocumentMetAi(f);
+    if (!toestand) return false;
+    if (!u) { toestand.bezig = ''; teken(); return false; }
+    zetUitlezing(u); toestand.bezig = ''; teken();
+    return true;
+  } catch (e) {
+    if (toestand) { toestand.boodschap = `✨ ${e.message || 'AI kon de bon niet lezen'}`; toestand.bezig = ''; teken(); }
+    return false;
+  }
+}
+
+export async function bonScanLeesAi() {
+  if (!bestand || !toestand) return;
+  toestand.bezig = '✨ AI leest de bon…'; teken();
+  await leesViaAi(bestand, true);
 }
 
 export function zetBonScanBedrag(w) { if (toestand) { toestand.handmatig = w; teken(); const i = document.querySelector('#bonscan-laag input[inputmode=decimal]'); if (i) { i.focus(); i.setSelectionRange(w.length, w.length); } } }
@@ -218,4 +259,4 @@ export async function bewaarBonScan() {
   teken();
 }
 
-Object.assign(window, { openBonScan, sluitBonScan, kiesBonScanBestand, zetBonScanBedrag, zetBonScanDatum, bewaarBonScan });
+Object.assign(window, { bonScanLeesAi, openBonScan, sluitBonScan, kiesBonScanBestand, zetBonScanBedrag, zetBonScanDatum, bewaarBonScan });

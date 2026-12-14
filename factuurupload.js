@@ -2,10 +2,12 @@
 // Foto's worden met OCR gelezen, pdf's met pdf.js (en bij een gescande pdf ook met OCR). Daarmee worden
 // de velden alvast ingevuld; jij controleert en drukt op Opslaan. Niets verlaat de browser.
 
-import { state } from './storage.js?v=20261211n';
-import { leesBon, leesFoto, laadTesseract } from './bonnetscan.js?v=20261211n';
-import { bijlagenVan, bijlageBlob } from './bonnetjes.js?v=20261211n';
-import { esc, fmt } from './helpers.js?v=20261211n';
+import { state } from './storage.js?v=20261211o';
+import { leesBon, leesFoto, laadTesseract } from './bonnetscan.js?v=20261211o';
+import { bijlagenVan, bijlageBlob } from './bonnetjes.js?v=20261211o';
+import { esc, fmt } from './helpers.js?v=20261211o';
+import { aiAan, heeftSleutel } from './ai.js?v=20261211o';
+import { leesMetAiNaToestemming, leesDocumentMetAi, aiSamenvattingHtml, zelfdeNaam } from './aiscan.js?v=20261211o';
 
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
 const PDFWORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -58,6 +60,11 @@ export async function zetBestand(f) {
   const mijn = ++leesNr;
   toonBlob(f, f.name, f.type);
   el('fact-upload-naam').textContent = f.name + ' (wordt bewaard bij Opslaan)';
+  // Staat AI aan, dan leest AI de factuur; lukt dat niet, dan valt de app terug op het lezen in je browser.
+  if (aiAan() && heeftSleutel()) {
+    zetHint('✨ AI leest de factuur…');
+    if (await aiLeesFactuur(f, mijn, false)) return;
+  }
   zetHint('⏳ Factuur wordt gelezen…');
   try {
     const tekst = await leesTekst(f, t => { if (mijn === leesNr) zetHint('⏳ ' + esc(t)); });
@@ -153,6 +160,53 @@ export function leesFactuur(tekst, relaties = []) {
 }
 
 function zet(id, w) { const e = el(id); if (e) e.value = w; }
+
+const normNaam = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+/** Zet de AI-uitlezing in het factuurvenster. Alleen datum en vervaldatum worden overschreven; de rest alleen als het veld leeg is. */
+function vulInUitAi(u) {
+  const ingevuld = [];
+  const markeer = id => { const e = el(id); if (e) { e.classList.add('ai-gevuld'); e.addEventListener('input', () => e.classList.remove('ai-gevuld'), { once: true }); } };
+  if (u.datum) { zet('fact-d', u.datum); markeer('fact-d'); ingevuld.push('datum'); }
+  if (u.vervaldatum) { zet('fact-verval', u.vervaldatum); window.factVervaldatumHandmatig?.(); markeer('fact-verval'); ingevuld.push('vervaldatum'); }
+  else window.syncFactuurVervaldatum?.();
+  if (u.totaal != null && !el('fact-bedrag').value.trim()) { zet('fact-bedrag', String(u.totaal).replace('.', ',')); markeer('fact-bedrag'); ingevuld.push('bedrag'); }
+  if (u.factuurnummer && !el('fact-nr').value.trim()) { zet('fact-nr', u.factuurnummer); markeer('fact-nr'); ingevuld.push('factuurnummer'); }
+  if (u.leverancier && !el('fact-relatie').value.trim()) {
+    const k = normNaam(u.leverancier);
+    const r = k.length >= 4 ? (state.RELATIES || []).find(x => zelfdeNaam(x.naam, u.leverancier)) : null;
+    zet('fact-relatie', r ? r.naam : u.leverancier); zet('fact-relatie-id', r ? r.id : ''); markeer('fact-relatie');
+    ingevuld.push(r ? 'relatie (bestaand)' : 'relatie (nieuw, controleer)');
+  }
+  const gb = el('fact-gb');
+  if (u.grootboek && gb && !gb.value && [...gb.options].some(o => o.value === u.grootboek)) { gb.value = u.grootboek; markeer('fact-gb'); ingevuld.push('grootboek'); }
+  if (u.omschrijving && !el('fact-omschr').value.trim()) { zet('fact-omschr', u.omschrijving); markeer('fact-omschr'); ingevuld.push('omschrijving'); }
+  const btwNoot = u.btwType === 'verlegd' && u.verlegdRubriek
+    ? `<div style="font-size:13px;margin-top:4px">Buitenlandse dienst: btw verlegd (rubriek ${u.verlegdRubriek}). Markeer dat bij de bankboeking van de betaling met “BTW verlegd / buitenland”.</div>` : '';
+  zetHint(aiSamenvattingHtml(u) + `<div style="font-size:13px">Ingevuld: ${ingevuld.join(', ') || 'niets zeker'}. <b>Controleer alles</b> voordat je opslaat.</div>` + btwNoot);
+}
+
+async function aiLeesFactuur(f, mijn, metToestemming) {
+  try {
+    const u = metToestemming ? await leesMetAiNaToestemming(f) : await leesDocumentMetAi(f);
+    if (mijn !== leesNr) return true;
+    if (!u) { zetHint(''); return true; }
+    vulInUitAi(u);
+    return true;
+  } catch (e) {
+    if (mijn === leesNr) zetHint(`⚠️ ${esc(e.message || 'AI kon de factuur niet lezen')}`);
+    return false;
+  }
+}
+
+/** Knop "Lees met AI" in het factuurvenster. */
+export async function factuurLeesAi() {
+  if (!wachtend) { zetHint('Kies eerst een factuur om te uploaden.'); return; }
+  const mijn = ++leesNr;
+  zetHint('✨ AI leest de factuur…');
+  await aiLeesFactuur(wachtend, mijn, true);
+}
+Object.assign(window, { factuurLeesAi });
 
 function vulIn(tekst) {
   const u = leesFactuur(tekst, state.RELATIES || []);
