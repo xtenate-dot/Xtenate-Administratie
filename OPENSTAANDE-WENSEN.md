@@ -331,3 +331,11 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Verlegd: AI geeft alleen "verlegd" + land; 4a (buiten EU) / 4b (EU) bepaalt de app (`landRubriek` in aiscan.js). Alleen bij uitgaven. Ook zonder AI: regel die eerder als verlegd is geboekt krijgt dezelfde markering.
 - Factuur alleen gekoppeld bij exact gelijk bedrag; anders waarschuwing. Niets wordt geboekt vóór "Importeer"; bij import `zetBtwVerlegd(tx.id, {rubriek, pct:21}, bedrag)` en `relatieId`.
 - Test: `aibank-test.mjs` (gemockte fetch). Volgende: stap 3 (Vraag AI om controle).
+
+## v20261211q — AI stap 3: "Vraag AI om controle" (Sonnet)
+- Nieuw `aicontrole.js`; kaart `#controle-ai` op de pagina Controle (index.html), getekend vanuit `renderControle`.
+- Zoekt: dubbele boekingen (zelfde datum+bedrag+soort), privé op zakelijke kosten, buitenlandse dienst zonder verlegd 4a/4b, kosten ≥ € 450 excl. btw op kostenrekening (4000–6999) die misschien Activa zijn.
+- Naar Anthropic: per boeking id, datum, bedrag, soort, grootboek, naam, omschrijving (IBAN/e-mail/lange nummers eruit), verlegd-markering + grootboekschema. Geen privé 600/601, geen bijlagen. Batches van 250, max 1500 per controle (kies één jaar).
+- Validatie lokaal: id bestaat; dubbel = echt zelfde datum/bedrag/soort; verlegd alleen uitgave zonder markering, niet NL; activa alleen kosten ≥ grens, niet 7000/omzet; app voegt zelf exacte dubbelen toe ("gevonden door de app").
+- Regels openen de boeking (zelfde `data-ga="tx:id"`); "Klaar" verbergt alleen in het scherm. Niets wordt gewijzigd of opgeslagen.
+- Test: `aicontrole-test.mjs`. AI-uitbreiding (stap 1–3) compleet.
