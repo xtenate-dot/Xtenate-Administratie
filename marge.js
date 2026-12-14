@@ -5,7 +5,7 @@
 // gelezen, zodat een gewijzigde inkoopprijs hier nooit de cijfers elders raakt.
 // De opzet en de formules komen uit het bestand "Winst / kostprijsberekening".
 
-import { state, bewaarMarge } from './storage.js?v=20261211j';
+import { state, bewaarMarge } from './storage.js?v=20261211k';
 
 export const KANALEN = {
   nl:  { naam: 'Bol.com Nederland',        kort: 'Bol NL',  soort: 'bol' },
@@ -45,7 +45,7 @@ export function standaardMarge() {
       ],
       rit: { km: 4, perKm: 0.23 },
       retourPct: 3,
-      print: { rolPrijs: 8, rolGram: 1000, afschrijving: 0.2, stroom: 0.1, onderhoud: 0.1, faal: 0.05 }
+      print: { rolPrijs: 8, rolGram: 1000, afschrijving: 0.2, stroom: 0.1, onderhoud: 0.1, faal: 0.05, uurloon: 0 }
     },
     producten: [
       {
@@ -151,11 +151,35 @@ export function verzendTarief(kosten, methode, kanaal) {
   return z ? nr(z[kanaal]) : null;
 }
 
-/** Wat het maken van één verkoopeenheid kost (3D-print), als er gram en uren zijn ingevuld. */
-export function productiekosten(kosten, p) {
+/**
+ * Wat het maken van één verkoopeenheid kost, uitgesplitst (3D-print):
+ *  filament  = gram x prijs per gram (+ extra filamenten met een eigen rolprijs), plus afval/misprints
+ *  printtijd = uren x machinekosten per uur
+ *  materiaal = overige materialen per stuk (magneetjes, schroefjes, lijm...)
+ *  eigenTijd = minuten per stuk x uurtarief (variabel) en minuten per bestelling x uurtarief (vast, eenmalig)
+ * Zijn alleen gram en uren ingevuld, dan komt hetzelfde bedrag uit als vroeger.
+ */
+export function productieDelen(kosten, p) {
   const stuks = Math.max(1, nr(p.stuks));
-  return nr(p.gram) * stuks * printKostenPerGram(kosten) + nr(p.uur) * stuks * machineKostenPerUur(kosten);
+  const afval = 1 + nr(p.afvalPct) / 100;
+  const extraFilament = (p.filamenten || []).reduce((s, f) => {
+    const perGram = nr(f.rolGram) > 0 ? nr(f.rolPrijs) / nr(f.rolGram) : 0;
+    return s + nr(f.gram) * perGram;
+  }, 0);
+  // Eigen rolprijs bij dit artikel (leeg = de prijs uit Vaste kosten)
+  const eigenRol = nr(p.rolPrijs) > 0 ? nr(p.rolPrijs) / (nr(p.rolGram) > 0 ? nr(p.rolGram) : nr(kosten.print?.rolGram) || 1000) : null;
+  const filament = (nr(p.gram) * (eigenRol ?? printKostenPerGram(kosten)) + extraFilament) * stuks * afval;
+  const printtijd = nr(p.uur) * stuks * machineKostenPerUur(kosten);
+  const materiaal = (p.materiaal || []).reduce((s, m) => s + nr(m.bedrag), 0) * stuks;
+  const uurloon = nr(kosten.print?.uurloon) / 60;
+  const eigenTijd = nr(p.minPerStuk) * stuks * uurloon;
+  const vast = nr(p.minPerBestelling) * uurloon;
+  const variabel = filament + printtijd + materiaal + eigenTijd;
+  const ingevuld = nr(p.gram) > 0 || nr(p.uur) > 0 || (p.filamenten || []).some(f => nr(f.gram) > 0)
+    || (p.materiaal || []).some(m => nr(m.bedrag) > 0) || nr(p.minPerStuk) > 0 || nr(p.minPerBestelling) > 0;
+  return { filament, printtijd, materiaal, eigenTijd, vast, variabel, totaal: variabel + vast, ingevuld };
 }
+export const productiekosten = (kosten, p) => productieDelen(kosten, p).totaal;
 
 export function oordeel(winst, marge) {
   if (winst <= 0) return 'Verlies';
@@ -172,8 +196,9 @@ export function rekenRegel(kosten, p, r) {
   const zelf = r.verzending !== 'leverancier';
   const prijs = nr(r.prijs);
   const heeftInkoop = r.inkoop !== null && r.inkoop !== undefined && r.inkoop !== '';
-  const inkoop = heeftInkoop ? nr(r.inkoop) : productiekosten(kosten, p);
-  const inkoopBekend = heeftInkoop || nr(p.gram) > 0 || nr(p.uur) > 0;
+  const delen = productieDelen(kosten, p);
+  const inkoop = heeftInkoop ? nr(r.inkoop) : delen.totaal;
+  const inkoopBekend = heeftInkoop || delen.ingevuld;
   const kanaalKosten = KANALEN[r.kanaal]?.soort === 'bol' ? nr(r.kosten) * BOL_BTW : nr(r.kosten);
 
   const tarief = verzendTarief(kosten, p.methode, r.kanaal);
@@ -190,6 +215,7 @@ export function rekenRegel(kosten, p, r) {
     : (zelf && p.methode !== GEEN_VERZENDING && !nr(tarief)) ? 'Er staat geen verzendtarief voor dit kanaal bij Vaste kosten: de winst is te hoog.'
     : '';
   return {
+    productie: heeftInkoop ? null : delen,
     prijs, inkoop, kanaalKosten, verzend, verpakking, extras, rit, retour, totaal, winst,
     winstPerStuk: winst / Math.max(1, nr(p.stuks)),
     marge, oordeel: prijs > 0 ? oordeel(winst, marge) : '—', waarschuwing
@@ -206,7 +232,8 @@ export function rekenStaffel(kosten, p, r, s) {
   const aantal = Math.max(1, nr(s.aantal));
   const omzet = aantal * nr(s.prijs);
   const heeftInkoop = r.inkoop !== null && r.inkoop !== undefined && r.inkoop !== '';
-  const inkoop = aantal * (heeftInkoop ? nr(r.inkoop) : productiekosten(kosten, p));
+  const delen = productieDelen(kosten, p);
+  const inkoop = heeftInkoop ? aantal * nr(r.inkoop) : aantal * delen.variabel + delen.vast;   // eigen tijd per bestelling telt één keer
   const kanaalKosten = KANALEN[r.kanaal]?.soort === 'bol' ? nr(s.kosten) * BOL_BTW : nr(s.kosten);
   const tarief = nr(verzendTarief(kosten, s.methode, r.kanaal));
   const verpakking = zelf ? verpakkingPrijs(kosten, s.verpakking) : 0;
@@ -311,6 +338,21 @@ export function voegProductToe() {
     d.producten.push(nieuwe);
   });
   return nieuwe;
+}
+function lijstVan(d, productId, lijst) { const p = d.producten.find(x => x.id === productId); if (!p) return null; if (!p[lijst]) p[lijst] = []; return p[lijst]; }
+export function voegProductRijToe(productId, lijst) {
+  werkBij(d => {
+    const l = lijstVan(d, productId, lijst); if (!l) return;
+    l.push(lijst === 'filamenten'
+      ? { id: nieuwId('f'), naam: 'Filament', gram: 0, rolPrijs: nr(d.kosten.print?.rolPrijs), rolGram: nr(d.kosten.print?.rolGram) || 1000 }
+      : { id: nieuwId('m'), naam: 'Materiaal', bedrag: 0 });
+  });
+}
+export function zetProductRij(productId, lijst, id, veld, waarde) {
+  werkBij(d => { const r = lijstVan(d, productId, lijst)?.find(x => x.id === id); if (r) r[veld] = waarde; });
+}
+export function verwijderProductRij(productId, lijst, id) {
+  werkBij(d => { const p = d.producten.find(x => x.id === productId); if (p && p[lijst]) p[lijst] = p[lijst].filter(x => x.id !== id); });
 }
 export function verwijderProduct(id) {
   werkBij(d => { d.producten = d.producten.filter(x => x.id !== id); });

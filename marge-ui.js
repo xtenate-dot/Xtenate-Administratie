@@ -4,13 +4,14 @@
 // opgeslagen (app_data "marge"), zodat een wijziging van een inkoopprijs
 // nergens anders cijfers verandert.
 
-import { esc, fmt } from './helpers.js?v=20261211j';
+import { esc, fmt } from './helpers.js?v=20261211k';
 import {
-  KANALEN, GEEN_VERZENDING, leesMarge, alleUitkomsten, samenvatting, productiekosten,
+  KANALEN, GEEN_VERZENDING, leesMarge, alleUitkomsten, samenvatting, productiekosten, productieDelen,
+  voegProductRijToe, zetProductRij, verwijderProductRij,
   zetKosten, zetKostenRij, voegKostenRijToe, verwijderKostenRij,
   zetProduct, voegProductToe, verwijderProduct, zetRegel, voegRegelToe, verwijderRegel, nr,
   rekenStaffel, zetStaffel, voegStaffelToe, verwijderStaffel
-} from './marge.js?v=20261211j';
+} from './marge.js?v=20261211k';
 
 const el = id => document.getElementById(id);
 const pct = x => (x * 100).toLocaleString('nl-NL', { maximumFractionDigits: 1 }) + '%';
@@ -50,8 +51,10 @@ function kpiHtml(uit) {
 }
 
 function uitleg(u) {
+  const p = u.productie;   // alleen als de kosten uit de print komen (geen eigen inkoopbedrag ingevuld)
+  const inkoopDelen = p ? [['Filament', p.filament], ['Printtijd', p.printtijd], ['Materiaal', p.materiaal], ['Eigen tijd', p.eigenTijd + p.vast]] : [['Inkoop of productie', u.inkoop]];
   const delen = [
-    ['Inkoop of productie', u.inkoop], ['Kanaalkosten', u.kanaalKosten], ['Verzending', u.verzend],
+    ...inkoopDelen, ['Kanaalkosten', u.kanaalKosten], ['Verzending', u.verzend],
     ['Verpakking', u.verpakking], ["Extra's", u.extras], ['Rit naar PostNL', u.rit], ['Retourreservering', u.retour]
   ].filter(([, b]) => Math.abs(b) > 0.0000001);
   return delen.map(([n, b]) => `<span class="mg-deel"><span class="muted">${n}</span> <b>${fmt(b)}</b></span>`).join('')
@@ -95,6 +98,31 @@ function keuze({ a, p = '', r = '', k = '', x = '', opties, waarde, breed = 170,
     aria-label="${esc(ariaLabel)}" onchange="margeVeld(this)">${lijst.map(o => `<option value="${esc(o.w)}"${o.w === waarde ? ' selected' : ''}>${esc(o.t)}</option>`).join('')}</select>`;
 }
 
+/** De opbouw van de productiekosten in één regel. */
+function prodTekst(d) {
+  if (!(d.totaal > 0)) return 'Leeg laten als je het niet zelf maakt';
+  const delen = [['filament', d.filament], ['printtijd', d.printtijd], ['materiaal', d.materiaal], ['eigen tijd', d.eigenTijd + d.vast]].filter(([, b]) => b > 0.0000001);
+  return `Productiekosten ${fmt(d.totaal)} per verkoop: ` + delen.map(([n, b]) => `${n} ${fmt(b)}`).join(' · ') + ' (voor regels zonder eigen inkoop)';
+}
+const inkoopHint = (kosten, p) => { const d = productieDelen(kosten, p); return d.ingevuld ? fmt(d.totaal) : '0'; };
+
+/** Rijen met naam en bedrag(en) onder een artikel: extra filament of overig materiaal. */
+function productRijen(p, lijst, titel, knop) {
+  const rijen = (p[lijst] || []).map(x => `<tr>
+      <td>${veld({ a: 'prrij', p: p.id, r: x.id, x: lijst, k: 'naam', soort: 'txt', waarde: x.naam, breed: 210, ariaLabel: 'Omschrijving' })}</td>
+      ${lijst === 'filamenten'
+        ? `<td>${veld({ a: 'prrij', p: p.id, r: x.id, x: lijst, k: 'gram', waarde: x.gram, breed: 70, ariaLabel: 'Gram per stuk' })}</td>
+           <td>${veld({ a: 'prrij', p: p.id, r: x.id, x: lijst, k: 'rolPrijs', waarde: x.rolPrijs, breed: 80, ariaLabel: 'Prijs per rol in euro' })}</td>
+           <td>${veld({ a: 'prrij', p: p.id, r: x.id, x: lijst, k: 'rolGram', waarde: x.rolGram, breed: 80, ariaLabel: 'Gram per rol' })}</td>`
+        : `<td>${veld({ a: 'prrij', p: p.id, r: x.id, x: lijst, k: 'bedrag', waarde: x.bedrag, breed: 80, ariaLabel: 'Bedrag per stuk in euro' })}</td>`}
+      <td style="text-align:right"><button type="button" class="btn-details" onclick="margeVerwijderProductRij('${esc(p.id)}','${lijst}','${esc(x.id)}')" title="Verwijderen">&times;</button></td>
+    </tr>`).join('');
+  const kop = lijst === 'filamenten' ? '<th>Omschrijving</th><th>Gram</th><th>€ per rol</th><th>Gram per rol</th><th></th>' : '<th>Omschrijving</th><th>€ per stuk</th><th></th>';
+  return `<div class="mg-blok" style="margin:6px 0"><div class="muted" style="margin-bottom:4px">${titel}</div>
+    ${rijen ? `<div class="table-wrap"><table class="tbl-compact"><thead><tr>${kop}</tr></thead><tbody>${rijen}</tbody></table></div>` : ''}
+    <button type="button" class="btn btn-sm" onclick="margeVoegProductRijToe('${esc(p.id)}','${lijst}')">${knop}</button></div>`;
+}
+
 function regelRij(kosten, p, r) {
   const kanaalSoort = KANALEN[r.kanaal]?.soort;
   return `<tr>
@@ -102,7 +130,7 @@ function regelRij(kosten, p, r) {
     <td>${keuze({ a: 'regel', p: p.id, r: r.id, k: 'kanaal', opties: Object.entries(KANALEN).map(([w, k]) => ({ w, t: k.naam })), waarde: r.kanaal, breed: 170, ariaLabel: 'Kanaal' })}</td>
     <td>${keuze({ a: 'regel', p: p.id, r: r.id, k: 'verzending', opties: [{ w: 'zelf', t: 'Zelf versturen' }, { w: 'leverancier', t: 'Direct van leverancier' }], waarde: r.verzending, breed: 160, ariaLabel: 'Verzending' })}</td>
     <td>${veld({ a: 'regel', p: p.id, r: r.id, k: 'prijs', waarde: r.prijs, breed: 74, ariaLabel: 'Verkoopprijs' })}</td>
-    <td>${veld({ a: 'regel', p: p.id, r: r.id, k: 'inkoop', soort: 'opt', waarde: r.inkoop, breed: 74, placeholder: nr(p.gram) || nr(p.uur) ? 'productie' : '0', ariaLabel: 'Inkoop of productiekosten' })}</td>
+    <td>${veld({ a: 'regel', p: p.id, r: r.id, k: 'inkoop', soort: 'opt', waarde: r.inkoop, breed: 74, placeholder: inkoopHint(kosten, p), ariaLabel: 'Inkoop of productiekosten' })}</td>
     <td>${veld({ a: 'regel', p: p.id, r: r.id, k: 'kosten', waarde: r.kosten, breed: 74, ariaLabel: kanaalSoort === 'bol' ? 'Commissie excl. btw' : 'Kanaalkosten' })}</td>
     <td style="text-align:right;font-weight:600" id="mg-w-${esc(r.id)}"></td>
     <td id="mg-m-${esc(r.id)}"></td>
@@ -142,7 +170,7 @@ function staffelBlok(kosten, p) {
 }
 
 function productHtml(kosten, p) {
-  const prod = productiekosten(kosten, p);
+  const prod = productieDelen(kosten, p);
   return `<div class="card mg-product" id="mg-p-${esc(p.id)}">
     <div class="mg-product-kop">
       ${veld({ a: 'prod', p: p.id, k: 'naam', soort: 'txt', waarde: p.naam, breed: 260, ariaLabel: 'Naam artikel', her: true })}
@@ -159,8 +187,14 @@ function productHtml(kosten, p) {
       <span class="muted mg-printkop">3D-print, per stuk:</span>
       <label>Filament (gram) ${veld({ a: 'prod', p: p.id, k: 'gram', waarde: p.gram || '', breed: 70, ariaLabel: 'Filament in gram per stuk' })}</label>
       <label>Printtijd (uur) ${veld({ a: 'prod', p: p.id, k: 'uur', waarde: p.uur || '', breed: 70, ariaLabel: 'Printtijd in uur per stuk' })}</label>
-      <span class="muted" id="mg-prod-${esc(p.id)}">${prod > 0 ? `Productiekosten ${fmt(prod)} per verkoop (voor regels zonder eigen inkoop)` : 'Leeg laten als je het niet zelf print'}</span>
+      <label title="Leeg = de prijs uit Vaste kosten. Vul in als dit artikel een andere rol gebruikt.">Prijs per rol (€) ${veld({ a: 'prod', p: p.id, k: 'rolPrijs', waarde: p.rolPrijs || '', breed: 64, placeholder: getal(kosten.print.rolPrijs), ariaLabel: 'Filamentprijs per rol voor dit artikel' })}</label>
+      <label title="Support, purge en mislukte prints: een percentage extra filament">Afval en misprints (%) ${veld({ a: 'prod', p: p.id, k: 'afvalPct', waarde: p.afvalPct || '', breed: 60, ariaLabel: 'Afval en misprints in procenten' })}</label>
+      <label>Eigen tijd per stuk (min) ${veld({ a: 'prod', p: p.id, k: 'minPerStuk', waarde: p.minPerStuk || '', breed: 60, ariaLabel: 'Eigen tijd per stuk in minuten' })}</label>
+      <label title="Bijvoorbeeld inpakken en etiket; telt één keer per bestelling">Eigen tijd per bestelling (min) ${veld({ a: 'prod', p: p.id, k: 'minPerBestelling', waarde: p.minPerBestelling || '', breed: 60, ariaLabel: 'Eigen tijd per bestelling in minuten' })}</label>
+      <span class="muted" id="mg-prod-${esc(p.id)}">${prodTekst(prod)}</span>
     </div>
+    ${productRijen(p, 'filamenten', 'Extra filament (andere kleur of rol), per stuk', 'Filament toevoegen')}
+    ${productRijen(p, 'materiaal', 'Overig materiaal, per stuk (magneetjes, schroefjes, lijm, sticker)', 'Materiaal toevoegen')}
     <div class="table-wrap"><table class="tbl-compact mg-regels"><thead><tr>
       <th>Variant</th><th>Kanaal</th><th>Verzending</th><th>Verkoopprijs</th><th>Inkoop / productie</th>
       <th title="Bol: de commissie zoals op de factuur, excl. btw (de btw rekent de app erbij). Website: je vaste kosten per verkoop.">Commissie (excl. btw)</th>
@@ -221,6 +255,7 @@ function losseKosten(kosten) {
       ${f('print.stroom', print.stroom, 'Stroom per uur (€)')}
       ${f('print.onderhoud', print.onderhoud, 'Onderhoud per uur (€)')}
       ${f('print.faal', print.faal, 'Mislukte prints per uur (€)')}
+      ${f('print.uurloon', print.uurloon, 'Uurtarief eigen tijd (€)')}
     </div></div>`;
 }
 
@@ -283,8 +318,9 @@ function werkUitkomstenBij(uit = alleUitkomsten(leesMarge())) {
     if (k) k.textContent = x.korting > 0.0005 ? '−' + pct(x.korting) : (x.korting < -0.0005 ? '+' + pct(-x.korting) : '—');
   }
   for (const p of data.producten) {
-    const t = el('mg-prod-' + p.id), prod = productiekosten(data.kosten, p);
-    if (t) t.textContent = prod > 0 ? `Productiekosten ${fmt(prod)} per verkoop (voor regels zonder eigen inkoop)` : 'Leeg laten als je het niet zelf print';
+    const t = el('mg-prod-' + p.id);
+    if (t) t.textContent = prodTekst(productieDelen(data.kosten, p));
+    document.querySelectorAll(`input[data-a="regel"][data-k="inkoop"][data-p="${p.id}"]`).forEach(i => { i.placeholder = inkoopHint(data.kosten, p); });
   }
   for (const lijst of ['verpakking', 'extras']) for (const v of data.kosten[lijst]) {
     const c = el('mg-pps-' + v.id);
@@ -316,6 +352,7 @@ export function margeVeld(inv) {
   if (a === 'kost') zetKosten(p, w);
   else if (a === 'kostrij') zetKostenRij(p, r, k, w);
   else if (a === 'prod') zetProduct(p, k, k === 'extras' ? w === 'ja' : w);
+  else if (a === 'prrij') zetProductRij(p, x, r, k, w);
   else if (a === 'regel') zetRegel(p, r, k, w);
   else if (a === 'staffel') zetStaffel(p, r, x, k, w);
   if (her) metScrollBehoud(renderMarge);
@@ -344,3 +381,5 @@ export function margeVerwijderKosten(lijst, id) {
 }
 export function margeVoegStaffelToe(productId, regelId) { metScrollBehoud(() => { voegStaffelToe(productId, regelId); renderMarge(); const d = document.querySelector(`#mg-p-${productId} details.mg-staffels`); if (d) d.open = true; }); }
 export function margeVerwijderStaffel(productId, regelId, staffelId) { metScrollBehoud(() => { verwijderStaffel(productId, regelId, staffelId); renderMarge(); const d = document.querySelector(`#mg-p-${productId} details.mg-staffels`); if (d) d.open = true; }); }
+export function margeVoegProductRijToe(productId, lijst) { metScrollBehoud(() => { voegProductRijToe(productId, lijst); renderMarge(); }); }
+export function margeVerwijderProductRij(productId, lijst, id) { metScrollBehoud(() => { verwijderProductRij(productId, lijst, id); renderMarge(); }); }
