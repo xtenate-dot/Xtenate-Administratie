@@ -3,16 +3,16 @@
 import {
   bedragUit, ddmm, esc, fmt, isInkomst, isUitgave, leegVlak, maandLabel, MND_KORT, rekBadge,
   typeBadge, vulMaandSelect, weergaveNaam
-} from './helpers.js?v=20261211m';
+} from './helpers.js?v=20261211n';
 import {
   MAAND_SALDOS, saveHistTxData, saveTxData, state, isBtwPlichtig, zetKostenplaats, kostenplaatsVan, kostenplaatsNamen,
   grootboekNamen, rekeningNamen, grootboekOptgroepen, rekeningenLijst
-, jaarIsVergrendeld, blokkeerVergrendeld} from './storage.js?v=20261211m';
-import { maakSorteerbaar } from './tables.js?v=20261211m';
-import { EERSTE_TX_JAAR, isTxJaar, lopendJaar, txVanJaar, banksaldoTot, jaarVan } from './jaren.js?v=20261211m';
-import { heeftBonnetje, startModalBonnetjes, sluitModalBonnetjes, bewaarWachtende } from './bonnetjes.js?v=20261211m';
-import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261211m';
-import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking } from './facturen.js?v=20261211m';
+, jaarIsVergrendeld, blokkeerVergrendeld, zetBtwVerlegd, btwVerlegdVan} from './storage.js?v=20261211n';
+import { maakSorteerbaar } from './tables.js?v=20261211n';
+import { EERSTE_TX_JAAR, isTxJaar, lopendJaar, txVanJaar, banksaldoTot, jaarVan } from './jaren.js?v=20261211n';
+import { heeftBonnetje, startModalBonnetjes, sluitModalBonnetjes, bewaarWachtende } from './bonnetjes.js?v=20261211n';
+import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261211n';
+import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking } from './facturen.js?v=20261211n';
 
 // Fase 3A: Supabase pending queue
 import {
@@ -20,7 +20,7 @@ import {
   syncPendingQueue,
   pendingQueue,
   isSupabaseReady
-} from './supabase-client-v2.js?v=20261211m';
+} from './supabase-client-v2.js?v=20261211n';
 
 const el = id => document.getElementById(id);
 
@@ -301,6 +301,9 @@ export function bewerkBoeking(id) {
   vulRekeningSelect(el('tx-rek'), tx.rek);
   vulGrootboekSelect(el('tx-gb'), tx.gb);
   el('tx-btw-pct').value = tx.btw_percentage != null ? String(tx.btw_percentage) : '21';
+  const bv = btwVerlegdVan(tx.id);
+  el('tx-verlegd').value = bv ? bv.rubriek : '';
+  el('tx-verlegd-pct').value = bv ? String(bv.pct) : '21';
   el('tx-fout').textContent = '';
   el('modal-tx').classList.add('open');
   startModalBonnetjes();
@@ -329,6 +332,8 @@ export function openTxModal() {
   vulRekeningSelect(el('tx-rek'), '1010');
   vulGrootboekSelect(el('tx-gb'), '');
   el('tx-btw-pct').value = '21';
+  el('tx-verlegd').value = '';
+  el('tx-verlegd-pct').value = '21';
   el('tx-fout').textContent = '';
   el('modal-tx').classList.add('open');
   startModalBonnetjes();
@@ -355,7 +360,16 @@ export function syncTxBtw() {
   const blok = el('tx-btw-blok');
   if (!blok) return;
   const soort = { type: el('tx-t').value };
-  const magBtw = (isInkomst(soort) || isUitgave(soort)) && isBtwPlichtig(el('tx-d').value);
+  // Btw verlegd / buitenland: alleen bij een uitgave, ook zonder btw-plicht (KOR).
+  const verlegdBlok = el('tx-verlegd-blok');
+  const verlegd = verlegdBlok && isUitgave(soort) ? el('tx-verlegd').value : '';
+  if (verlegdBlok) {
+    verlegdBlok.style.display = isUitgave(soort) ? '' : 'none';
+    const grondslag = bedragUit('tx-b', 0), vp = Number(el('tx-verlegd-pct').value) || 0;
+    el('tx-verlegd-bedrag').textContent = verlegd ? fmt(Math.round(grondslag * vp) / 100) : fmt(0);
+  }
+  // Gewone btw en verlegde btw sluiten elkaar uit, anders telt dezelfde btw twee keer.
+  const magBtw = (isInkomst(soort) || isUitgave(soort)) && isBtwPlichtig(el('tx-d').value) && !verlegd;
   if (!magBtw) {
     blok.style.display = 'none';
     return;
@@ -494,7 +508,11 @@ export function saveTx() {
   // verschuift altijd de datum die nu in het formulier staat. En alleen bij
   // isInkomst()/isUitgave() — nooit bij een privé-soort, ook niet als de
   // datum op zichzelf wél onder de BTW-plicht valt.
-  if ((isInkomst(tx) || isUitgave(tx)) && isBtwPlichtig(datum)) {
+  // Btw verlegd / buitenland (4a of 4b): alleen bij een uitgave. De btw staat dan niet in het bedrag
+  // maar komt erbovenop, dus er is geen gewoon btw-veld. Dit staat los van de boeking opgeslagen
+  // (zoals de kostenplaats), zodat er geen kolom in de database bij hoeft.
+  const verlegd = isUitgave(tx) ? el('tx-verlegd').value : '';
+  if (!(verlegd === '4a' || verlegd === '4b') && (isInkomst(tx) || isUitgave(tx)) && isBtwPlichtig(datum)) {
     const btwPct = Number(el('tx-btw-pct').value) || 0;
     tx.btw_percentage = btwPct;
     tx.btw_bedrag = btwPct > 0 ? Math.round((tx.bedrag * btwPct / (100 + btwPct)) * 100) / 100 : 0;
@@ -534,6 +552,8 @@ export function saveTx() {
     addToPendingQueue(tx, 'create', false);
   }
   
+  zetBtwVerlegd(tx.id, verlegd === '4a' || verlegd === '4b'
+    ? { rubriek: verlegd, pct: Number(el('tx-verlegd-pct').value) || 0 } : null, tx.bedrag);
   zetKostenplaats(tx.id, el('tx-kp') ? el('tx-kp').value : '');   // alleen een label, geen invloed op bedragen
   bewaarWachtende(tx.id);   // bonnetjes die bij een nieuwe boeking zijn gekozen
   closeTx();

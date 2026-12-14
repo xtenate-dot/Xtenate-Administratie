@@ -5,10 +5,10 @@
 // download je er een als bestand. De back-ups zelf worden alleen door de database
 // gemaakt (functie maak_cloud_backup); de app kan ze lezen en verwijderen, niet vervalsen.
 
-import { getClient, heeftClient } from './supabase.js?v=20261211m';
-import { esc } from './helpers.js?v=20261211m';
-import { state } from './storage.js?v=20261211m';
-import { wachtrijStatus } from './supabase-client-v2.js?v=20261211m';
+import { getClient, heeftClient } from './supabase.js?v=20261211n';
+import { esc } from './helpers.js?v=20261211n';
+import { state } from './storage.js?v=20261211n';
+import { wachtrijStatus } from './supabase-client-v2.js?v=20261211n';
 
 const el = id => document.getElementById(id);
 const nl = iso => new Date(iso).toLocaleString('nl-NL', { dateStyle: 'short', timeStyle: 'short' });

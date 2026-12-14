@@ -8,18 +8,18 @@
 // nodig is. Alle gebruikte functies zijn alleen-lezend; deze module wijzigt
 // nooit data.
 
-import { draaiControles } from './controle.js?v=20261211m';
-import { factuurSamenvatting } from './facturen.js?v=20261211m';
-import { esc, fmt } from './helpers.js?v=20261211m';
-import { standaardMinVoorraad, state } from './storage.js?v=20261211m';
-import { telInbox } from './bankinbox.js?v=20261211m';
-import { onverwerkteInkoop } from './artikelregels.js?v=20261211m';
-import { berekenJaarMetrics, berekenBanksaldo, vorigJaarMetrics, berekenVoorraad, kpi, kpiTrend } from './dashboard.js?v=20261211m';
-import { txVanJaar, lopendJaar } from './jaren.js?v=20261211m';
-import { charts, cssVar, dc, baseOpts, lijn } from './charts.js?v=20261211m';
-import { korStatus } from './kor.js?v=20261211m';
-import { leesBolFacturen, perMaand } from './bol-facturen.js?v=20261211m';
-import { fmtKort, isInkomst, isOmzet, ddmm, weergaveNaam } from './helpers.js?v=20261211m';
+import { draaiControles } from './controle.js?v=20261211n';
+import { factuurSamenvatting } from './facturen.js?v=20261211n';
+import { esc, fmt } from './helpers.js?v=20261211n';
+import { standaardMinVoorraad, state } from './storage.js?v=20261211n';
+import { telInbox } from './bankinbox.js?v=20261211n';
+import { onverwerkteInkoop } from './artikelregels.js?v=20261211n';
+import { berekenJaarMetrics, berekenBanksaldo, vorigJaarMetrics, berekenVoorraad, kpi, kpiTrend } from './dashboard.js?v=20261211n';
+import { txVanJaar, lopendJaar } from './jaren.js?v=20261211n';
+import { charts, cssVar, dc, baseOpts, lijn } from './charts.js?v=20261211n';
+import { korStatus } from './kor.js?v=20261211n';
+import { leesBolFacturen, perMaand } from './bol-facturen.js?v=20261211n';
+import { fmtKort, isInkomst, isOmzet, ddmm, weergaveNaam } from './helpers.js?v=20261211n';
 
 const el = id => document.getElementById(id);
 

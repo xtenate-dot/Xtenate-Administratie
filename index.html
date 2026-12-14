@@ -29,15 +29,15 @@
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="theme.css?v=20261211m">
-<link rel="stylesheet" href="layout.css?v=20261211m">
-<link rel="stylesheet" href="components.css?v=20261211m">
-<link rel="stylesheet" href="systeem.css?v=20261211m">
-<link rel="stylesheet" href="glass.css?v=20261211m">
-<link rel="stylesheet" href="stijlen.css?v=20261211m">
-<link rel="stylesheet" href="polish.css?v=20261211m">
-<link rel="stylesheet" href="marge.css?v=20261211m">
-<link rel="stylesheet" href="responsive.css?v=20261211m">
+<link rel="stylesheet" href="theme.css?v=20261211n">
+<link rel="stylesheet" href="layout.css?v=20261211n">
+<link rel="stylesheet" href="components.css?v=20261211n">
+<link rel="stylesheet" href="systeem.css?v=20261211n">
+<link rel="stylesheet" href="glass.css?v=20261211n">
+<link rel="stylesheet" href="stijlen.css?v=20261211n">
+<link rel="stylesheet" href="polish.css?v=20261211n">
+<link rel="stylesheet" href="marge.css?v=20261211n">
+<link rel="stylesheet" href="responsive.css?v=20261211n">
 </head>
 <body>
 
@@ -673,7 +673,7 @@
   </div>
   <div class="alert alert-warn">
     ⚠ Indicatief overzicht op basis van ingevoerde data — geen vervanging van een echte BTW-aangifte.
-    Internationale verkopen en verlegde BTW zijn hier niet in meegenomen. Raadpleeg een
+    Internationale verkopen zijn hier niet meegenomen; verlegde btw (4a/4b) staat in het blok Buitenland. Raadpleeg een
     belastingadviseur voordat je aangifte doet.
   </div>
   <div class="toolbar">
@@ -1218,6 +1218,23 @@
         <span class="muted" style="font-size:13px">BTW in het bedrag hierboven: <strong id="tx-btw-bedrag">€ 0,00</strong></span>
       </div>
     </div>
+    <div class="form-group full" id="tx-verlegd-blok" style="display:none">
+      <label>BTW verlegd / buitenland</label>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <select id="tx-verlegd" onchange="syncTxBtw()" aria-label="BTW verlegd of buitenland" style="width:auto">
+          <option value="">Nee, gewone boeking</option>
+          <option value="4a">Buiten de EU (rubriek 4a)</option>
+          <option value="4b">Binnen de EU (rubriek 4b)</option>
+        </select>
+        <select id="tx-verlegd-pct" onchange="syncTxBtw()" aria-label="Te verleggen btw-percentage" style="width:90px">
+          <option value="21">21%</option>
+          <option value="9">9%</option>
+          <option value="0">0%</option>
+        </select>
+        <span class="muted" style="font-size:13px" id="tx-verlegd-uitleg">Te verleggen btw: <strong id="tx-verlegd-bedrag">€ 0,00</strong></span>
+      </div>
+      <div class="muted" style="font-size:12.5px;margin-top:4px">Voor zakelijke diensten van een buitenlandse leverancier die geen btw berekent, zoals advertenties of software. Het bedrag hierboven is het factuurbedrag zonder btw; de btw wordt daar bovenop berekend en komt op het BTW-overzicht. Bij de KOR trek je die btw niet af (rubriek 5b blijft € 0,00). Goederen van bijvoorbeeld AliExpress hebben meestal al btw aan de kassa of bij de douane betaald; die horen hier meestal niet bij.</div>
+    </div>
     <div class="form-group full"><label>Naam / tegenpartij</label><input type="text" id="tx-n" placeholder="bijv. HNVI, Bol.com..."></div>
     <div class="form-sectie">Indeling</div>
     <div class="form-group"><label>Type</label>
@@ -1566,6 +1583,6 @@
 </div>
 </div>
 
-<script type="module" src="app.js?v=20261211m"></script>
+<script type="module" src="app.js?v=20261211n"></script>
 </body>
 </html>

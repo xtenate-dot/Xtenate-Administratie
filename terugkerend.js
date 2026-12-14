@@ -3,9 +3,9 @@
 // namen minstens 3 van de laatste 6 maanden voorkomen met een vergelijkbaar bedrag, en meldt wanneer er
 // deze maand nog niets van is binnengekomen.
 
-import { state } from './storage.js?v=20261211m';
-import { esc, fmt } from './helpers.js?v=20261211m';
-import { vandaagIso } from './jaren.js?v=20261211m';
+import { state } from './storage.js?v=20261211n';
+import { esc, fmt } from './helpers.js?v=20261211n';
+import { vandaagIso } from './jaren.js?v=20261211n';
 
 const SLEUTEL = 'xtenate_terugkerend_verborgen';
 const el = id => document.getElementById(id);

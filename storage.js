@@ -4,7 +4,7 @@
 // verwijzen zonder dat we losse globale variabelen nodig hebben.
 
 // Fase 3A: Import Supabase client v2 (pending queue + RLS)
-import { logInstelling } from './logboek.js?v=20261211m';
+import { logInstelling } from './logboek.js?v=20261211n';
 import {
   loadBoekingenFromSupabase,
   loadHnviFromSupabase,
@@ -20,7 +20,7 @@ import {
   saveAppData,
   loadAppData,
   laatsteAppDataFout
-} from './supabase-client-v2.js?v=20261211m';
+} from './supabase-client-v2.js?v=20261211n';
 
 /**
  * Stuurt een los lijstje (groepen, facturen, tellers) naar de cloud zonder
@@ -140,6 +140,7 @@ function appDataWaarde(sleutel) {
   if (sleutel === 'hnvi_extra') return state.HNVI_EXTRA;
   if (sleutel === 'relatie_extra') return state.RELATIE_EXTRA;
   if (sleutel === 'kostenplaats') return state.KOSTENPLAATS;
+  if (sleutel === 'btw_verlegd') return state.BTW_VERLEGD;
   if (sleutel === 'bol_maandcijfers') return state.BOL_MAAND;
   if (sleutel === 'marge') return state.MARGE || undefined;
   if (sleutel === 'veiling_kosten') return state.VEILING_KOSTEN;
@@ -302,6 +303,7 @@ export const GROOTBOEK_STANDAARD = [
   { nummer: '600',  naam: 'Privé storting' },
   { nummer: '601',  naam: 'Privé opname' },
   { nummer: '4300', naam: 'Kantoorkosten' },
+  { nummer: '4295', naam: 'Invoerrechten en inklaringskosten' },
   { nummer: '4350', naam: 'Bankkosten' },
   { nummer: '4700', naam: 'Marketing en reclame' },
   { nummer: '4900', naam: 'Overige kosten' },
@@ -549,6 +551,25 @@ export function zetKostenplaats(boekingId, naam) {
   save('xtenate_kostenplaats', state.KOSTENPLAATS);
   duwAppData('kostenplaats', state.KOSTENPLAATS);
 }
+// Btw verlegd / buitenland (rubriek 4a of 4b), per boeking: { rubriek, pct, bedrag }. Net als de
+// kostenplaats los in app_data, zodat de boekingen en de database niet veranderen. Een
+// weggehaalde markering blijft als null staan, zodat de cloud hem niet terugbrengt.
+state.BTW_VERLEGD = load('xtenate_btw_verlegd', {});
+export function btwVerlegdVan(boekingId) {
+  const v = state.BTW_VERLEGD[String(boekingId)];
+  return v && (v.rubriek === '4a' || v.rubriek === '4b') ? v : null;
+}
+/** Zet of wis de markering. `grondslag` is het boekingsbedrag (zonder btw); de btw wordt daarover berekend. */
+export function zetBtwVerlegd(boekingId, gegevens, grondslag = 0) {
+  const sleutel = String(boekingId);
+  const nieuw = gegevens ? { rubriek: gegevens.rubriek, pct: Number(gegevens.pct) || 0, bedrag: Math.round((Number(grondslag) || 0) * (Number(gegevens.pct) || 0)) / 100 } : null;
+  const oud = state.BTW_VERLEGD[sleutel] ?? null;
+  if (JSON.stringify(oud) === JSON.stringify(nieuw)) return;
+  if (!nieuw && !(sleutel in state.BTW_VERLEGD)) return;
+  state.BTW_VERLEGD[sleutel] = nieuw;
+  save('xtenate_btw_verlegd', state.BTW_VERLEGD);
+  duwAppData('btw_verlegd', state.BTW_VERLEGD);
+}
 export function kostenplaatsVan(boekingId) { return state.KOSTENPLAATS[String(boekingId)] || ''; }
 export function kostenplaatsNamen() {
   return [...new Set(Object.values(state.KOSTENPLAATS).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'nl'));
@@ -711,6 +732,16 @@ export function saveBtwInstellingen(nieuwe) {
  * een Date-object, dus dat is even betrouwbaar als een echte datumvergelijking
  * en voorkomt tijdzone-eigenaardigheden.
  */
+/**
+ * Is de kleineondernemersregeling (KOR) actief? Dan trek je geen voorbelasting af, ook
+ * niet over btw die je zelf moet verleggen (rubriek 5b blijft 0). Is er niets ingesteld,
+ * dan volgt dit de btw-plicht: zonder btw-plicht is de KOR actief.
+ */
+export function korActief() {
+  const v = BTW_INSTELLINGEN?.korActief;
+  return typeof v === 'boolean' ? v : !BTW_INSTELLINGEN?.btwPlichtigVanaf;
+}
+
 export function isBtwPlichtig(datum) {
   const vanaf = BTW_INSTELLINGEN?.btwPlichtigVanaf;
   if (!vanaf || !datum) return false;
@@ -1141,6 +1172,10 @@ export async function loadDataHybrid() {
         if (!state.MARGE && extra.marge && typeof extra.marge === 'object' && extra.marge.kosten) {
           state.MARGE = extra.marge;
           save('xtenate_marge', state.MARGE);
+        }
+        if (extra.btw_verlegd && typeof extra.btw_verlegd === 'object') {
+          state.BTW_VERLEGD = { ...extra.btw_verlegd, ...state.BTW_VERLEGD };
+          save('xtenate_btw_verlegd', state.BTW_VERLEGD);
         }
         if (extra.kostenplaats && typeof extra.kostenplaats === 'object') {
           state.KOSTENPLAATS = { ...extra.kostenplaats, ...state.KOSTENPLAATS };

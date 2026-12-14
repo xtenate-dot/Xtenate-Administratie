@@ -306,3 +306,12 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Niet geblokkeerd, bewust: relatie koppelen (relatieId, geen cijfers), factuur aan betaling koppelen, voorraad/inkoopregels (die beïnvloeden wel de kostprijs van een ingediend jaar), cloud-sync, "Alles wissen" in wisalles.js.
 - UI: BTW-pagina kaart "Periode op slot zetten" (kwartaal en jaar, ontgrendelen vraagt typen van ONTGRENDEL); Jaarafsluiting-knop blijft, met nieuwe teksten.
 - Test: /home/claude/test/slot-test.mjs.
+
+## v20261211n — Stap 3 van 3: buitenland-btw (4a/4b), KOR-instelling, invoerrechten
+- Boekformulier (uitgaven): keuze "BTW verlegd / buitenland": 4a (buiten de EU) of 4b (binnen de EU) + percentage. Bedrag = factuurbedrag zonder btw; verlegde btw = bedrag x percentage. Gewone btw en verlegde btw sluiten elkaar uit.
+- Opslag: `state.BTW_VERLEGD` {boekingId: {rubriek, pct, bedrag} of null} in app_data 'btw_verlegd' (zoals kostenplaats). De boeking zelf en de database veranderen niet; geen SQL nodig.
+- KOR: `korActief()` (BTW_INSTELLINGEN.korActief; zonder instelling = actief zolang er geen btwPlichtigVanaf is). KOR actief -> rubriek 5b = € 0,00; verlegde btw staat wel per kwartaal in 4a/4b. Aan/uit via vinkje op de BTW-pagina.
+- BTW-pagina: kaart "Buitenland" per kwartaal (ook zonder btw-plicht), pdf-blok alleen als er verlegde btw is.
+- Grootboek 4295 "Invoerrechten en inklaringskosten": standaard voor nieuwe gebruikers; voor bestaande gebruikers een knop op de BTW-pagina (eerste vrije nummer 4295-4299), niets automatisch gewijzigd. Valt in de aangifte onder "Overige kosten".
+- Verlegde btw telt niet mee in winst of aangifte inkomstenbelasting; alleen op het btw-overzicht. Inkoopfacturen hebben geen eigen btw-veld: de markering zit op de bankboeking.
+- Test: /home/claude/test/buitenland-test.mjs.

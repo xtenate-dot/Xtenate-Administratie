@@ -10,12 +10,12 @@
 // (een privé-boeking die per ongeluk toch een btw_bedrag zou dragen) hier
 // zonder gevolg.
 
-import { isInkomst, isUitgave, fmt, esc } from './helpers.js?v=20261211m';
-import { state, BTW_INSTELLINGEN, zetPeriodeVergrendeld, periodeLabel } from './storage.js?v=20261211m';
-import { bevestig } from './dialoog.js?v=20261211m';
-import { downloadModelPdf } from './pdf.js?v=20261211m';
-import { korStatus, KOR_GRENS } from './kor.js?v=20261211m';
-import { lopendJaar } from './jaren.js?v=20261211m';
+import { isInkomst, isUitgave, fmt, esc } from './helpers.js?v=20261211n';
+import { state, BTW_INSTELLINGEN, saveBtwInstellingen, saveGrootboek, zetPeriodeVergrendeld, periodeLabel, korActief, btwVerlegdVan } from './storage.js?v=20261211n';
+import { bevestig } from './dialoog.js?v=20261211n';
+import { downloadModelPdf } from './pdf.js?v=20261211n';
+import { korStatus, KOR_GRENS } from './kor.js?v=20261211n';
+import { lopendJaar } from './jaren.js?v=20261211n';
 
 const el = id => document.getElementById(id);
 
@@ -151,6 +151,90 @@ function btwCheckKaart() {
   }
 }
 
+// ─── Buitenland-btw: verlegd (rubriek 4a/4b) en voorbelasting (5b) ──────────
+// Een zakelijke inkoop bij een buitenlandse leverancier zonder btw (advertenties, software):
+// jij moet de btw zelf aangeven, in 4a (buiten de EU) of 4b (binnen de EU). Mag je die btw
+// terugvragen, dan komt hij ook in 5b. Met de KOR mag dat niet: 5b blijft dan altijd 0.
+// Dit raakt je winst en je boekingen niet; het is alleen wat je op het btw-overzicht ziet.
+
+/** De verlegde btw van een lijst boekingen, per rubriek, met 5b volgens de KOR-instelling. */
+export function verlegdVan(boekingen) {
+  const rijen = boekingen.filter(isUitgave)
+    .map(t => ({ t, v: btwVerlegdVan(t.id) })).filter(x => x.v)
+    .sort((a, b) => a.t.datum.localeCompare(b.t.datum));
+  const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
+  const som = rub => {
+    const l = rijen.filter(x => x.v.rubriek === rub);
+    return { grondslag: r2(l.reduce((s, x) => s + (Number(x.t.bedrag) || 0), 0)), btw: r2(l.reduce((s, x) => s + (Number(x.v.bedrag) || 0), 0)), aantal: l.length };
+  };
+  const a4 = som('4a'), b4 = som('4b');
+  const verschuldigd = r2(a4.btw + b4.btw);
+  const kor = korActief();
+  const voorbelasting5b = kor ? 0 : verschuldigd;
+  return { rijen, a4, b4, verschuldigd, voorbelasting5b, saldo: r2(verschuldigd - voorbelasting5b), kor };
+}
+
+const INVOERRECHTEN_NAAM = 'Invoerrechten en inklaringskosten';
+const invoerrechtenRekening = () => (state.GROOTBOEK || []).find(g => /invoerrecht/i.test(g.naam));
+
+function buitenlandKaart(kwartaal) {
+  const boekingen = alleBoekingen().filter(t => kwartaalVan(t.datum) === kwartaal);
+  const m = verlegdVan(boekingen);
+  const rij = x => `<tr><td>${esc(x.t.datum)}</td><td>${esc(x.t.naam || '')}</td><td>${esc(x.v.rubriek)}</td>
+    <td style="text-align:right">${fmt(x.t.bedrag)}</td><td style="text-align:right">${fmt(x.v.bedrag)}</td></tr>`;
+  const gb = invoerrechtenRekening();
+  const korTekst = m.kor
+    ? 'KOR actief: je trekt de btw niet af, dus rubriek 5b blijft € 0,00. De btw in 4a/4b moet je mogelijk wel aangeven en betalen (een incidentele aangifte).'
+    : 'KOR niet actief: de verlegde btw tel je ook mee als voorbelasting (5b), dus er is per saldo niets te betalen.';
+  return `<div class="card" style="margin-top:var(--spacing-4)">
+    <div class="card-title">Buitenland: verlegde btw (4a/4b) en voorbelasting (5b) — ${esc(kwartaalLabel(kwartaal))}</div>
+    <div class="metrics">
+      <div class="metric"><div class="lbl">4a Buiten de EU · grondslag</div><div class="val">${fmt(m.a4.grondslag)}</div><div class="sub">btw ${fmt(m.a4.btw)}</div></div>
+      <div class="metric"><div class="lbl">4b Binnen de EU · grondslag</div><div class="val">${fmt(m.b4.grondslag)}</div><div class="sub">btw ${fmt(m.b4.btw)}</div></div>
+      <div class="metric"><div class="lbl">5b Voorbelasting</div><div class="val pos">${fmt(m.voorbelasting5b)}</div></div>
+      <div class="metric"><div class="lbl">${m.saldo > 0 ? 'Op te geven en te betalen' : 'Saldo buitenland'}</div><div class="val ${m.saldo > 0 ? 'neg' : 'pos'}">${fmt(m.saldo)}</div></div>
+    </div>
+    ${m.rijen.length ? `<div class="table-wrap" style="margin-top:8px"><table class="tbl-compact"><thead><tr><th>Datum</th><th>Naam</th><th>Rubriek</th><th style="text-align:right">Bedrag</th><th style="text-align:right">Btw</th></tr></thead><tbody>${m.rijen.map(rij).join('')}</tbody></table></div>`
+      : '<div class="muted" style="font-size:13px;margin-top:8px">Geen boekingen met verlegde btw in dit kwartaal. Kies bij het boeken van een uitgave “BTW verlegd / buitenland”.</div>'}
+    <div class="muted" style="font-size:13px;margin-top:8px">${esc(korTekst)}</div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" ${m.kor ? 'checked' : ''} onchange="btwZetKor(this.checked)"> KOR actief (geen aftrek van voorbelasting)</label>
+    <div class="muted" style="font-size:12.5px;margin-top:8px">Dit is indicatief. Of en hoe je btw moet aangeven (bijvoorbeeld bij advertenties of software uit het buitenland, of bij goederen uit de EU) en wanneer, bepaal je met de Belastingdienst of een boekhouder. Goederen van AliExpress hebben meestal al btw aan de kassa (IOSS) of bij de douane betaald; die horen hier meestal niet bij.</div>
+    <div style="margin-top:10px;font-size:13px">${gb
+      ? `Grootboekrekening voor invoerrechten: <strong>${esc(gb.nummer)} ${esc(gb.naam)}</strong>. Boek invoerrechten en inklaringskosten hierop met 0% btw.`
+      : `<button class="btn btn-sm" type="button" onclick="btwVoegInvoerrechtenToe()">Grootboekrekening “${INVOERRECHTEN_NAAM}” toevoegen</button> <span class="muted">voor invoerrechten en inklaringskosten (0% btw)</span>`}</div>
+  </div>`;
+}
+
+export function btwZetKor(aan) {
+  saveBtwInstellingen({ korActief: !!aan });
+  renderBtw();
+}
+
+/** Voegt de rekening toe (eerste vrije nummer vanaf 4295), alleen als je op de knop klikt. */
+export function btwVoegInvoerrechtenToe() {
+  if (invoerrechtenRekening()) { renderBtw(); return; }
+  const bezet = new Set((state.GROOTBOEK || []).map(g => String(g.nummer)));
+  const nummer = ['4295', '4296', '4297', '4298', '4299'].find(n => !bezet.has(n));
+  if (!nummer) { window.alert('De nummers 4295 t/m 4299 zijn al in gebruik. Voeg de rekening zelf toe bij Grootboek.'); return; }
+  state.GROOTBOEK.push({ nummer, naam: INVOERRECHTEN_NAAM });
+  saveGrootboek();
+  renderBtw();
+}
+
+/** Blokken voor de pdf: alleen als er verlegde btw in dit kwartaal is. */
+function buitenlandBlokken(kwartaal) {
+  const m = verlegdVan(alleBoekingen().filter(t => kwartaalVan(t.datum) === kwartaal));
+  if (!m.rijen.length) return [];
+  return [
+    { type: 'kop', tekst: 'Buitenland: verlegde btw' },
+    { type: 'regel', label: `Rubriek 4a, buiten de EU (grondslag ${fmt(m.a4.grondslag)})`, bedrag: m.a4.btw },
+    { type: 'regel', label: `Rubriek 4b, binnen de EU (grondslag ${fmt(m.b4.grondslag)})`, bedrag: m.b4.btw },
+    { type: 'regel', label: 'Rubriek 5b, voorbelasting', bedrag: m.voorbelasting5b, aftrek: true },
+    { type: 'regel', label: 'Saldo buitenland', bedrag: m.saldo, totaal: true },
+    { type: 'tekst', tekst: m.kor ? 'KOR actief: geen aftrek van voorbelasting, 5b is € 0,00.' : 'KOR niet actief: de verlegde btw is ook als voorbelasting meegeteld.' }
+  ];
+}
+
 /** Kaart om het gekozen kwartaal of jaar op slot te zetten, plus een lijst van wat nu op slot zit. */
 function periodeSlotKaart(kwartaal) {
   const lijst = state.VERGRENDELD || [];
@@ -198,7 +282,7 @@ export function renderBtw() {
   if (!BTW_INSTELLINGEN?.btwPlichtigVanaf) {
     doel.innerHTML = check + `<div class="card"><div class="muted">
       Er is nog geen BTW-plicht ingesteld. Stel eerst een omslagdatum in bij Beheer → BTW.
-    </div></div>` + periodeSlotKaart(gekozenKwartaal);
+    </div></div>` + buitenlandKaart(gekozenKwartaal) + periodeSlotKaart(gekozenKwartaal);
     return;
   }
 
@@ -223,11 +307,11 @@ export function renderBtw() {
           </div>
         </div>
         ${totalenKaart(`Vanaf ${vanaf} — onder de BTW-plicht`, na)}
-      </div>` + periodeSlotKaart(gekozenKwartaal);
+      </div>` + buitenlandKaart(gekozenKwartaal) + periodeSlotKaart(gekozenKwartaal);
     return;
   }
 
-  doel.innerHTML = check + totalenKaart(kwartaalLabel(gekozenKwartaal), boekingenInKwartaal) + periodeSlotKaart(gekozenKwartaal);
+  doel.innerHTML = check + totalenKaart(kwartaalLabel(gekozenKwartaal), boekingenInKwartaal) + buitenlandKaart(gekozenKwartaal) + periodeSlotKaart(gekozenKwartaal);
 }
 
 export function wisselBtwKwartaal() {
@@ -249,8 +333,8 @@ export function btwModel(kwartaal = gekozenKwartaal || kwartaalNu()) {
     .filter(t => kwartaalVan(t.datum) === kwartaal && btwRelevant(t));
 
   const voetTekst = `Opgesteld met de Xtenate-administratie op ${new Date().toLocaleDateString('nl-NL')}. ` +
-    'Indicatief overzicht, geen vervanging van een echte BTW-aangifte. Internationale verkopen en ' +
-    'verlegde BTW zijn hier niet in meegenomen. Raadpleeg een belastingadviseur voordat je aangifte doet.';
+    'Indicatief overzicht, geen vervanging van een echte BTW-aangifte. Internationale verkopen zijn hier niet in meegenomen; verlegde btw alleen voor ' +
+    'boekingen die je daarvoor hebt aangemerkt. Raadpleeg een belastingadviseur voordat je aangifte doet.';
 
   if (isOvergangskwartaal(kwartaal)) {
     const vanaf = BTW_INSTELLINGEN.btwPlichtigVanaf;
@@ -270,7 +354,7 @@ export function btwModel(kwartaal = gekozenKwartaal || kwartaalNu()) {
         { type: 'regel', label: 'Saldo', bedrag: t.saldo, totaal: true },
         { type: 'tekst', tekst: `${saldoTekst(t.saldo)} ${na.length} boeking(en) meegeteld.` },
 
-        { type: 'voet', tekst: voetTekst }
+        ...buitenlandBlokken(kwartaal), { type: 'voet', tekst: voetTekst }
       ]
     };
   }
@@ -286,7 +370,7 @@ export function btwModel(kwartaal = gekozenKwartaal || kwartaalNu()) {
       { type: 'regel', label: 'Saldo', bedrag: t.saldo, totaal: true },
       { type: 'tekst', tekst: `${saldoTekst(t.saldo)} ${boekingenInKwartaal.length} boeking(en) meegeteld.` },
 
-      { type: 'voet', tekst: voetTekst }
+      ...buitenlandBlokken(kwartaal), { type: 'voet', tekst: voetTekst }
     ]
   };
 }

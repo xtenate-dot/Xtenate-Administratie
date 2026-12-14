@@ -19,10 +19,10 @@
 // aanlevert. Bevestigen herzoekt nooit live — dat zou ook boekingen kunnen
 // raken die niet in het cluster zaten dat de gebruiker heeft gezien.
 
-import { state, saveTxData, saveHistTxData, save, load } from './storage.js?v=20261211m';
-import { isIban } from './helpers.js?v=20261211m';
-import { relatieSleutel } from './facturen.js?v=20261211m';
-import { saveToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261211m';
+import { state, saveTxData, saveHistTxData, save, load } from './storage.js?v=20261211n';
+import { isIban } from './helpers.js?v=20261211n';
+import { relatieSleutel } from './facturen.js?v=20261211n';
+import { saveToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261211n';
 
 // ───────────────────────────────────────── afgewezen clusters (lokaal, per IBAN)
 // Puur een "vraag me hier niet nog eens naar"-voorkeur, geen boekingdata zelf
