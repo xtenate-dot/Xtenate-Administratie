@@ -8,9 +8,11 @@
 // De koppeling loopt via het boekingnummer. Een back-up als bestand staat in
 // Beheer: de fiscus wil de stukken zeven jaar zien.
 
-import { state } from './storage.js?v=20261211r';
-import { esc } from './helpers.js?v=20261211r';
-import { getClient, heeftClient } from './supabase.js?v=20261211r';
+import { state } from './storage.js?v=20261211s';
+import { esc } from './helpers.js?v=20261211s';
+import { getClient, heeftClient } from './supabase.js?v=20261211s';
+import { nieuwPad, oudPad, padKandidaten } from './bonnetjespad.js?v=20261211s';
+import { bevestig } from './dialoog.js?v=20261211s';
 
 const DB_NAAM = 'xtenate_bonnetjes';
 const MAX_PDF = 8 * 1024 * 1024;
@@ -84,8 +86,25 @@ async function cloudClient() {
   } catch { return null; }
 }
 
-const padVan = bid => `${gebruikersId}/${bid}`;
-const leesWis = () => { try { return JSON.parse(localStorage.getItem(WIS_KEY)) || []; } catch { return []; } };
+// Bestaat de kolom "pad" in de tabel bonnetjes al? (bonnetjes_pad.sql). Zo niet, dan blijven nieuwe uploads op het
+// oude pad staan, zodat een ander apparaat ze altijd kan vinden. null = nog niet gecontroleerd.
+let padKolom = null;
+async function controleerPadKolom(sb) {
+  if (padKolom !== null) return padKolom;
+  try { const { error } = await sb.from('bonnetjes').select('pad').limit(1); padKolom = !error; } catch { padKolom = false; }
+  return padKolom;
+}
+
+/** Datum van de boeking of factuur waar de bijlage bij hoort (voor de map jaar/maand). */
+function bijlageDatum(m) {
+  const sleutel = String(m.txId);
+  if (sleutel.startsWith('F-')) return (state.FACTUREN || []).find(f => 'F-' + f.id === sleutel)?.datum;
+  return [...(state.TX || []), ...(state.HIST_TX || [])].find(t => String(t.id) === sleutel)?.datum;
+}
+const padVoorNieuw = m => nieuwPad(gebruikersId, m.bid, m.naam, bijlageDatum(m), m.toegevoegd);
+
+// De wachtrij met te verwijderen bijlagen bewaart bid én pad. Oudere regels (alleen een bid) blijven werken.
+const leesWis = () => { try { return (JSON.parse(localStorage.getItem(WIS_KEY)) || []).map(w => typeof w === 'string' ? { bid: w, pad: null } : w).filter(w => w && w.bid); } catch { return []; } };
 const zetWis = l => { try { localStorage.setItem(WIS_KEY, JSON.stringify(l)); } catch { /* niet erg */ } };
 
 async function zetMeta(m) {
@@ -99,30 +118,53 @@ async function uploadBijlage(sb, m) {
   try {
     const r = await vraag(db.transaction('blob').objectStore('blob').get(m.bid));
     if (!r) return false;
-    const up = await sb.storage.from('bonnetjes').upload(padVan(m.bid), r.blob, { contentType: m.type, upsert: true });
+    // Nieuw pad (jaar/maand) zodra de kolom "pad" bestaat; anders het oude pad, dat elk apparaat kan vinden.
+    const pad = (await controleerPadKolom(sb)) ? (m.pad || padVoorNieuw(m)) : oudPad(gebruikersId, m.bid);
+    const up = await sb.storage.from('bonnetjes').upload(pad, r.blob, { contentType: m.type, upsert: true });
     if (up.error) return false;
     const { error } = await sb.from('bonnetjes').upsert({
       user_id: gebruikersId, bid: m.bid, tx_id: String(m.txId), naam: m.naam, type: m.type,
-      grootte: m.grootte, toegevoegd: m.toegevoegd
+      grootte: m.grootte, toegevoegd: m.toegevoegd, ...(padKolom ? { pad } : {})
     }, { onConflict: 'user_id,bid' });
     if (error) return false;
+    if (padKolom) m.pad = pad; else delete m.pad;
     m.cloud = true;
     await zetMeta(m);
     return true;
   } catch { return false; }
 }
 
+const metaVan = bid => alleBonnetjes().find(m => m.bid === bid) || { bid };
+
 async function haalBlobUitCloud(bid) {
   const sb = await cloudClient();
   if (!sb) return null;
   try {
-    const { data, error } = await sb.storage.from('bonnetjes').download(padVan(bid));
-    if (error || !data) return null;
-    const t = db.transaction('blob', 'readwrite');
-    t.objectStore('blob').put({ bid, blob: data });
-    await new Promise(ok => { t.oncomplete = ok; t.onerror = ok; t.onabort = ok; });
-    return data;
+    // Eerst het opgeslagen pad, dan het oude pad (bijlagen van vóór de jaar/maand-mappen).
+    for (const pad of padKandidaten(gebruikersId, metaVan(bid))) {
+      const { data, error } = await sb.storage.from('bonnetjes').download(pad);
+      if (error || !data) continue;
+      const t = db.transaction('blob', 'readwrite');
+      t.objectStore('blob').put({ bid, blob: data });
+      await new Promise(ok => { t.oncomplete = ok; t.onerror = ok; t.onabort = ok; });
+      return data;
+    }
+    return null;
   } catch { return null; }
+}
+
+/** Tijdelijke link (signed URL) naar een bijlage in Storage, of null. `download` geeft de bestandsnaam voor een download. */
+export async function signedUrlVoor(bid, { download = false, seconden = 300 } = {}) {
+  const sb = await cloudClient();
+  if (!sb) return null;
+  const m = metaVan(bid);
+  try {
+    for (const pad of padKandidaten(gebruikersId, m)) {
+      const { data, error } = await sb.storage.from('bonnetjes').createSignedUrl(pad, seconden, download ? { download: m.naam || true } : undefined);
+      if (!error && data?.signedUrl) return data.signedUrl;
+    }
+  } catch { /* geen link */ }
+  return null;
 }
 
 /** Gelijktrekken met de cloud: ontbrekende bijlagen ophalen (alleen de gegevens), lokale uploaden, verwijderingen doorvoeren. */
@@ -136,16 +178,17 @@ export async function synchroniseerBonnetjes() {
     let wis = leesWis();
     if (wis.length) {
       const over = [];
-      for (const bid of wis) {
-        const a = await sb.storage.from('bonnetjes').remove([padVan(bid)]);
-        const b = await sb.from('bonnetjes').delete().eq('bid', bid);
-        if (a.error || b.error) over.push(bid);
+      for (const w of wis) {
+        const a = await sb.storage.from('bonnetjes').remove(padKandidaten(gebruikersId, w));
+        const b = await sb.from('bonnetjes').delete().eq('bid', w.bid);
+        if (a.error || b.error) over.push(w);
       }
       zetWis(over);
       wis = over;
     }
     // 2. Wat staat er in de cloud?
-    const { data: rijen, error } = await sb.from('bonnetjes').select('bid, tx_id, naam, type, grootte, toegevoegd').limit(5000);
+    const heeftPad = await controleerPadKolom(sb);
+    const { data: rijen, error } = await sb.from('bonnetjes').select(`bid, tx_id, naam, type, grootte, toegevoegd${heeftPad ? ', pad' : ''}`).limit(5000);
     if (error) return;
     const cloudBids = new Set(rijen.map(r => r.bid));
     const lokaal = await vraag(db.transaction('meta').objectStore('meta').getAll());
@@ -153,13 +196,20 @@ export async function synchroniseerBonnetjes() {
     let veranderd = false;
     // 3. In de cloud, hier nog niet: alleen de gegevens overnemen (het bestand volgt bij openen).
     for (const r of rijen) {
-      if (lokaalBids.has(r.bid) || wis.includes(r.bid)) continue;
-      const m = { bid: r.bid, txId: String(r.tx_id), naam: r.naam, type: r.type, grootte: r.grootte, toegevoegd: r.toegevoegd, cloud: true };
+      if (lokaalBids.has(r.bid) || wis.some(w => w.bid === r.bid)) continue;
+      const m = { bid: r.bid, txId: String(r.tx_id), naam: r.naam, type: r.type, grootte: r.grootte, toegevoegd: r.toegevoegd, cloud: true, ...(r.pad ? { pad: r.pad } : {}) };
       await zetMeta(m); opslaanInMeta(m); veranderd = true;
     }
     // 4. Hier wel, in de cloud niet: óf nog nooit geüpload (uploaden), óf elders verwijderd (hier ook weg).
     for (const m of lokaal) {
-      if (cloudBids.has(m.bid)) { if (!m.cloud) { m.cloud = true; await zetMeta(m); } continue; }
+      if (cloudBids.has(m.bid)) {
+        const rij = rijen.find(r => r.bid === m.bid);
+        let wijzig = false;
+        if (!m.cloud) { m.cloud = true; wijzig = true; }
+        if (rij?.pad && m.pad !== rij.pad) { m.pad = rij.pad; wijzig = true; }   // elders verplaatst naar het nieuwe pad
+        if (wijzig) await zetMeta(m);
+        continue;
+      }
       if (m.cloud === true && rijen.length) {
         const t = db.transaction(['meta', 'blob'], 'readwrite');
         t.objectStore('meta').delete(m.bid); t.objectStore('blob').delete(m.bid);
@@ -254,6 +304,7 @@ export function tekenModalBonnetjes() {
   host.innerHTML =
     bestaand.map(m => rij(m.naam, m.grootte,
       `<button type="button" class="btn btn-sm" onclick="openBonnetje('${esc(m.bid)}')">Openen</button>
+       <button type="button" class="btn btn-sm" onclick="downloadBonnetje('${esc(m.bid)}')">Downloaden</button>
        <button type="button" class="btn btn-sm" onclick="verwijderBonnetje('${esc(m.bid)}')" aria-label="Bijlage ${esc(m.naam)} verwijderen">×</button>`)).join('') +
     wachtend.map((w, n) => rij(w.naam, w.blob.size,
       `<span class="muted" style="font-size:12px">wordt bewaard bij Opslaan</span>
@@ -301,19 +352,51 @@ export function bewaarWachtende(txId) {
   })();
 }
 
+/**
+ * Opent een bijlage. Staat het bestand al op dit apparaat, dan gaat dat meteen (ook offline). Anders komt er een
+ * tijdelijke link (signed URL, 5 minuten geldig) uit Supabase Storage en opent het bestand daarmee in een nieuw tabblad.
+ */
 export async function openBonnetje(bid) {
+  // Het tabblad moet nu al open (telefoons blokkeren een tabblad dat pas na een wachttijd opent).
+  const venster = window.open('', '_blank');
+  const sluit = () => { try { venster && venster.close(); } catch { /* niet erg */ } };
   try {
     const r = await vraag(db.transaction('blob').objectStore('blob').get(bid));
-    const blob = r ? r.blob : await haalBlobUitCloud(bid);
-    if (!blob) { alert('Dit bestand is niet gevonden (en kon niet uit de cloud worden gehaald).'); return; }
+    if (r && r.blob) {
+      const url = URL.createObjectURL(r.blob);
+      if (venster) venster.location.href = url; else window.open(url, '_blank');
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      return;
+    }
+    const link = await signedUrlVoor(bid);
+    if (link) { if (venster) venster.location.href = link; else window.open(link, '_blank'); return; }
+    const blob = await haalBlobUitCloud(bid);
+    if (!blob) { sluit(); alert('Dit bestand is niet gevonden (en kon niet uit de cloud worden gehaald).'); return; }
     const url = URL.createObjectURL(blob);
-    window.open(url, '_blank');
+    if (venster) venster.location.href = url; else window.open(url, '_blank');
     setTimeout(() => URL.revokeObjectURL(url), 60000);
-  } catch (e) { alert('Openen mislukt: ' + (e.message || e)); }
+  } catch (e) { sluit(); alert('Openen mislukt: ' + (e.message || e)); }
+}
+
+/** Downloadt een bijlage met zijn eigen bestandsnaam (signed URL met download-naam, of het lokale bestand). */
+export async function downloadBonnetje(bid) {
+  try {
+    const m = metaVan(bid);
+    const link = await signedUrlVoor(bid, { download: true });
+    const r = link ? null : await vraag(db.transaction('blob').objectStore('blob').get(bid));
+    const blob = link ? null : (r ? r.blob : await haalBlobUitCloud(bid));
+    if (!link && !blob) { alert('Dit bestand is niet gevonden (en kon niet uit de cloud worden gehaald).'); return; }
+    const url = link || URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = m.naam || 'bijlage'; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove();
+    if (!link) setTimeout(() => URL.revokeObjectURL(url), 5000);
+  } catch (e) { alert('Downloaden mislukt: ' + (e.message || e)); }
 }
 
 export async function verwijderBonnetje(bid) {
   if (!confirm('Deze bijlage verwijderen? Dit kan niet ongedaan worden gemaakt.')) return;
+  const metaVoorWis = metaVan(bid);
   const t = db.transaction(['meta', 'blob'], 'readwrite');
   t.objectStore('meta').delete(bid);
   t.objectStore('blob').delete(bid);
@@ -322,7 +405,7 @@ export async function verwijderBonnetje(bid) {
     const rest = l.filter(m => m.bid !== bid);
     if (rest.length) perTx.set(k, rest); else perTx.delete(k);
   }
-  zetWis([...new Set([...leesWis(), bid])]);   // ook in de cloud verwijderen (bij de volgende kans)
+  zetWis([...leesWis().filter(w => w.bid !== bid), { bid, pad: metaVoorWis?.pad || null }]);   // ook in de cloud verwijderen (bij de volgende kans)
   synchroniseerBonnetjes();
   tekenModalBonnetjes();
   window.hertekenBankNaBonnetje && window.hertekenBankNaBonnetje();
@@ -334,6 +417,80 @@ export function bonnetjesRegelHtml(txId) {
   if (!l.length) return '';
   return `<div class="dl-row"><span class="dl-key">Bijlagen</span><span class="dl-val">${l.map(m =>
     `<a href="#" onclick="openBonnetje('${esc(m.bid)}');return false">📎 ${esc(m.naam)}</a>`).join('<br>')}</span></div>`;
+}
+
+// ─── Eenmalig overzetten naar Storage (nieuw pad) ───────────────────────────
+
+/**
+ * Telt waar de bijlagen nu staan: al op het nieuwe pad, nog op het oude pad in de cloud, of alleen op dit apparaat.
+ * Geeft ook de cloud-bijlagen die dit apparaat niet kent (bijvoorbeeld van je telefoon).
+ */
+export async function bonnetjesStatus() {
+  const sb = await cloudClient();
+  const lokaal = db ? await vraag(db.transaction('meta').objectStore('meta').getAll()) : [];
+  const uit = { totaal: lokaal.length, alleenLokaal: [], oudPad: [], nieuwPad: 0, alleenCloudOud: [], kolomOntbreekt: false, geenCloud: !sb };
+  if (!sb) { uit.alleenLokaal = lokaal.filter(m => m.cloud !== true); return uit; }
+  const heeftPad = await controleerPadKolom(sb);
+  if (!heeftPad) { uit.kolomOntbreekt = true; uit.alleenLokaal = lokaal.filter(m => m.cloud !== true); return uit; }
+  const { data: rijen, error } = await sb.from('bonnetjes').select('bid, tx_id, naam, type, grootte, toegevoegd, pad').limit(5000);
+  if (error) { uit.geenCloud = true; return uit; }
+  const perBid = new Map(rijen.map(r => [r.bid, r]));
+  for (const m of lokaal) {
+    const r = perBid.get(m.bid);
+    if (!r) uit.alleenLokaal.push(m);
+    else if (r.pad) uit.nieuwPad++;
+    else uit.oudPad.push(m);
+  }
+  const lokaalBids = new Set(lokaal.map(m => m.bid));
+  for (const r of rijen) if (!lokaalBids.has(r.bid)) { if (r.pad) uit.nieuwPad++; else uit.alleenCloudOud.push(r); }
+  uit.totaal = lokaal.length + uit.alleenCloudOud.length + rijen.filter(r => !lokaalBids.has(r.bid) && r.pad).length;
+  return uit;
+}
+
+/** Zet één bijlage die al in de cloud staat over van het oude naar het nieuwe pad. Kopie eerst; het oude bestand pas weg als alles klopt. */
+async function verplaatsNaarNieuwPad(sb, m) {
+  const oud = oudPad(gebruikersId, m.bid);
+  const nieuw = padVoorNieuw(m);
+  const kopie = await sb.storage.from('bonnetjes').copy(oud, nieuw);
+  if (kopie.error && !/exist|duplicate/i.test(kopie.error.message || '')) return false;
+  const { error } = await sb.from('bonnetjes').update({ pad: nieuw }).eq('bid', m.bid);
+  if (error) return false;
+  await sb.storage.from('bonnetjes').remove([oud]);   // lukt dit niet, dan blijft er alleen een ongebruikte kopie staan
+  return nieuw;
+}
+
+/**
+ * Knop in Beheer: bijlagen die alleen op dit apparaat staan uploaden naar Storage (nieuw pad) en bijlagen op het
+ * oude pad verplaatsen naar jaar/maand. Eerst een duidelijke vraag; niets wordt verwijderd dat nog nodig is.
+ */
+export async function zetBonnetjesOverNaarStorage() {
+  if (!bonnetjesBeschikbaar) { alert('Bijlagen zijn in deze browser niet beschikbaar.'); return; }
+  const s = await bonnetjesStatus();
+  if (s.geenCloud) { alert('Geen verbinding met Supabase (niet ingelogd of offline). Probeer het opnieuw als je bent ingelogd.'); return; }
+  if (s.kolomOntbreekt) { alert('Eerst bonnetjes_pad.sql uitvoeren in Supabase (SQL Editor). Daarna werkt deze knop.'); return; }
+  const aantal = s.alleenLokaal.length + s.oudPad.length + s.alleenCloudOud.length;
+  if (!aantal) { alert(`Alles staat al goed: ${s.nieuwPad} bijlage${s.nieuwPad === 1 ? '' : 'n'} in Storage op het nieuwe pad.`); return; }
+  const ok = await bevestig({
+    titel: 'Bonnetjes overzetten naar Storage?',
+    tekst: `${s.alleenLokaal.length} bijlage(n) staan alleen op dit apparaat en worden geüpload.<br>` +
+      `${s.oudPad.length + s.alleenCloudOud.length} bijlage(n) staan in Storage op het oude pad en gaan naar de map jaar/maand.<br>` +
+      `${s.nieuwPad} staan al goed.<br><br>Bestanden op dit apparaat blijven staan. Een bijlage op het oude pad wordt pas verwijderd nadat de kopie op het nieuwe pad staat en is vastgelegd.`,
+    knop: 'Overzetten'
+  });
+  if (!ok) return;
+  const sb = await cloudClient();
+  const uit = { geupload: 0, verplaatst: 0, mislukt: 0 };
+  for (const m of s.alleenLokaal) { if (await uploadBijlage(sb, m)) uit.geupload++; else uit.mislukt++; }
+  for (const m of [...s.oudPad, ...s.alleenCloudOud.map(r => ({ bid: r.bid, txId: String(r.tx_id), naam: r.naam, type: r.type, toegevoegd: r.toegevoegd }))]) {
+    const nieuw = await verplaatsNaarNieuwPad(sb, m);
+    if (nieuw) {
+      uit.verplaatst++;
+      const lokaal = alleBonnetjes().find(x => x.bid === m.bid);
+      if (lokaal) { lokaal.pad = nieuw; await zetMeta(lokaal); }
+    } else uit.mislukt++;
+  }
+  alert(`Klaar: ${uit.geupload} geüpload, ${uit.verplaatst} verplaatst${uit.mislukt ? `, ${uit.mislukt} mislukt (probeer het later opnieuw; er is niets kwijtgeraakt)` : ''}.`);
+  window.hertekenBankNaBonnetje && window.hertekenBankNaBonnetje();
 }
 
 // ─── Back-up als bestand ───────────────────────────────────────────────────
@@ -389,7 +546,7 @@ async function herstelBonnetjesUitBestand(bestand) {
 }
 
 Object.assign(window, {
-  kiesBonnetjes, schrapWachtendBonnetje, openBonnetje, verwijderBonnetje,
+  kiesBonnetjes, schrapWachtendBonnetje, openBonnetje, downloadBonnetje, verwijderBonnetje, zetBonnetjesOverNaarStorage,
   downloadBonnetjesBackup, kiesBonnetjesBackup
 });
 

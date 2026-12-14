@@ -345,3 +345,11 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - `ai.js`: `verstuur()` kiest proxy (auto) of lokale sleutel; terugval als proxy niet bestaat/secret ontbreekt/niet ingelogd; echte Anthropic-fouten via proxy gewoon getoond. Nieuw: `aiKlaar()`, `proxyWerkt()`, `aiWeg()/zetAiWeg()`, `controleerProxy()`, Beheer: keuze weg + knop "Supabase-verbinding testen". bonnetscan/factuurupload gebruiken `aiKlaar()`.
 - Tests: `aiproxy-test.mjs`, `proxy-fn-test.mjs` (node --experimental-strip-types). 
 - Deel 2 (volgend): bonnetjes naar pad `<uid>/jjjj/mm/<bid>-<naam>` + signed URLs + kolom `pad` (bonnetjes_pad.sql, door gebruiker uit te voeren) + Beheer-knop eenmalig overzetten.
+
+## v20261211s — Deel 2: bonnetjes in Storage met pad per jaar/maand + signed URLs
+- Bevinding: bonnen stonden al in IndexedDB + privé-bucket `bonnetjes` (bonnetjes_cloud.sql); er stond geen Base64 in de database of localStorage (alleen in het back-upbestand).
+- Nieuw `bonnetjespad.js` (paden), `bonnetjes_pad.sql` (kolom `pad` + check eigen map; **gebruiker voert uit in Supabase**).
+- Nieuw pad `<uid>/jjjj/mm/<bid>-<naam>` (boekings-/factuurdatum, anders uploaddatum); oud pad `<uid>/<bid>` blijft werken (terugval op alle leesplekken: download, signed URL, verwijderen). Zonder de SQL-kolom blijven uploads op het oude pad (niets breekt).
+- Openen: lokaal bestand als dat er is, anders signed URL (5 min) in een alvast geopend tabblad; "Downloaden"-knop met signed URL + bestandsnaam. Verwijderwachtrij bewaart nu bid+pad.
+- Beheer-tegel "Bonnetjes: overzetten naar Storage": toont aantallen en vraagt bevestiging; uploadt alleen-lokale bijlagen en verplaatst oud-pad bijlagen (kopie → rij bijwerken → pas dan oud bestand weg).
+- Test: `bonpad-test.mjs` (fake-indexeddb in /home/claude/test/node_modules, niet in de repo).
