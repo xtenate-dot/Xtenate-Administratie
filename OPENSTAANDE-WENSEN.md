@@ -339,3 +339,9 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Validatie lokaal: id bestaat; dubbel = echt zelfde datum/bedrag/soort; verlegd alleen uitgave zonder markering, niet NL; activa alleen kosten ≥ grens, niet 7000/omzet; app voegt zelf exacte dubbelen toe ("gevonden door de app").
 - Regels openen de boeking (zelfde `data-ga="tx:id"`); "Klaar" verbergt alleen in het scherm. Niets wordt gewijzigd of opgeslagen.
 - Test: `aicontrole-test.mjs`. AI-uitbreiding (stap 1–3) compleet.
+
+## v20261211r — Deel 1: claude-proxy (Supabase edge function) + ai.js
+- Nieuw `supabase/functions/claude-proxy/index.ts` (+ `CLAUDE-PROXY-INSTALLEREN.md`): secrets ANTHROPIC_API_KEY (+ optioneel EIGENAAR_EMAIL), modellen = die in ai.js, begrensde velden/tokens, proef-aanroep zonder Anthropic. **Gebruiker doet zelf: secret zetten + `supabase functions deploy claude-proxy --no-verify-jwt`.**
+- `ai.js`: `verstuur()` kiest proxy (auto) of lokale sleutel; terugval als proxy niet bestaat/secret ontbreekt/niet ingelogd; echte Anthropic-fouten via proxy gewoon getoond. Nieuw: `aiKlaar()`, `proxyWerkt()`, `aiWeg()/zetAiWeg()`, `controleerProxy()`, Beheer: keuze weg + knop "Supabase-verbinding testen". bonnetscan/factuurupload gebruiken `aiKlaar()`.
+- Tests: `aiproxy-test.mjs`, `proxy-fn-test.mjs` (node --experimental-strip-types). 
+- Deel 2 (volgend): bonnetjes naar pad `<uid>/jjjj/mm/<bid>-<naam>` + signed URLs + kolom `pad` (bonnetjes_pad.sql, door gebruiker uit te voeren) + Beheer-knop eenmalig overzetten.

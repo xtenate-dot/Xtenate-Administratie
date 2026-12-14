@@ -6,16 +6,24 @@
 // Privacy: AI staat standaard UIT. Pas als jij hem aanzet (Beheer of de vraag bij de eerste keer) wordt er
 // iets naar Anthropic gestuurd. Per functie staat in de uitleg wat er precies meegaat.
 //
-// Sleutel: staat in je browser (xtenate_apikey), zoals bij de HNVI-facturen. Wil je later overstappen op een
-// Supabase edge function (sleutel als secret), dan hoeft alleen `verstuur()` hieronder te veranderen.
+// Twee wegen naar Anthropic, beide via `verstuur()` hieronder:
+//   1. Supabase edge function `claude-proxy` (sleutel als secret ANTHROPIC_API_KEY in Supabase). Werkt op elk apparaat
+//      waar je bent ingelogd, zonder dat je er een sleutel invult. Wordt automatisch gebruikt als hij beschikbaar is.
+//   2. Lokale sleutel in deze browser (xtenate_apikey), zoals bij de HNVI-facturen. Terugval als de proxy niet
+//      bestaat of (nog) niet is ingesteld, en te kiezen als vaste weg per apparaat (Beheer).
 
-import { esc } from './helpers.js?v=20261211q';
-import { bevestig } from './dialoog.js?v=20261211q';
+import { esc } from './helpers.js?v=20261211r';
+import { bevestig } from './dialoog.js?v=20261211r';
+import { getClient } from './supabase.js?v=20261211r';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, isGeconfigureerd } from './config.js?v=20261211r';
 
 const SLEUTEL = 'xtenate_apikey';
 const AAN = 'xtenate_ai_aan';
 const MODELLEN = 'xtenate_ai_modellen';
 const GEBRUIK = 'xtenate_ai_gebruik';
+const WEG = 'xtenate_ai_weg';           // 'auto' (standaard) of 'lokaal'
+const PROXY_OK = 'xtenate_ai_proxy';     // '1' = de proxy werkte de laatste keer, '0' = niet beschikbaar
+const PROXY_NAAM = 'claude-proxy';
 
 /** Welk model bij welke taak hoort. Aan te passen in localStorage (xtenate_ai_modellen), niet in de code. */
 export const STANDAARD_MODELLEN = {
@@ -28,6 +36,16 @@ const lees = (k, d = null) => { try { const v = localStorage.getItem(k); return 
 const schrijf = (k, v) => { try { localStorage.setItem(k, v); } catch { /* privévenster */ } };
 
 export const heeftSleutel = () => !!(lees(SLEUTEL) || '').trim();
+
+/** Kiest de weg naar Anthropic voor dit apparaat: 'auto' (proxy als die er is, anders lokale sleutel) of 'lokaal'. */
+export const aiWeg = () => (lees(WEG) === 'lokaal' ? 'lokaal' : 'auto');
+export function zetAiWeg(weg) { schrijf(WEG, weg === 'lokaal' ? 'lokaal' : 'auto'); }
+
+/** Werkte de proxy de laatste keer? Synchroon, zodat schermen er meteen op kunnen reageren. */
+export const proxyWerkt = () => aiWeg() === 'auto' && lees(PROXY_OK) === '1';
+
+/** Kan AI nu gebruikt worden? Via de proxy, of met een lokale sleutel. */
+export const aiKlaar = () => proxyWerkt() || heeftSleutel();
 export const aiAan = () => lees(AAN) === '1';
 export function zetAiAan(aan) { schrijf(AAN, aan ? '1' : '0'); }
 
@@ -72,8 +90,10 @@ export async function zorgVoorAi(functie = 'lezen') {
     if (!ok) return false;
     zetAiAan(true);
   }
-  if (!heeftSleutel()) {
-    window.alert('Er is nog geen Anthropic API-sleutel ingesteld. Vul die nu in; hij blijft alleen in deze browser.');
+  if (!aiKlaar()) {
+    // Misschien staat de proxy er wel, maar is hij nog niet gecontroleerd op dit apparaat.
+    if (aiWeg() === 'auto' && (await controleerProxy()).ok) return true;
+    window.alert('AI is nog niet ingesteld. Zet de Supabase-functie claude-proxy klaar (zie Beheer) of vul hier een Anthropic API-sleutel in; die blijft alleen in deze browser.');
     window.openApiKeyModal?.();
     return false;
   }
@@ -94,11 +114,70 @@ function foutTekst(status, data) {
   return `AI gaf een fout (${status}): ${bericht || 'onbekend'}`;
 }
 
+/** Voor tests: een eigen manier om aan de inlog (token) te komen. */
+export const aiTestHaak = { sessie: null };
+
+/** De inlog van de ingelogde gebruiker (token), of null als je niet bent ingelogd of Supabase niet beschikbaar is. */
+async function proxySessie() {
+  if (aiTestHaak.sessie) return aiTestHaak.sessie();
+  try {
+    if (!isGeconfigureerd()) return null;
+    const sb = await getClient();
+    const { data } = await sb.auth.getSession();
+    return data?.session?.access_token || null;
+  } catch { return null; }
+}
+
+const PROXY_MELDING = {
+  niet_ingelogd: 'Je bent niet ingelogd, dus de AI-functie in Supabase is niet bereikbaar.',
+  niet_toegestaan: 'Dit account mag de AI-functie in Supabase niet gebruiken (secret EIGENAAR_EMAIL).',
+  geen_sleutel: 'In Supabase is nog geen secret ANTHROPIC_API_KEY ingesteld.',
+  model_niet_toegestaan: 'Dit model staat niet in de lijst van de AI-functie in Supabase. Zet het model bij Beheer terug op de standaard.',
+  te_groot: 'Het bestand is te groot voor AI. Maak het kleiner of maak een nieuwe foto.',
+  tijd: 'AI antwoordde niet op tijd. Probeer het opnieuw.',
+  anthropic_onbereikbaar: 'Anthropic is niet bereikbaar vanuit Supabase. Probeer het zo opnieuw.'
+};
+// Bij deze eigen fouten van de proxy mag de app terugvallen op een lokale sleutel (als die er is).
+const PROXY_TERUGVAL = new Set(['niet_ingelogd', 'geen_sleutel', 'niet_toegestaan']);
+
 /**
- * De enige plek die echt naar Anthropic gaat. Wisselen naar een edge function: vervang dit door
- * sb.functions.invoke('ai', { body }) en laat de functie de sleutel uit een secret halen.
+ * Probeert de proxy. Geeft { data } bij een antwoord, { terugval: 'reden' } als de proxy er niet is of (nog) niet kan,
+ * en gooit een AiFout als de proxy er wel is maar het verzoek zelf mislukt (bijvoorbeeld tegoed op).
  */
-async function verstuur(body) {
+async function viaProxy(body) {
+  const token = await proxySessie();
+  if (!token) return { terugval: 'niet_ingelogd' };
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 125000);
+  let res;
+  try {
+    res = await fetch(`${SUPABASE_URL}/functions/v1/${PROXY_NAAM}`, {
+      method: 'POST', signal: stop.signal,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, apikey: SUPABASE_PUBLISHABLE_KEY },
+      body: JSON.stringify(body)
+    });
+  } catch (e) {
+    if (e.name === 'AbortError') throw new AiFout('AI antwoordde niet op tijd. Probeer het opnieuw.');
+    schrijf(PROXY_OK, '0');
+    return { terugval: 'geen_verbinding' };
+  } finally { clearTimeout(timer); }
+  let data = null;
+  try { data = await res.json(); } catch { /* geen json */ }
+  // Antwoordde de functie zelf? Anders is het de poort van Supabase (functie bestaat niet, te groot, enzovoort).
+  if (data?.via !== PROXY_NAAM) { schrijf(PROXY_OK, '0'); return { terugval: res.status === 404 ? 'bestaat_niet' : `poort_${res.status}` }; }
+  const code = data?.error?.type === 'proxy_fout' ? data.error.code : '';
+  if (code && PROXY_TERUGVAL.has(code)) { schrijf(PROXY_OK, '0'); return { terugval: code }; }
+  schrijf(PROXY_OK, '1');   // de functie en het secret werken, ook als dit verzoek zelf een fout kreeg
+  if (!res.ok) {
+    if (code) throw new AiFout(PROXY_MELDING[code] || data.error.message || `AI gaf een fout (${res.status}).`);
+    if (res.status === 401) throw new AiFout('De API-sleutel in Supabase (secret ANTHROPIC_API_KEY) is ongeldig of ingetrokken.');
+    throw new AiFout(foutTekst(res.status, data));
+  }
+  return { data };
+}
+
+/** Rechtstreeks naar Anthropic met de lokale sleutel in deze browser. */
+async function viaLokaleSleutel(body) {
   const sleutel = (lees(SLEUTEL) || '').trim();
   if (!sleutel) throw new AiFout('Geen API-sleutel ingesteld.');
   const stop = new AbortController();
@@ -120,6 +199,51 @@ async function verstuur(body) {
   try { data = await res.json(); } catch { /* geen json */ }
   if (!res.ok) throw new AiFout(foutTekst(res.status, data));
   return data;
+}
+
+/**
+ * De enige plek die echt naar Anthropic gaat. Eerst de Supabase-functie (als je kiest voor 'auto'), anders of bij
+ * een niet-beschikbare functie de lokale sleutel. Het resultaat is in beide gevallen hetzelfde antwoord van Anthropic.
+ */
+async function verstuur(body) {
+  let reden = '';
+  if (aiWeg() === 'auto') {
+    const r = await viaProxy(body);
+    if (r.data) return r.data;
+    reden = r.terugval;
+    if (!heeftSleutel()) {
+      throw new AiFout(PROXY_MELDING[reden] || (reden === 'bestaat_niet'
+        ? 'De AI-functie in Supabase (claude-proxy) is nog niet uitgerold en er is geen lokale API-sleutel ingesteld.'
+        : 'De AI-functie in Supabase is niet bereikbaar en er is geen lokale API-sleutel ingesteld.'));
+    }
+  }
+  return viaLokaleSleutel(body);
+}
+
+/**
+ * Controleert of de Supabase-functie klaarstaat (ingelogd, functie uitgerold, secret ingesteld) zonder Anthropic
+ * aan te roepen. Onthoudt de uitkomst, zodat schermen meteen weten of AI zonder lokale sleutel kan.
+ * Geeft { ok, tekst }.
+ */
+export async function controleerProxy() {
+  const token = await proxySessie();
+  if (!token) { return { ok: false, tekst: 'Niet ingelogd of Supabase niet beschikbaar.' }; }
+  let res, data = null;
+  try {
+    res = await fetch(`${SUPABASE_URL}/functions/v1/${PROXY_NAAM}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, apikey: SUPABASE_PUBLISHABLE_KEY },
+      body: JSON.stringify({ proef: true })
+    });
+    try { data = await res.json(); } catch { /* geen json */ }
+  } catch { schrijf(PROXY_OK, '0'); return { ok: false, tekst: 'Geen verbinding met Supabase.' }; }
+  if (data?.via !== PROXY_NAAM) {
+    schrijf(PROXY_OK, '0');
+    return { ok: false, tekst: res.status === 404 ? 'De functie claude-proxy is nog niet uitgerold in Supabase.' : `Supabase gaf status ${res.status} voordat de functie antwoordde. Rol de functie uit met --no-verify-jwt.` };
+  }
+  if (data.ok === true) { schrijf(PROXY_OK, '1'); return { ok: true, tekst: 'De AI-functie in Supabase werkt.' }; }
+  const code = data?.error?.code || '';
+  schrijf(PROXY_OK, '0');
+  return { ok: false, tekst: PROXY_MELDING[code] || data?.error?.message || `Onverwacht antwoord (${res.status}).` };
 }
 
 /**
@@ -181,6 +305,12 @@ export async function bestandBlok(bestand) {
 
 // ─── Instellingen in Beheer ────────────────────────────────────────────────
 
+function wegTekst() {
+  if (aiWeg() === 'lokaal') return heeftSleutel() ? 'lokale sleutel in deze browser' : 'lokale sleutel (nog niet ingesteld)';
+  if (lees(PROXY_OK) === '1') return 'Supabase-functie claude-proxy';
+  return heeftSleutel() ? 'lokale sleutel (de Supabase-functie is niet beschikbaar)' : 'nog niet ingesteld';
+}
+
 export function aiInstellingenBlok() {
   const g = aiGebruik();
   const regels = Object.entries(g).map(([t, x]) => `${esc(t)}: ${x.aanroepen}× (${x.invoer.toLocaleString('nl-NL')} tokens in, ${x.uitvoer.toLocaleString('nl-NL')} uit)`);
@@ -198,7 +328,16 @@ export function aiInstellingenBlok() {
           <li>Controle: ${esc(AI_UITLEG.controle)}.</li>
         </ul>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          <span style="font-size:13px">API-sleutel: <strong>${heeftSleutel() ? 'ingesteld (alleen in deze browser)' : 'niet ingesteld'}</strong></span>
+          <span style="font-size:13px">Weg naar Claude: <strong>${esc(wegTekst())}</strong></span>
+          <select onchange="aiZetWeg(this.value)" style="font-size:13px" aria-label="Weg naar Claude">
+            <option value="auto"${aiWeg() === 'auto' ? ' selected' : ''}>Automatisch (Supabase, anders lokale sleutel)</option>
+            <option value="lokaal"${aiWeg() === 'lokaal' ? ' selected' : ''}>Alleen de lokale sleutel</option>
+          </select>
+          <button class="btn btn-sm" type="button" onclick="aiTestProxy()">Supabase-verbinding testen</button>
+        </div>
+        <div id="beheer-ai-proxy-uitkomst" class="muted" style="font-size:13px;margin-top:6px"></div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px">
+          <span style="font-size:13px">Lokale API-sleutel: <strong>${heeftSleutel() ? 'ingesteld (alleen in deze browser)' : 'niet ingesteld'}</strong></span>
           <button class="btn btn-sm" type="button" onclick="openApiKeyModal()">API-sleutel instellen</button>
         </div>
         <div class="muted" style="font-size:13px;margin-top:8px">Modellen: bonnen en controle ${esc(modelVoor('lezen'))}, bankregels ${esc(modelVoor('snel'))}.${regels.length ? `<br>Gebruik: ${regels.join(' · ')} <a href="#" onclick="aiWisGebruik();return false">wissen</a>` : ''}</div>
@@ -219,4 +358,21 @@ export function aiZetAanUi(aan) {
   zetAiAan(aan);
 }
 
-Object.assign(window, { aiZetAan: aiZetAanUi, aiWisGebruik: () => { wisAiGebruik(); window.hertekenHuidigePagina?.(); } });
+async function aiTestProxy() {
+  const vak = document.getElementById('beheer-ai-proxy-uitkomst');
+  if (vak) vak.textContent = 'Bezig met testen…';
+  const r = await controleerProxy();
+  if (vak) vak.textContent = (r.ok ? '✅ ' : '❌ ') + r.tekst;
+  if (!r.ok) return;
+  window.hertekenHuidigePagina?.();
+}
+
+Object.assign(window, {
+  aiZetAan: aiZetAanUi, aiWisGebruik: () => { wisAiGebruik(); window.hertekenHuidigePagina?.(); },
+  aiZetWeg: w => { zetAiWeg(w); window.hertekenHuidigePagina?.(); },
+  aiTestProxy
+});
+
+// Stilletjes kijken of de Supabase-functie klaarstaat, zodat AI ook zonder lokale sleutel meteen beschikbaar is.
+// Er gaat niets naar Anthropic; alleen een proef naar je eigen Supabase-project, en alleen als AI aan staat.
+setTimeout(() => { if (aiAan() && aiWeg() === 'auto') controleerProxy().catch(() => {}); }, 5000);

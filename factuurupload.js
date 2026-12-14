@@ -2,12 +2,12 @@
 // Foto's worden met OCR gelezen, pdf's met pdf.js (en bij een gescande pdf ook met OCR). Daarmee worden
 // de velden alvast ingevuld; jij controleert en drukt op Opslaan. Niets verlaat de browser.
 
-import { state } from './storage.js?v=20261211q';
-import { leesBon, leesFoto, laadTesseract } from './bonnetscan.js?v=20261211q';
-import { bijlagenVan, bijlageBlob } from './bonnetjes.js?v=20261211q';
-import { esc, fmt } from './helpers.js?v=20261211q';
-import { aiAan, heeftSleutel } from './ai.js?v=20261211q';
-import { leesMetAiNaToestemming, leesDocumentMetAi, aiSamenvattingHtml, zelfdeNaam } from './aiscan.js?v=20261211q';
+import { state } from './storage.js?v=20261211r';
+import { leesBon, leesFoto, laadTesseract } from './bonnetscan.js?v=20261211r';
+import { bijlagenVan, bijlageBlob } from './bonnetjes.js?v=20261211r';
+import { esc, fmt } from './helpers.js?v=20261211r';
+import { aiAan, aiKlaar } from './ai.js?v=20261211r';
+import { leesMetAiNaToestemming, leesDocumentMetAi, aiSamenvattingHtml, zelfdeNaam } from './aiscan.js?v=20261211r';
 
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
 const PDFWORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -61,7 +61,7 @@ export async function zetBestand(f) {
   toonBlob(f, f.name, f.type);
   el('fact-upload-naam').textContent = f.name + ' (wordt bewaard bij Opslaan)';
   // Staat AI aan, dan leest AI de factuur; lukt dat niet, dan valt de app terug op het lezen in je browser.
-  if (aiAan() && heeftSleutel()) {
+  if (aiAan() && aiKlaar()) {
     zetHint('✨ AI leest de factuur…');
     if (await aiLeesFactuur(f, mijn, false)) return;
   }
