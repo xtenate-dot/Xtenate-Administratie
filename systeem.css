@@ -283,6 +283,30 @@ button.vtab.active { border-bottom-color: var(--accent-primary); }
 #home-inhoud .home-tegel-uitleg, #home-inhoud .home-tegel-regels { display: none; }
 #home-inhoud .home-tegel-icoon svg { width: 20px; height: 20px; }
 
+/* ---------- Zijmenu: kleine tussenkopjes ---------- */
+.nav-subkop {
+  margin: 10px 12px 2px; font-size: 11px; font-weight: 600; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--text-secondary); opacity: .75; pointer-events: none;
+}
+
+/* ---------- Home: Snelle start ---------- */
+.snelle-start { margin-bottom: 16px; padding: 14px 18px; position: relative; }
+.snelle-start-kop { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.snelle-start ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.snelle-start li { display: flex; }
+.snelle-start li button {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--radius-base);
+  border: 1px solid var(--border-default); background: var(--bg-card); color: inherit; font: inherit; cursor: pointer;
+}
+.snelle-start li button:hover { border-color: var(--accent-primary); }
+.snelle-start li button:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.snelle-start .stap-nr {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--accent-primary); color: #fff; font-size: 12px; font-weight: 600;
+}
+.snelle-start li.klaar .stap-nr { background: var(--semantic-success-bright, #2e9e5b); }
+.snelle-start li.klaar button { opacity: .8; }
+
 /* ---------- Beheer: ingeklapt technisch onderhoud ---------- */
 .beheer-geavanceerd {
   margin-top: var(--spacing-5);

@@ -358,3 +358,9 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Beheer bovenaan alleen dagelijkse tegels (Controle, Import/Export Excel, back-up, bonnetjes-back-up) + instellingen. Alles technisch in het bestaande inklapbare blok "Geavanceerd / Ontwikkelaar" (standaard dicht; klapt open als er vastgelopen sync-wijzigingen zijn).
 - Daarin: Cloud sync (Apps Script), Alles naar cloud, Bonnetjes overzetten, Synchronisatie, nieuwe groep "Diagnose en herstel" (Opslagdiagnose, Supabase testen, Gegevenscontrole, Herstel uitvoeren — die schermen hadden geen knop meer), herstelpunten, logboek, cloud-back-up, controle-instellingen, Data wissen.
 - Test: `beheer-test.mjs`. Volgende: Stap 2 (menu + hulpteksten + Snelle start op Home), Stap 3 (Boekhouder-pakket .zip met HTML-samenvatting).
+
+## v20261211u — Rustiger Stap 2: menu, hulpteksten, Snelle start
+- Menu: groep "Beheer" heet nu "Controle en beheer"; tussenkopjes "Specialistisch" (Veilingvoorraad, HNVI) en "Aanvullend" (Kilometers, Uren, Activa). Geen item verwijderd of verplaatst naar een andere groep.
+- Hulpteksten (één zin onder de paginatitel) voor Veilingvoorraad, HNVI, Activa, Marge; Inkoopverdeling-venster heeft bovenaan een uitleg-zin.
+- Home: wegklikbare kaart "Snelle start" (home.js `snelleStartKaart`): Bank importeren → Bonnen scannen → BTW en Controle; vinkjes automatisch (boekingen/bijlagen aanwezig, BTW/Controle bezocht); verbergen onthouden per apparaat (`xtenate_snelle_start_weg`), link "Snelle start weer tonen".
+- Test: `home-test.mjs`. Volgende: Stap 3 (Boekhouder-pakket .zip, HTML-samenvatting, JSZip lazy laden).

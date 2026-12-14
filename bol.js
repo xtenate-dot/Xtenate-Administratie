@@ -2,9 +2,9 @@
 // tabel bol_bestellingen en uitrekenen (stuks, omzet, commissie). Alleen lezen en tonen:
 // dit raakt je boekingen en je voorraad niet.
 
-import { getClient } from './supabase.js?v=20261211t';
-import { state } from './storage.js?v=20261211t';
-import { vandaagIso } from './jaren.js?v=20261211t';
+import { getClient } from './supabase.js?v=20261211u';
+import { state } from './storage.js?v=20261211u';
+import { vandaagIso } from './jaren.js?v=20261211u';
 
 const dag = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const r2 = n => Math.round(n * 100) / 100;

@@ -29,15 +29,15 @@
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="theme.css?v=20261211t">
-<link rel="stylesheet" href="layout.css?v=20261211t">
-<link rel="stylesheet" href="components.css?v=20261211t">
-<link rel="stylesheet" href="systeem.css?v=20261211t">
-<link rel="stylesheet" href="glass.css?v=20261211t">
-<link rel="stylesheet" href="stijlen.css?v=20261211t">
-<link rel="stylesheet" href="polish.css?v=20261211t">
-<link rel="stylesheet" href="marge.css?v=20261211t">
-<link rel="stylesheet" href="responsive.css?v=20261211t">
+<link rel="stylesheet" href="theme.css?v=20261211u">
+<link rel="stylesheet" href="layout.css?v=20261211u">
+<link rel="stylesheet" href="components.css?v=20261211u">
+<link rel="stylesheet" href="systeem.css?v=20261211u">
+<link rel="stylesheet" href="glass.css?v=20261211u">
+<link rel="stylesheet" href="stijlen.css?v=20261211u">
+<link rel="stylesheet" href="polish.css?v=20261211u">
+<link rel="stylesheet" href="marge.css?v=20261211u">
+<link rel="stylesheet" href="responsive.css?v=20261211u">
 </head>
 <body>
 
@@ -219,7 +219,8 @@
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
     <span class="nav-label">Winst per artikel</span>
   </div>
-  <div class="nav-item" data-page="veiling" onclick="nav('veiling',this)" title="Veilingartikelen uit je Excel (bijv. Hitster): ingekocht, verkocht en nog op voorraad">
+  <div class="nav-subkop">Specialistisch</div>
+  <div class="nav-item" data-page="veiling" onclick="nav('veiling',this)" title="Veilingartikelen uit je Excel: ingekocht, verkocht en nog op voorraad">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4l6 6-3 3-6-6z"/><path d="M11 7L4 14l3 3 7-7"/><path d="M4 21h9"/></svg>
     <span class="nav-label">Veilingvoorraad</span>
   </div>
@@ -275,6 +276,7 @@
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
     <span class="nav-label">Jaarafsluiting</span>
   </div>
+  <div class="nav-subkop">Aanvullend</div>
   <div class="nav-item" data-page="km" onclick="nav('km',this)" title="Kilometers">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 17H3v-4l2-5h9l4 4h1a2 2 0 012 2v3h-2"/><path d="M9 8V5h4"/></svg>
     <span class="nav-label">Kilometers</span>
@@ -293,7 +295,7 @@
   <div class="nav-groep" data-groep="beheer">
   <button class="nav-section nav-section-btn" type="button" aria-expanded="true"
           onclick="wisselNavGroep(this)">
-    <span>Beheer</span>
+    <span>Controle en beheer</span>
     <svg class="nav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
   </button>
   <div class="nav-groep-inhoud">
@@ -696,7 +698,7 @@
 <div id="p-marge" class="page">
   <div class="page-head"><div>
     <div class="page-title">Marge per artikel</div>
-    <div class="page-sub">Wat een artikel je kost en wat je er per verkoop aan overhoudt, per verkoopkanaal. Een rekenhulp: los van je voorraad en boekhouding.</div>
+    <div class="page-sub">Een rekenhulp die toont wat een artikel je kost en wat je per verkoopkanaal overhoudt, los van je voorraad en boekhouding.</div>
   </div></div>
   <div id="marge-inhoud"></div>
 </div>
@@ -777,7 +779,7 @@
   <div class="page-head">
     <div>
       <div class="page-title">Activa</div>
-      <div class="page-sub">Bedrijfsmiddelen en de berekende afschrijving per jaar.</div>
+      <div class="page-sub">Voor spullen van meer dan een paar honderd euro die je over meerdere jaren afschrijft, zoals een computer of machine.</div>
     </div>
   </div>
   <div id="activa-inhoud"></div>
@@ -832,7 +834,7 @@
   <div class="page-head">
     <div>
       <div class="page-title">Veilingvoorraad</div>
-      <div class="page-sub">Het tabblad "Veiling Voorraad" uit je Excel: de artikelen gesplitst, met wat is ingekocht, verkocht en nog ligt.</div>
+      <div class="page-sub">Voor veilingpartijen uit je Excel: wat je per artikel hebt ingekocht, verkocht en nog op voorraad hebt.</div>
     </div>
   </div>
   <input type="file" id="veiling-bestand" accept=".xlsx" style="display:none" onchange="importeerVeiling(event)">
@@ -947,7 +949,7 @@
   <div class="page-head">
     <div>
       <div class="page-title">HNVI / Xtenate</div>
-      <div class="page-sub">Koppeling tussen de veilinginkoop en je eigen artikelen.</div>
+      <div class="page-sub">Voor HNVI-veilingfacturen: leest ze in en koppelt de loten aan je eigen artikelen.</div>
     </div>
   </div>
   <div class="metrics" id="hnvi-metrics"></div>
@@ -1432,6 +1434,7 @@
 <div class="modal-overlay" id="modal-verdeling">
 <div class="modal" style="max-width:760px">
   <h3>Inkoopverdeling</h3>
+  <p class="page-sub" style="margin:-4px 0 6px">Verdeelt het bedrag van een inkoopbetaling over je artikelen, zodat elk artikel een inkoopprijs krijgt.</p>
   <p style="font-size:13px;color:var(--text-secondary);margin:-4px 0 12px;line-height:1.55">
     Het bankbedrag op de inkooprekening wordt over je artikelen verdeeld. Standaard krijgt elk artikel
     hetzelfde. Is iets goedkoper, geef het dan een lagere factor: <strong>0,5</strong> is half zo duur als
@@ -1585,6 +1588,6 @@
 </div>
 </div>
 
-<script type="module" src="app.js?v=20261211t"></script>
+<script type="module" src="app.js?v=20261211u"></script>
 </body>
 </html>

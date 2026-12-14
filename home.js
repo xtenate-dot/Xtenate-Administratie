@@ -8,18 +8,19 @@
 // nodig is. Alle gebruikte functies zijn alleen-lezend; deze module wijzigt
 // nooit data.
 
-import { draaiControles } from './controle.js?v=20261211t';
-import { factuurSamenvatting } from './facturen.js?v=20261211t';
-import { esc, fmt } from './helpers.js?v=20261211t';
-import { standaardMinVoorraad, state } from './storage.js?v=20261211t';
-import { telInbox } from './bankinbox.js?v=20261211t';
-import { onverwerkteInkoop } from './artikelregels.js?v=20261211t';
-import { berekenJaarMetrics, berekenBanksaldo, vorigJaarMetrics, berekenVoorraad, kpi, kpiTrend } from './dashboard.js?v=20261211t';
-import { txVanJaar, lopendJaar } from './jaren.js?v=20261211t';
-import { charts, cssVar, dc, baseOpts, lijn } from './charts.js?v=20261211t';
-import { korStatus } from './kor.js?v=20261211t';
-import { leesBolFacturen, perMaand } from './bol-facturen.js?v=20261211t';
-import { fmtKort, isInkomst, isOmzet, ddmm, weergaveNaam } from './helpers.js?v=20261211t';
+import { draaiControles } from './controle.js?v=20261211u';
+import { factuurSamenvatting } from './facturen.js?v=20261211u';
+import { esc, fmt } from './helpers.js?v=20261211u';
+import { standaardMinVoorraad, state } from './storage.js?v=20261211u';
+import { telInbox } from './bankinbox.js?v=20261211u';
+import { onverwerkteInkoop } from './artikelregels.js?v=20261211u';
+import { berekenJaarMetrics, berekenBanksaldo, vorigJaarMetrics, berekenVoorraad, kpi, kpiTrend } from './dashboard.js?v=20261211u';
+import { txVanJaar, lopendJaar } from './jaren.js?v=20261211u';
+import { charts, cssVar, dc, baseOpts, lijn } from './charts.js?v=20261211u';
+import { korStatus } from './kor.js?v=20261211u';
+import { leesBolFacturen, perMaand } from './bol-facturen.js?v=20261211u';
+import { totaalBonnetjes } from './bonnetjes.js?v=20261211u';
+import { fmtKort, isInkomst, isOmzet, ddmm, weergaveNaam } from './helpers.js?v=20261211u';
 
 const el = id => document.getElementById(id);
 
@@ -298,6 +299,41 @@ const I = {
   beheer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09A1.65 1.65 0 008 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H2a2 2 0 110-4h.09A1.65 1.65 0 004.6 8a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06A1.65 1.65 0 009 3.68 1.65 1.65 0 0010 2.17V2a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06A1.65 1.65 0 0020.32 8v0a1.65 1.65 0 001.51 1H22a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>'
 };
 
+// ─── Snelle start ───────────────────────────────────────────────────
+
+const SNEL_WEG = 'xtenate_snelle_start_weg';
+const SNEL_BTW = 'xtenate_snelle_start_btw';
+const leesVlag = k => { try { return localStorage.getItem(k) === '1'; } catch { return false; } };
+const zetVlag = (k, w) => { try { if (w) localStorage.setItem(k, '1'); else localStorage.removeItem(k); } catch { /* niet erg */ } };
+
+/** De drie stappen voor een nieuwe gebruiker. "Klaar" volgt uit wat er al is: boekingen, bijlagen, of de stap bezocht. */
+export function snelleStartStappen() {
+  return [
+    { nr: 1, tekst: 'Bank importeren', klaar: (state.TX || []).length > 0, actie: "gaNaar('bankimport')" },
+    { nr: 2, tekst: 'Bonnen scannen', klaar: totaalBonnetjes() > 0, actie: 'openBonScan()' },
+    { nr: 3, tekst: 'BTW en Controle checken', klaar: leesVlag(SNEL_BTW), actie: "zetSnelleStartBtw();gaNaar('btw')" }
+  ];
+}
+
+export function snelleStartKaart() {
+  if (leesVlag(SNEL_WEG)) {
+    return `<div style="margin:0 0 12px"><button type="button" class="btn-details" onclick="toonSnelleStart()">Snelle start weer tonen</button></div>`;
+  }
+  const stappen = snelleStartStappen();
+  return `<div class="card snelle-start" id="home-snelle-start">
+      <div class="snelle-start-kop">
+        <div><strong>Snelle start</strong> <span class="muted" style="font-size:13px">drie stappen om op gang te komen</span></div>
+        <button type="button" class="btn-details" onclick="verbergSnelleStart()" aria-label="Snelle start verbergen">Verbergen ✕</button>
+      </div>
+      <ol>${stappen.map(s => `<li class="${s.klaar ? 'klaar' : ''}"><button type="button" onclick="${s.actie}"><span class="stap-nr">${s.klaar ? '✓' : s.nr}</span>${esc(s.tekst)} \u2192</button></li>`).join('')}</ol>
+      <div class="muted" style="font-size:13px;margin-top:8px">Stap 3: kijk eerst bij BTW naar de kwartaaloverzichten, en loop daarna de punten bij <button type="button" class="btn-details" onclick="zetSnelleStartBtw();gaNaar('controle')">Controle \u2192</button></div>
+    </div>`;
+}
+
+window.verbergSnelleStart = () => { zetVlag(SNEL_WEG, true); renderPortaal(); };
+window.toonSnelleStart = () => { zetVlag(SNEL_WEG, false); renderPortaal(); };
+window.zetSnelleStartBtw = () => zetVlag(SNEL_BTW, true);
+
 // ─── Renderen ──────────────────────────────────────────────────────────────
 
 export function renderPortaal() {
@@ -365,6 +401,7 @@ export function renderPortaal() {
   if (ctr && ctr.waarschuwing > 0) taken.push(taak(`${ctr.waarschuwing} aandachtspunt${ctr.waarschuwing === 1 ? '' : 'en'} in de controle`, 'controle'));
 
   doel.innerHTML = `
+    ${snelleStartKaart()}
     ${aandachtsBalk()}
     ${kpiRij(jaar)}
     <div class="card" id="home-todo" style="margin-bottom:16px;padding:14px 18px">
