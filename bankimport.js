@@ -5,15 +5,18 @@
 // niet nog eens voorgesteld. Grootboek en soort worden afgeleid uit eerdere
 // boekingen met dezelfde naam; wat onbekend is kies je zelf.
 
-import { state, saveTxData, jaarIsVergrendeld, blokkeerVergrendeld } from './storage.js?v=20261211o';
-import { isTxJaar, jaarVan, EERSTE_TX_JAAR, vandaagIso } from './jaren.js?v=20261211o';
-import { esc, fmt } from './helpers.js?v=20261211o';
-import { addToPendingQueue } from './supabase-client-v2.js?v=20261211o';
-import { maakHerstelpunt } from './herstelpunt.js?v=20261211o';
-import { facturenVan, isOpenstaand, koppelBetaling, vindFactuur, restBedrag, isDeelsBetaald } from './facturen.js?v=20261211o';
-import { vindRelatie, relatieNummer } from './relaties.js?v=20261211o';
-import { telInbox, haalInboxOp, zetInboxStatus } from './bankinbox.js?v=20261211o';
+import { state, saveTxData, jaarIsVergrendeld, blokkeerVergrendeld } from './storage.js?v=20261211p';
+import { isTxJaar, jaarVan, EERSTE_TX_JAAR, vandaagIso } from './jaren.js?v=20261211p';
+import { esc, fmt } from './helpers.js?v=20261211p';
+import { addToPendingQueue } from './supabase-client-v2.js?v=20261211p';
+import { maakHerstelpunt } from './herstelpunt.js?v=20261211p';
+import { facturenVan, isOpenstaand, koppelBetaling, vindFactuur, restBedrag, isDeelsBetaald } from './facturen.js?v=20261211p';
+import { vindRelatie, relatieNummer } from './relaties.js?v=20261211p';
+import { telInbox, haalInboxOp, zetInboxStatus } from './bankinbox.js?v=20261211p';
 
+import { zorgVoorAi } from './ai.js?v=20261211p';
+import { genereerBankVoorstellen } from './aibank.js?v=20261211p';
+import { zetBtwVerlegd, btwVerlegdVan } from './storage.js?v=20261211p';
 const REK = '1010';          // dagboek "Bank" (rekening 1010)
 const el = id => document.getElementById(id);
 let nurOpen = false;        // toon alleen regels die nog niet in de administratie staan
@@ -84,7 +87,7 @@ const eigen = t => `${t.datum}|${Math.round(t.bedrag * 100)}|${richtingPlus(t) ?
 function geleerd() {
   const alle = [...state.HIST_TX, ...state.TX].filter(t => t.rek === REK && t.naam && t.gb);
   alle.sort((a, b) => String(a.datum).localeCompare(String(b.datum)));
-  return alle.map(t => ({ sleutel: sleutel(t.naam), eerste: sleutel(String(t.naam).split(/[\s*]/)[0]), naam: t.naam, gb: String(t.gb), type: t.type, plus: richtingPlus(t) }));
+  return alle.map(t => ({ verlegd: btwVerlegdVan(t.id)?.rubriek || '', sleutel: sleutel(t.naam), eerste: sleutel(String(t.naam).split(/[\s*]/)[0]), naam: t.naam, gb: String(t.gb), type: t.type, plus: richtingPlus(t) }));
 }
 
 /**
@@ -170,7 +173,8 @@ export function maakVoorstel(uit, bestaand = [...state.TX, ...state.HIST_TX], be
     const rij = {
       sleutel: o.id, datum: o.datum, bedrag: Math.round(Math.abs(o.totaal) * 100) / 100,
       naam, omschr: o.referentie.slice(0, 80), type, gb, rek: REK,
-      herkomst: vast ? 'vaste regel' : leer ? 'eerder zo geboekt' : 'onbekend', staatAl: false, kies: true
+      herkomst: vast ? 'vaste regel' : leer ? 'eerder zo geboekt' : 'onbekend', staatAl: false, kies: true,
+      verlegd: leer && type === 'uitgave' ? leer.verlegd : ''   // eerder als verlegde btw (4a/4b) geboekt? Dan nu ook
     };
     // De database accepteert geen boeking van €0 (boekingen_bedrag_check): zo'n regel is er niets te boeken en wordt gewoon als afgehandeld getoond.
     if (rij.bedrag === 0) { rij.staatAl = true; rij.kies = false; rij.nul = true; rijen.push(rij); continue; }
@@ -381,7 +385,8 @@ export function zetBankimportKeuze(i, veld, waarde) {
     else if (waarde === '601') r.type = 'prive_opname';
     else if (r.type === 'prive_storting' || r.type === 'prive_opname') r.type = r.type === 'prive_storting' ? 'inkomst' : 'uitgave';
   }
-  if (veld === 'type') { r.type = waarde; r.factuurId = undefined; r.factuurVoorstel = false; }
+  if (veld === 'type') { r.type = waarde; r.factuurId = undefined; r.factuurVoorstel = false; if (waarde !== 'uitgave') r.verlegd = ''; }
+  if (veld === 'verlegd') r.verlegd = waarde === '4a' || waarde === '4b' ? waarde : '';
   if (veld === 'factuur') {
     r.factuurId = waarde; r.factuurVoorstel = false;
     const f = waarde && vindFactuur(waarde);
@@ -419,6 +424,63 @@ export function verwijderBankimportRegel(i) {
   renderBankimport();
 }
 
+let aiBezig = '';
+
+/** Rijen van het voorstel dat nu op het scherm staat (voor tests en controles). */
+export function bankVoorstelRijen() { return voorstel ? voorstel.rijen : []; }
+
+/** Kleine regel onder de naam: wat AI voorstelde en wat de app heeft toegepast. */
+function aiRegelInfo(r) {
+  if (!r.ai) return '';
+  const delen = [...r.ai.toegepast.map(t => `✨ ${esc(t)}`), ...r.ai.notities.map(n => `⚠️ ${esc(n)}`)];
+  if (!delen.length && !r.ai.toelichting) return '';
+  return `<div style="font-size:12px;margin-top:2px">${delen.join(' · ')}${r.ai.toelichting ? `<span class="muted"> ${delen.length ? '· ' : ''}${esc(r.ai.toelichting)}</span>` : ''}${r.ai.zekerheid === 'laag' ? ' <span class="muted">(AI is onzeker)</span>' : ''}</div>`;
+}
+
+/** Past de gecontroleerde AI-voorstellen toe op de regels van het voorstel. Alleen lege velden worden gevuld. */
+export function pasAiVoorstellenToe(rijen, voorstellen) {
+  let aantal = 0;
+  const gebruikteFacturen = new Set(rijen.filter(r => r.factuurId).map(r => r.factuurId));
+  for (const [i, v] of Object.entries(voorstellen)) {
+    const r = rijen[Number(i)];
+    if (!r || r.staatAl) continue;
+    const toegepast = [];
+    if (v.gb && !r.gb) { r.gb = v.gb; toegepast.push(`grootboek ${v.gb}`); }
+    if (v.naam && r.herkomst === 'onbekend') { r.naam = v.naam; toegepast.push('naam'); }
+    if (v.relatieId && !r.relatieId) { r.relatieId = v.relatieId; toegepast.push('relatie'); }
+    if (v.verlegd && r.type === 'uitgave' && !r.verlegd) { r.verlegd = v.verlegd; toegepast.push(`btw verlegd ${v.verlegd}`); }
+    if (v.factuurId && !r.factuurId && !gebruikteFacturen.has(v.factuurId)) {
+      r.factuurId = v.factuurId; r.factuurVoorstel = true; gebruikteFacturen.add(v.factuurId); toegepast.push('factuur gekoppeld');
+    }
+    r.ai = { toegepast, notities: v.notities || [], toelichting: v.toelichting || '', zekerheid: v.zekerheid };
+    if (toegepast.length) aantal++;
+  }
+  return aantal;
+}
+
+/** Knop "AI-voorstellen genereren": groepen van 40 regels naar Haiku, daarna controleren en toepassen. */
+export async function bankAiVoorstellen() {
+  const mijn = voorstel;
+  if (!mijn || aiBezig) return;
+  const gekozen = mijn.rijen.map((r, i) => ({ r, i })).filter(({ r }) => !r.staatAl && r.herkomst !== 'vaste regel');
+  if (!gekozen.length) { melding = 'Geen regels voor AI: alles is al herkend of staat al in de administratie.'; renderBankimport(); return; }
+  if (!(await zorgVoorAi('bank'))) return;
+  const items = gekozen.map(({ r, i }) => ({
+    i, rij: r,
+    kandidaten: factuurKandidaten(r).filter(x => x.score > 0).slice(0, 3).map(x => ({ id: x.f.id, relatie: x.f.relatie || '', nummer: x.f.factuurnummer || '', rest: restBedrag(x.f) }))
+  }));
+  aiBezig = '✨ AI start…'; melding = ''; renderBankimport();
+  try {
+    const { voorstellen } = await genereerBankVoorstellen(items, t => { aiBezig = t; renderBankimport(); });
+    if (voorstel !== mijn) return;   // ondertussen een ander afschrift of al geïmporteerd
+    const n = pasAiVoorstellenToe(mijn.rijen, voorstellen);
+    melding = `✨ AI deed voorstellen voor ${Object.keys(voorstellen).length} regels; ${n} regels zijn aangevuld. Controleer ze en kies Importeer.`;
+  } catch (e) {
+    melding = `❌ ${e.message || 'AI-voorstellen mislukten'}`;
+  } finally { aiBezig = ''; renderBankimport(); }
+}
+window.bankAiVoorstellen = bankAiVoorstellen;
+
 export function importeerRevolut() {
   if (!voorstel) return;
   const teDoen = voorstel.rijen.filter(r => r.kies && !r.staatAl);
@@ -442,8 +504,10 @@ export function importeerRevolut() {
     const tx = { id: state.nxtTx++, datum: r.datum, bedrag: r.bedrag, naam: r.naam, omschr: r.omschr, type: r.type, rek: r.rek, gb: r.gb, bron: 'handmatig' };
     const fac = r.factuurId ? vindFactuur(r.factuurId) : null;
     if (fac && fac.relatieId) tx.relatieId = fac.relatieId;
+    else if (r.relatieId) tx.relatieId = r.relatieId;
     state.TX.push(tx);
     addToPendingQueue(tx, 'create', false);
+    if (r.verlegd && r.type === 'uitgave') zetBtwVerlegd(tx.id, { rubriek: r.verlegd, pct: 21 }, tx.bedrag);
     if (fac) { const k = koppelBetaling(fac.id, tx.id, null, { autoAfronden: true }); if (k.ok) { gekoppeld++; if (!k.volledig) deels++; if (k.afgerond) verschil += k.afgerond; } }
   }
   saveTxData();
@@ -505,13 +569,14 @@ function tekenBankimport(doel) {
   const kies = nieuw.filter(r => r.kies);
   const rijen = voorstel.rijen.map((r, i) => (nurOpen && r.staatAl) ? '' : r.staatAl
     ? `<tr style="opacity:.55"><td></td><td>${esc(r.datum.slice(8, 10) + '-' + r.datum.slice(5, 7))}</td><td>${esc(r.naam)}</td>
-        <td style="text-align:right">${fmt(r.bedrag)}</td><td colspan="3" class="muted">${r.nul ? 'bedrag \u20ac0,00: er valt niets te boeken' : r.gesplitst ? `staat al, gesplitst in ${r.gesplitst} boekingen` : 'staat al in de administratie'}</td><td></td></tr>`
+        <td style="text-align:right">${fmt(r.bedrag)}</td><td colspan="4" class="muted">${r.nul ? 'bedrag \u20ac0,00: er valt niets te boeken' : r.gesplitst ? `staat al, gesplitst in ${r.gesplitst} boekingen` : 'staat al in de administratie'}</td><td></td></tr>`
     : `<tr><td><input type="checkbox" ${r.kies ? 'checked' : ''} onchange="zetBankimportKeuze(${i},'kies',this.checked)"></td>
         <td>${esc(r.datum.slice(8, 10) + '-' + r.datum.slice(5, 7))}</td>
-        <td>${esc(r.naam)}<div class="muted" style="font-size:12px">${esc(r.herkomst)}</div></td>
+        <td>${esc(r.naam)}<div class="muted" style="font-size:12px">${esc(r.herkomst)}</div>${aiRegelInfo(r)}</td>
         <td style="text-align:right">${fmt(r.bedrag)}</td>
         <td><select onchange="zetBankimportKeuze(${i},'gb',this.value)" style="font-size:13px;max-width:190px"${!r.gb ? ' class="input-fout"' : ''}>${optGb(r.gb)}</select></td>
         <td><select onchange="zetBankimportKeuze(${i},'type',this.value)" style="font-size:13px">${optType(r.type)}</select></td>
+        <td>${r.type === 'uitgave' ? `<select onchange="zetBankimportKeuze(${i},'verlegd',this.value)" style="font-size:13px" aria-label="Btw verlegd"${r.verlegd ? ' class="ai-gevuld"' : ''}><option value="">—</option><option value="4a"${r.verlegd === '4a' ? ' selected' : ''}>Verlegd 4a (buiten EU)</option><option value="4b"${r.verlegd === '4b' ? ' selected' : ''}>Verlegd 4b (EU)</option></select>` : '<span class="muted">—</span>'}</td>
         <td>${factuurKeuze(r, i)}</td>
         <td><button class="btn btn-sm btn-ghost" title="Deze regel uit het voorstel halen" onclick="verwijderBankimportRegel(${i})">Verwijder</button></td></tr>`).join('');
 
@@ -545,10 +610,12 @@ function tekenBankimport(doel) {
         <option value="open"${nurOpen ? ' selected' : ''}>Alleen openstaande (${nieuw.length})</option></select>
       <button class="btn btn-sm" onclick="selecteerAlleBankimport(true)">Alles selecteren</button>
       <button class="btn btn-sm" onclick="selecteerAlleBankimport(false)">Niets selecteren</button>
+      <button class="btn btn-sm" onclick="bankAiVoorstellen()"${aiBezig || !nieuw.length ? ' disabled' : ''} title="Haiku stelt grootboek, relatie, verlegde btw en facturen voor. Datum, bedrag en omschrijving van de regels gaan daarvoor naar Anthropic.">✨ AI-voorstellen genereren</button>
+      ${aiBezig ? `<span class="muted" style="font-size:13px">${esc(aiBezig)}</span>` : ''}
       <button class="btn btn-sm btn-ghost" onclick="verwijderGeselecteerdeBankimport()"${kies.length ? '' : ' disabled'} title="Haalt de aangevinkte regels uit dit voorstel; er wordt niets geboekt">Verwijder ${kies.length} geselecteerde uit voorstel</button>
     </div>
     <div class="card card-flush"><div class="table-wrap"><table class="tbl-compact">
-      <thead><tr><th></th><th>Datum</th><th>Naam</th><th style="text-align:right">Bedrag</th><th>Grootboek</th><th>Soort</th><th>Factuur</th><th></th></tr></thead>
+      <thead><tr><th></th><th>Datum</th><th>Naam</th><th style="text-align:right">Bedrag</th><th>Grootboek</th><th>Soort</th><th>Btw</th><th>Factuur</th><th></th></tr></thead>
       <tbody>${rijen}</tbody></table></div></div>
     <div style="margin:var(--spacing-4) 0"><button class="btn btn-primary" onclick="importeerRevolut()">Importeer ${kies.length} geselecteerde boekingen</button></div>
     ${overg}${ontbreekt}`;

@@ -322,3 +322,12 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Bonnetje scannen: knop "Lees met AI" (of automatisch als AI aan staat; terugval op de lokale OCR), daarna "Nieuwe boeking invullen" of "Gekozen boeking aanvullen" -> boekingsformulier met gemarkeerde velden en banner; niets wordt opgeslagen voor jouw Opslaan; vergrendelde periode geeft waarschuwing en blijft geblokkeerd. Bestaande boeking: bank blijft leidend, AI vult alleen lege velden (grootboek, verlegd, omschrijving).
 - Factuur toevoegen: "Lees met AI" / automatisch bij upload als AI aan staat; vult datum, bedrag, relatie (bestaand of nieuw), nr, grootboek, omschrijving. Facturen hebben geen btw-veld: hint verwijst naar BTW verlegd bij de bankboeking.
 - Test: /home/claude/test/ai-test.mjs (fetch gemockt). NIET getest tegen de echte API: eerste echte scan is de proef.
+
+## v20261211p — AI stap 2: slimme bank-matching (Haiku)
+- Nieuw `aibank.js`: `genereerBankVoorstellen` (groepen van 40 regels, taak `snel` = Haiku), `bouwBankVraag`, `normaliseerBankVoorstellen` (alle controles lokaal).
+- `bankimport.js`: knop "✨ AI-voorstellen genereren" (werkt ook voor bank-koppeling/inbox-voorstellen), kolom "Btw" (— / Verlegd 4a / Verlegd 4b), AI-toelichting onder de naam, `bankAiVoorstellen`, `pasAiVoorstellenToe`, `bankVoorstelRijen`.
+- Naar Anthropic: alleen datum, bedrag, richting, omschrijving, grootboekschema, relatienamen en max. 3 kandidaat-facturen per regel. Vaste regels (Revolut-kosten e.d.) gaan niet mee.
+- AI vult alleen lege velden (grootboek, naam bij onleesbare omschrijving, relatie, verlegd, factuur); eigen keuzes, vaste regels en "eerder zo geboekt" worden nooit overschreven. Grootboek moet in schema staan; eerdere boekingen bij dezelfde partij gaan voor AI.
+- Verlegd: AI geeft alleen "verlegd" + land; 4a (buiten EU) / 4b (EU) bepaalt de app (`landRubriek` in aiscan.js). Alleen bij uitgaven. Ook zonder AI: regel die eerder als verlegd is geboekt krijgt dezelfde markering.
+- Factuur alleen gekoppeld bij exact gelijk bedrag; anders waarschuwing. Niets wordt geboekt vóór "Importeer"; bij import `zetBtwVerlegd(tx.id, {rubriek, pct:21}, bedrag)` en `relatieId`.
+- Test: `aibank-test.mjs` (gemockte fetch). Volgende: stap 3 (Vraag AI om controle).

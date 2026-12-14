@@ -9,8 +9,8 @@
 // Sleutel: staat in je browser (xtenate_apikey), zoals bij de HNVI-facturen. Wil je later overstappen op een
 // Supabase edge function (sleutel als secret), dan hoeft alleen `verstuur()` hieronder te veranderen.
 
-import { esc } from './helpers.js?v=20261211o';
-import { bevestig } from './dialoog.js?v=20261211o';
+import { esc } from './helpers.js?v=20261211p';
+import { bevestig } from './dialoog.js?v=20261211p';
 
 const SLEUTEL = 'xtenate_apikey';
 const AAN = 'xtenate_ai_aan';

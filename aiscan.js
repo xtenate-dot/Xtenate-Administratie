@@ -8,12 +8,12 @@
 //   3. De uitkomst komt als voorstel in het boekingsformulier, gemarkeerd als "door AI ingevuld". Er wordt niets
 //      opgeslagen; Opslaan is jouw klik, en een vergrendelde periode blijft geblokkeerd.
 
-import { state, btwVerlegdVan, vergrendeldePeriode, periodeLabel, isBtwPlichtig } from './storage.js?v=20261211o';
-import { esc, fmt, isUitgave } from './helpers.js?v=20261211o';
-import { vraagAi, leesJson, bestandBlok, zorgVoorAi, AiFout } from './ai.js?v=20261211o';
-import { voegWachtendToe } from './bonnetjes.js?v=20261211o';
-import { openTxModal, bewerkBoeking, syncTxBtw } from './bank.js?v=20261211o';
-import { VRAAGPOST_GB } from './dagboeken.js?v=20261211o';
+import { state, btwVerlegdVan, vergrendeldePeriode, periodeLabel, isBtwPlichtig } from './storage.js?v=20261211p';
+import { esc, fmt, isUitgave } from './helpers.js?v=20261211p';
+import { vraagAi, leesJson, bestandBlok, zorgVoorAi, AiFout } from './ai.js?v=20261211p';
+import { voegWachtendToe } from './bonnetjes.js?v=20261211p';
+import { openTxModal, bewerkBoeking, syncTxBtw } from './bank.js?v=20261211p';
+import { VRAAGPOST_GB } from './dagboeken.js?v=20261211p';
 
 const EU = new Set(['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE']);
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
@@ -21,6 +21,13 @@ const el = id => document.getElementById(id);
 const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const RECHTSVORM = new Set(['ltd', 'limited', 'bv', 'b', 'v', 'nv', 'n', 'inc', 'llc', 'gmbh', 'pbc', 'sa', 'sarl', 'ag', 'co', 'corp', 'the', 'com']);
 const kern = s => norm(s).split(' ').filter(w => w && !RECHTSVORM.has(w));
+
+/** 4b voor een land in de EU, 4a daarbuiten; leeg als het land onbekend of Nederland is. */
+export function landRubriek(land) {
+  const l = String(land || '').toUpperCase();
+  if (!/^[A-Z]{2}$/.test(l) || l === 'NL') return '';
+  return EU.has(l) ? '4b' : '4a';
+}
 
 /** Dezelfde partij? "Meta Platforms Ireland Ltd" en "Meta Platforms Ireland Limited" zijn dezelfde; "Meta" en "Metabo" niet. */
 export function zelfdeNaam(a, b) {
