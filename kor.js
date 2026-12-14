@@ -5,8 +5,8 @@
 // je met de Belastingdienst of je boekhouder; deze indicatie gebruikt de omzet
 // zoals de aangifte die uitrekent.
 
-import { aangifteModel } from './belasting.js?v=20261211s';
-import { vandaagIso } from './jaren.js?v=20261211s';
+import { aangifteModel } from './belasting.js?v=20261211t';
+import { vandaagIso } from './jaren.js?v=20261211t';
 
 export const KOR_GRENS = 20000;
 

@@ -5,18 +5,18 @@
 // ongewijzigd: elke tegel roept dezelfde globale functie aan als het
 // zijbalk-item, dus er verandert niets aan wat ze doen.
 
-import { herstelpuntenBlok } from './herstelpunt.js?v=20261211s';
-import { logLijst, soortLabel, actieLabel } from './logboek.js?v=20261211s';
-import { haalCloudLogboek, controleerCloudLogboek, cloudStatus } from './logboek-cloud.js?v=20261211s';
-import { cloudBackupBlok } from './cloudbackup.js?v=20261211s';
-import { draaiControles } from './controle.js?v=20261211s';
-import { esc } from './helpers.js?v=20261211s';
-import { aiInstellingenBlok } from './ai.js?v=20261211s';
-import { saveVoorraadInstellingen, standaardMinVoorraad, saveControleInstellingen, CONTROLE_INSTELLINGEN, saveBtwInstellingen, BTW_INSTELLINGEN, saveBedrijfsgegevens, BEDRIJFSGEGEVENS, saveKmInstellingen, KM_INSTELLINGEN, saveFactuurInstellingen, FACTUUR_INSTELLINGEN, appDataStatus, state, rekeningenLijst, bankKoppelingDagenTotVerval } from './storage.js?v=20261211s';
-import { werkBankKoppelingRekBijInSupabase } from './supabase-client-v2.js?v=20261211s';
-import { hertekenHuidigePagina } from './ui.js?v=20261211s';
-import { getPendingItems } from './supabase-client-v2.js?v=20261211s';
-import { syncNu } from './autosync.js?v=20261211s';
+import { herstelpuntenBlok } from './herstelpunt.js?v=20261211t';
+import { logLijst, soortLabel, actieLabel } from './logboek.js?v=20261211t';
+import { haalCloudLogboek, controleerCloudLogboek, cloudStatus } from './logboek-cloud.js?v=20261211t';
+import { cloudBackupBlok } from './cloudbackup.js?v=20261211t';
+import { draaiControles } from './controle.js?v=20261211t';
+import { esc } from './helpers.js?v=20261211t';
+import { aiInstellingenBlok } from './ai.js?v=20261211t';
+import { saveVoorraadInstellingen, standaardMinVoorraad, saveControleInstellingen, CONTROLE_INSTELLINGEN, saveBtwInstellingen, BTW_INSTELLINGEN, saveBedrijfsgegevens, BEDRIJFSGEGEVENS, saveKmInstellingen, KM_INSTELLINGEN, saveFactuurInstellingen, FACTUUR_INSTELLINGEN, appDataStatus, state, rekeningenLijst, bankKoppelingDagenTotVerval } from './storage.js?v=20261211t';
+import { werkBankKoppelingRekBijInSupabase } from './supabase-client-v2.js?v=20261211t';
+import { hertekenHuidigePagina } from './ui.js?v=20261211t';
+import { getPendingItems } from './supabase-client-v2.js?v=20261211t';
+import { syncNu } from './autosync.js?v=20261211t';
 
 const el = id => document.getElementById(id);
 
@@ -133,7 +133,11 @@ export function renderBeheer() {
   const doel = el('beheer-inhoud');
   if (!doel) return;
 
+  // Staat er een wijziging vast, dan klapt "Geavanceerd" vanzelf open: dat mag je niet missen.
+  const vast = getPendingItems().filter(p => p.attempts >= (p.maxAttempts || 5)).length + appDataStatus().vastgelopen;
+
   doel.innerHTML =
+    // Dagelijks gebruik: alleen wat een boekhouder of jijzelf regelmatig nodig heeft.
     groep('Administratie', [
       tegel({
         titel: 'Controle', uitleg: 'Controlepunten in je administratie',
@@ -152,27 +156,14 @@ export function renderBeheer() {
         icoon: I.herstel, actie: 'downloadBackup()'
       }),
       tegel({
-        titel: 'Bonnetjes: back-up downloaden', uitleg: 'Alle bijlagen bij boekingen als één bestand (staan alleen in deze browser)',
+        titel: 'Bonnetjes: back-up downloaden', uitleg: 'Alle bijlagen bij boekingen als één bestand',
         icoon: I.herstel, actie: 'downloadBonnetjesBackup()'
-      }),
-      tegel({
-        titel: 'Bonnetjes: overzetten naar Storage', uitleg: 'Eenmalig: oude bijlagen netjes in de cloud zetten (per jaar en maand)',
-        icoon: I.sync, actie: 'zetBonnetjesOverNaarStorage()'
       }),
       tegel({
         titel: 'Bonnetjes: back-up terugzetten', uitleg: 'Bijlagen uit een eerdere back-up weer inlezen',
         icoon: I.import, actie: 'kiesBonnetjesBackup()'
-      }),
-      tegel({
-        titel: 'Cloud sync', uitleg: 'Gegevens uitwisselen met de cloud',
-        icoon: I.sync, actie: 'openSyncModal()'
-      }),
-      tegel({
-        titel: 'Alles naar cloud', uitleg: 'Boekingen, voorraad en loten in een keer naar Supabase',
-        icoon: I.sync, actie: 'openVoorraadSyncModal()', nadruk: true
       })
     ]) +
-    synchronisatieBlok() +
     voorraadInstellingenBlok() +
     btwInstellingenBlok() +
     aiInstellingenBlok() +
@@ -180,10 +171,44 @@ export function renderBeheer() {
     factuurInstellingenBlok() +
     kmInstellingenBlok() +
     bankKoppelingenBlok() +
-    // Technisch onderhoud staat ingeklapt: alle onderdelen en knoppen zijn er
-    // nog, ze nemen alleen geen ruimte in bij dagelijks gebruik.
-    `<details class="beheer-geavanceerd">
-      <summary>Geavanceerd <span class="muted">herstelpunten, back-up in de cloud, controle-instellingen en data wissen</span></summary>
+    // Technisch en risicovol: ingeklapt. Alles is er nog, het staat alleen niet in de weg bij dagelijks gebruik
+    // en niemand drukt per ongeluk op een knop die gegevens wegschrijft of wist.
+    `<details class="beheer-geavanceerd"${vast ? ' open' : ''}>
+      <summary>Geavanceerd / Ontwikkelaar <span class="muted">synchronisatie, diagnose, herstel en data wissen — niet nodig voor dagelijks gebruik</span></summary>
+      ${vast ? `<div class="alert alert-error">⚠️ ${vast} wijziging(en) zijn vastgelopen bij het synchroniseren. Zie hieronder bij Synchronisatie.</div>` : ''}
+      ${groep('Synchronisatie en cloud', [
+        tegel({
+          titel: 'Cloud sync (Google Sheet / Apps Script)', uitleg: 'Gegevens uitwisselen via een Google Sheet',
+          icoon: I.sync, actie: 'openSyncModal()'
+        }),
+        tegel({
+          titel: 'Alles naar cloud', uitleg: 'Boekingen, voorraad en loten in een keer naar Supabase',
+          icoon: I.sync, actie: 'openVoorraadSyncModal()', nadruk: true
+        }),
+        tegel({
+          titel: 'Bonnetjes: overzetten naar Storage', uitleg: 'Eenmalig: oude bijlagen netjes in de cloud zetten (per jaar en maand)',
+          icoon: I.sync, actie: 'zetBonnetjesOverNaarStorage()'
+        })
+      ])}
+      ${synchronisatieBlok()}
+      ${groep('Diagnose en herstel', [
+        tegel({
+          titel: 'Opslagdiagnose', uitleg: 'Kijkt wat er in deze browser staat (leest alleen)',
+          icoon: I.diagnose, actie: 'openOpslagDiagnose()'
+        }),
+        tegel({
+          titel: 'Supabase testen', uitleg: 'Controleert de verbinding en de rechten van je cloud-database',
+          icoon: I.zelftest, actie: 'openZelftestModal()'
+        }),
+        tegel({
+          titel: 'Gegevenscontrole', uitleg: 'Zoekt afwijkingen en laat jou per afwijking kiezen',
+          icoon: I.gegevens, actie: 'openGegevenscontrole()'
+        }),
+        tegel({
+          titel: 'Herstel uitvoeren', uitleg: 'Stap voor stap herstellen, met eerst een back-up. Alleen als je weet wat je doet.',
+          icoon: I.migratie, actie: 'openUitvoeren()', gevaarlijk: true
+        })
+      ])}
       ${herstelpuntenBlok()}
       ${logboekBlok()}
       ${cloudBackupBlok()}

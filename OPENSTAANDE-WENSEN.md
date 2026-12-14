@@ -353,3 +353,8 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Openen: lokaal bestand als dat er is, anders signed URL (5 min) in een alvast geopend tabblad; "Downloaden"-knop met signed URL + bestandsnaam. Verwijderwachtrij bewaart nu bid+pad.
 - Beheer-tegel "Bonnetjes: overzetten naar Storage": toont aantallen en vraagt bevestiging; uploadt alleen-lokale bijlagen en verplaatst oud-pad bijlagen (kopie → rij bijwerken → pas dan oud bestand weg).
 - Test: `bonpad-test.mjs` (fake-indexeddb in /home/claude/test/node_modules, niet in de repo).
+
+## v20261211t — Rustiger Stap 1: Beheer opgeschoond
+- Beheer bovenaan alleen dagelijkse tegels (Controle, Import/Export Excel, back-up, bonnetjes-back-up) + instellingen. Alles technisch in het bestaande inklapbare blok "Geavanceerd / Ontwikkelaar" (standaard dicht; klapt open als er vastgelopen sync-wijzigingen zijn).
+- Daarin: Cloud sync (Apps Script), Alles naar cloud, Bonnetjes overzetten, Synchronisatie, nieuwe groep "Diagnose en herstel" (Opslagdiagnose, Supabase testen, Gegevenscontrole, Herstel uitvoeren — die schermen hadden geen knop meer), herstelpunten, logboek, cloud-back-up, controle-instellingen, Data wissen.
+- Test: `beheer-test.mjs`. Volgende: Stap 2 (menu + hulpteksten + Snelle start op Home), Stap 3 (Boekhouder-pakket .zip met HTML-samenvatting).
