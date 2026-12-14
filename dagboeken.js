@@ -6,14 +6,14 @@
 // memoriaalboekingen maken. Alles gebruikt dezelfde opslag als het bewerken van een boeking op de Bank-pagina.
 
 import {
-  state, saveHistTxData, saveTxData, saveRekeningen, saveGrootboek, jaarIsVergrendeld,
+  state, saveHistTxData, saveTxData, saveRekeningen, saveGrootboek, jaarIsVergrendeld, blokkeerVergrendeld,
   grootboekNamen, grootboekOptgroepen, rekeningenLijst
-} from './storage.js?v=20261211l';
-import { addToPendingQueue, syncPendingQueue, isSupabaseReady } from './supabase-client-v2.js?v=20261211l';
-import { esc, fmt, isInkomst, maandLabel } from './helpers.js?v=20261211l';
-import { lopendJaar, txVanJaar, banksaldoTot, vandaagIso } from './jaren.js?v=20261211l';
-import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261211l';
-import { telInbox } from './bankinbox.js?v=20261211l';
+} from './storage.js?v=20261211m';
+import { addToPendingQueue, syncPendingQueue, isSupabaseReady } from './supabase-client-v2.js?v=20261211m';
+import { esc, fmt, isInkomst, maandLabel } from './helpers.js?v=20261211m';
+import { lopendJaar, txVanJaar, banksaldoTot, vandaagIso } from './jaren.js?v=20261211m';
+import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261211m';
+import { telInbox } from './bankinbox.js?v=20261211m';
 
 const el = id => document.getElementById(id);
 export const VRAAGPOST_GB = '9999';
@@ -282,8 +282,7 @@ function gbOpties(metKeuze = false) {
 // ─── Bulkacties ────────────────────────────────────────────────────────────
 
 function eerstBevestig(ids) {
-  const vergrendeld = ids.map(vindTx).filter(Boolean).filter(f => jaarIsVergrendeld(f.tx.datum)).length;
-  return !vergrendeld || window.confirm(`🔒 ${vergrendeld} boeking${vergrendeld === 1 ? '' : 'en'} staan in een vergrendeld jaar (aangifte ingediend). Dit verandert de cijfers van dat jaar. Toch doorgaan?`);
+  return !blokkeerVergrendeld(ids.map(vindTx).filter(Boolean).map(f => f.tx.datum), 'wijzigen');
 }
 function melding(r, wat) {
   let t = `${r.aantal} boeking${r.aantal === 1 ? '' : 'en'} ${wat}.`;
@@ -402,7 +401,7 @@ export function bewaarMemoriaal() {
   if (!(bedrag > 0)) return fout('Vul een bedrag groter dan nul in. Of het plus of min is bepaal je met de soort.');
   if (!gb) return fout('Kies een grootboek.');
   if (gb === '600' || gb === '601') return fout('Privé-boekingen maak je via de Bank-pagina.');
-  if (jaarIsVergrendeld(datum) && !window.confirm('🔒 Dit jaar is vergrendeld (aangifte ingediend). Deze boeking verandert de cijfers van dat jaar. Toch boeken?')) return;
+  if (blokkeerVergrendeld(datum, 'toevoegen')) return;
   const tx = {
     id: state.nxtTx++, datum, bedrag: Math.round(bedrag * 100) / 100,
     naam: el('mm-naam').value.trim() || 'Memoriaalboeking', omschr: 'Memoriaalboeking',

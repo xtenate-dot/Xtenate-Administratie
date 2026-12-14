@@ -298,3 +298,11 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Excel-export: extra blad "Balans" achteraan; bestaande bladen ongewijzigd.
 - Test: /home/claude/test/balans-test.mjs.
 - Voor stap 2 en 3 (met Opus): vergrendelen bestaat al per JAAR (`state.VERGRENDELD`, `jaarIsVergrendeld(datum)`, Jaarafsluiting-pagina; vraagt nu alleen een extra bevestiging). Uitbreiden naar kwartaal en harde blokkade met melding. KOR-instelling `korActief` en 4a/4b-velden komen in stap 3 (5b blijft € 0 zolang KOR aan staat).
+
+## v20261211m — Stap 2 van 3: periodes (jaar én kwartaal) op slot
+- `state.VERGRENDELD` bevat nu sleutels "2025" (jaar) en "2026-Q1" (kwartaal); dezelfde opslagsleutel/sync als voorheen, bestaande vergrendelde jaren blijven gelden.
+- storage.js: `vergrendeldePeriode(datum)`, `jaarIsVergrendeld`, `blokkeerVergrendeld(datums, wat)` (harde blokkade met melding: correctie via nieuwe boeking in de huidige periode), `zetPeriodeVergrendeld`, `periodeLabel`.
+- Geblokkeerd (voorheen alleen een "toch doorgaan"-vraag): bewerken/verwijderen/toevoegen in Bank (bank.js), bewerken/verwijderen via Klanten/Leveranciers (partijen.js), bulk wijzigen en memoriaalboeking (dagboeken.js), splitsen, bankimport/Revolut-import, Excel-import en wissen van jaren (modals.js).
+- Niet geblokkeerd, bewust: relatie koppelen (relatieId, geen cijfers), factuur aan betaling koppelen, voorraad/inkoopregels (die beïnvloeden wel de kostprijs van een ingediend jaar), cloud-sync, "Alles wissen" in wisalles.js.
+- UI: BTW-pagina kaart "Periode op slot zetten" (kwartaal en jaar, ontgrendelen vraagt typen van ONTGRENDEL); Jaarafsluiting-knop blijft, met nieuwe teksten.
+- Test: /home/claude/test/slot-test.mjs.

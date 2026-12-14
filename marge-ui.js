@@ -4,14 +4,14 @@
 // opgeslagen (app_data "marge"), zodat een wijziging van een inkoopprijs
 // nergens anders cijfers verandert.
 
-import { esc, fmt } from './helpers.js?v=20261211l';
+import { esc, fmt } from './helpers.js?v=20261211m';
 import {
   KANALEN, GEEN_VERZENDING, leesMarge, alleUitkomsten, samenvatting, productiekosten, productieDelen,
   voegProductRijToe, zetProductRij, verwijderProductRij,
   zetKosten, zetKostenRij, voegKostenRijToe, verwijderKostenRij,
   zetProduct, voegProductToe, verwijderProduct, zetRegel, voegRegelToe, verwijderRegel, nr,
   rekenStaffel, zetStaffel, voegStaffelToe, verwijderStaffel
-} from './marge.js?v=20261211l';
+} from './marge.js?v=20261211m';
 
 const el = id => document.getElementById(id);
 const pct = x => (x * 100).toLocaleString('nl-NL', { maximumFractionDigits: 1 }) + '%';

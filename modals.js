@@ -1,6 +1,6 @@
 // modals.js — beheer-acties: Excel-import, cloud sync, API-sleutel, data wissen.
 
-import { renderHome } from './dashboard.js?v=20261211l';
+import { renderHome } from './dashboard.js?v=20261211m';
 
 // De omzetrekeningen. Deze stond eerder binnen `reader.onload`, maar wordt ook
 // door `bevestigImport` gebruikt — een andere functie, dus een ander bereik.
@@ -10,12 +10,13 @@ const OMZET_GB = ['8000', '8010', '8020'];
 import {
   HIST_TX_DEFAULT, HOME_TOTALS, HOME_TOTALS_DEFAULT, MAAND_SALDOS, normaliseerVoorraad, save,
   saveCoversData, saveHnviData, pasHnviDatumsToe, pasHnviExtraToe, saveTxData, state, voegJaarcijfersToe, rekeningNamen
-} from './storage.js?v=20261211l';
-import { bevestig, meld } from './dialoog.js?v=20261211l';
-import { telAlles, wisAlles } from './wisalles.js?v=20261211l';
-import { maakHerstelpunt } from './herstelpunt.js?v=20261211l';
-import { isTxJaar, jaarVan } from './jaren.js?v=20261211l';
-import { addToPendingQueue, deleteFromSupabase, previewWisJaren, vervangBoekingenInSupabase, wisJarenInSupabase } from './supabase-client-v2.js?v=20261211l';
+  , blokkeerVergrendeld
+} from './storage.js?v=20261211m';
+import { bevestig, meld } from './dialoog.js?v=20261211m';
+import { telAlles, wisAlles } from './wisalles.js?v=20261211m';
+import { maakHerstelpunt } from './herstelpunt.js?v=20261211m';
+import { isTxJaar, jaarVan } from './jaren.js?v=20261211m';
+import { addToPendingQueue, deleteFromSupabase, previewWisJaren, vervangBoekingenInSupabase, wisJarenInSupabase } from './supabase-client-v2.js?v=20261211m';
 
 // Leest het "Per Periode"-tabblad (indien aanwezig): een pivot-overzicht per grootboekrekening
 // met een kolom "Totaal" voor het hele boekjaar. Dit is de brontabel van de boekhouding zelf,
@@ -611,6 +612,8 @@ function toonImportCloudFout(fout) {
 export async function bevestigImport() {
   const p = wachtendeImport;
   if (!p) return;
+  // Een Excel-import vervangt de boekingen van de jaren in het bestand: niet in een vergrendelde periode.
+  if (blokkeerVergrendeld((p.gevondenJaren || []).map(String), 'vervangen door een import')) return;
   wachtendeImport = null;
 
   // Vergrendelen, synchroon, v\u00f3\u00f3r er ook maar iets async gebeurt. De regel
@@ -925,6 +928,7 @@ export async function doWis() {
     await meld({ titel: 'Wissen niet mogelijk', tekst: _esc(status.textContent), soort: 'gevaar' });
     return;
   }
+  if (blokkeerVergrendeld(jaren.map(String), 'wissen')) return;
   const wistVoorraad = jaren.includes('2026');
   const ok = await bevestig({
     titel: 'Data van ' + jaren.join(', ') + ' wissen?',

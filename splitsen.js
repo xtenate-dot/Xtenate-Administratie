@@ -7,11 +7,11 @@
 // Deel 1 BLIJFT de oorspronkelijke boeking (zelfde id): daaraan blijven bonnetjes, gekoppelde facturen en
 // gekoppelde artikelen hangen. De overige delen zijn nieuwe boekingen met dezelfde datum, naam en rekening.
 
-import { state, grootboekNamen, saveTxData, saveHistTxData, kostenplaatsVan, zetKostenplaats, jaarIsVergrendeld, isBtwPlichtig } from './storage.js?v=20261211l';
-import { esc, fmt, isInkomst, isUitgave } from './helpers.js?v=20261211l';
-import { addToPendingQueue, syncPendingQueue, isSupabaseReady } from './supabase-client-v2.js?v=20261211l';
-import { facturenBijBoeking, toegewezenBedrag } from './facturen.js?v=20261211l';
-import { closeTx } from './bank.js?v=20261211l';
+import { state, grootboekNamen, saveTxData, saveHistTxData, kostenplaatsVan, zetKostenplaats, jaarIsVergrendeld, blokkeerVergrendeld, isBtwPlichtig } from './storage.js?v=20261211m';
+import { esc, fmt, isInkomst, isUitgave } from './helpers.js?v=20261211m';
+import { addToPendingQueue, syncPendingQueue, isSupabaseReady } from './supabase-client-v2.js?v=20261211m';
+import { facturenBijBoeking, toegewezenBedrag } from './facturen.js?v=20261211m';
+import { closeTx } from './bank.js?v=20261211m';
 
 const el = id => document.getElementById(id);
 const cent = n => Math.round((Number(n) || 0) * 100);
@@ -246,8 +246,7 @@ function bewaar() {
   const fout = el('split-fout');
   const melding = controleerSplitsing(huidig.tx, delen);
   if (melding) { fout.textContent = melding; return; }
-  if (jaarIsVergrendeld(huidig.tx.datum) && !window.confirm(
-    '🔒 Dit jaar is vergrendeld (aangifte ingediend).\n\nDeze splitsing verandert de verdeling over de rekeningen van dat jaar. Toch doorgaan?')) return;
+  if (blokkeerVergrendeld(huidig.tx.datum, 'splitsen')) return;
   const { opties } = huidig;
   const txId = huidig.tx.id;
   const r = splitsBoekingNu(txId, delen);

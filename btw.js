@@ -10,11 +10,12 @@
 // (een privé-boeking die per ongeluk toch een btw_bedrag zou dragen) hier
 // zonder gevolg.
 
-import { isInkomst, isUitgave, fmt, esc } from './helpers.js?v=20261211l';
-import { state, BTW_INSTELLINGEN } from './storage.js?v=20261211l';
-import { downloadModelPdf } from './pdf.js?v=20261211l';
-import { korStatus, KOR_GRENS } from './kor.js?v=20261211l';
-import { lopendJaar } from './jaren.js?v=20261211l';
+import { isInkomst, isUitgave, fmt, esc } from './helpers.js?v=20261211m';
+import { state, BTW_INSTELLINGEN, zetPeriodeVergrendeld, periodeLabel } from './storage.js?v=20261211m';
+import { bevestig } from './dialoog.js?v=20261211m';
+import { downloadModelPdf } from './pdf.js?v=20261211m';
+import { korStatus, KOR_GRENS } from './kor.js?v=20261211m';
+import { lopendJaar } from './jaren.js?v=20261211m';
 
 const el = id => document.getElementById(id);
 
@@ -150,6 +151,34 @@ function btwCheckKaart() {
   }
 }
 
+/** Kaart om het gekozen kwartaal of jaar op slot te zetten, plus een lijst van wat nu op slot zit. */
+function periodeSlotKaart(kwartaal) {
+  const lijst = state.VERGRENDELD || [];
+  const jaar = kwartaal.slice(0, 4);
+  const knop = (sleutel, aan) => `<button class="btn btn-sm" type="button" onclick="btwWisselSlot('${esc(sleutel)}')">${aan ? 'Ontgrendel' : 'Vergrendel'} ${esc(periodeLabel(sleutel))}</button>`;
+  const kOp = lijst.includes(kwartaal), jOp = lijst.includes(jaar);
+  const status = jOp ? `🔒 Het hele jaar ${esc(jaar)} is vergrendeld, dus ook dit kwartaal.`
+    : kOp ? `🔒 ${esc(kwartaalLabel(kwartaal))} is vergrendeld.` : `${esc(kwartaalLabel(kwartaal))} is niet vergrendeld.`;
+  const alle = lijst.length ? `<div class="muted" style="font-size:13px;margin-top:8px">Nu vergrendeld: ${lijst.map(k => `🔒 ${esc(periodeLabel(k))}`).join(' · ')}</div>` : '';
+  return `<div class="card" style="margin-top:var(--spacing-4)">
+    <div class="card-title">Periode op slot zetten</div>
+    <div style="margin-bottom:8px">${status}</div>
+    <div class="muted" style="font-size:13px;margin-bottom:10px">Zet een kwartaal of jaar op slot zodra de aangifte is ingediend. Boekingen in een vergrendelde periode kun je niet meer wijzigen, verwijderen of toevoegen. Een correctie boek je als nieuwe boeking in de huidige periode.</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${knop(kwartaal, kOp)}${knop(jaar, jOp)}</div>${alle}</div>`;
+}
+
+/** Vergrendelen of ontgrendelen van een kwartaal ("2026-Q1") of jaar ("2025"). Ontgrendelen vraagt een duidelijke bevestiging. */
+export async function btwWisselSlot(sleutel) {
+  const aan = !(state.VERGRENDELD || []).includes(sleutel);
+  const naam = periodeLabel(sleutel);
+  const ok = aan
+    ? await bevestig({ titel: `${naam} vergrendelen?`, tekst: `Daarna kun je geen boekingen in ${esc(naam)} meer wijzigen, verwijderen of toevoegen. Je kunt de periode later weer ontgrendelen.`, knop: 'Vergrendelen' })
+    : await bevestig({ titel: `${naam} ontgrendelen?`, tekst: `<b>Let op:</b> als de aangifte over ${esc(naam)} al is ingediend, veranderen de cijfers van die periode als je boekingen wijzigt. Een correctie in de huidige periode is veiliger. Ontgrendel alleen als het echt moet.`, knop: 'Ja, ontgrendelen', gevaar: true, typ: 'ONTGRENDEL' });
+  if (!ok) return;
+  zetPeriodeVergrendeld(sleutel, aan);
+  renderBtw();
+}
+
 export function renderBtw() {
   const doel = el('btw-inhoud');
   if (!doel) return;
@@ -169,7 +198,7 @@ export function renderBtw() {
   if (!BTW_INSTELLINGEN?.btwPlichtigVanaf) {
     doel.innerHTML = check + `<div class="card"><div class="muted">
       Er is nog geen BTW-plicht ingesteld. Stel eerst een omslagdatum in bij Beheer → BTW.
-    </div></div>`;
+    </div></div>` + periodeSlotKaart(gekozenKwartaal);
     return;
   }
 
@@ -194,11 +223,11 @@ export function renderBtw() {
           </div>
         </div>
         ${totalenKaart(`Vanaf ${vanaf} — onder de BTW-plicht`, na)}
-      </div>`;
+      </div>` + periodeSlotKaart(gekozenKwartaal);
     return;
   }
 
-  doel.innerHTML = check + totalenKaart(kwartaalLabel(gekozenKwartaal), boekingenInKwartaal);
+  doel.innerHTML = check + totalenKaart(kwartaalLabel(gekozenKwartaal), boekingenInKwartaal) + periodeSlotKaart(gekozenKwartaal);
 }
 
 export function wisselBtwKwartaal() {

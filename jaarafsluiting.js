@@ -2,19 +2,19 @@
 // controlelijst, de inkoop die wel en niet meetelt, het resultaat en de
 // aangifte. Alleen kijken; er wordt niets aangepast.
 
-import { state, saveCoversData } from './storage.js?v=20261211l';
-import { maakHerstelpunt } from './herstelpunt.js?v=20261211l';
-import { lopendJaar, txVanJaar, vandaagIso } from './jaren.js?v=20261211l';
-import { esc, fmt, MND_KORT, isUitgave } from './helpers.js?v=20261211l';
-import { aangifteModel, inkoopOverzicht, ibOver, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261211l';
-import { totaalUren, URENCRITERIUM } from './uren.js?v=20261211l';
+import { state, saveCoversData } from './storage.js?v=20261211m';
+import { maakHerstelpunt } from './herstelpunt.js?v=20261211m';
+import { lopendJaar, txVanJaar, vandaagIso } from './jaren.js?v=20261211m';
+import { esc, fmt, MND_KORT, isUitgave } from './helpers.js?v=20261211m';
+import { aangifteModel, inkoopOverzicht, ibOver, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261211m';
+import { totaalUren, URENCRITERIUM } from './uren.js?v=20261211m';
 const nlU = n => Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 1 });
-import { heeftBonnetje } from './bonnetjes.js?v=20261211l';
-import { korStatus } from './kor.js?v=20261211l';
-import { draaiControles } from './controle.js?v=20261211l';
-import { banksaldoTot } from './jaren.js?v=20261211l';
-import { telInbox } from './bankinbox.js?v=20261211l';
-import { facturenVan, restBedrag } from './facturen.js?v=20261211l';
+import { heeftBonnetje } from './bonnetjes.js?v=20261211m';
+import { korStatus } from './kor.js?v=20261211m';
+import { draaiControles } from './controle.js?v=20261211m';
+import { banksaldoTot } from './jaren.js?v=20261211m';
+import { telInbox } from './bankinbox.js?v=20261211m';
+import { facturenVan, restBedrag } from './facturen.js?v=20261211m';
 
 const el = id => document.getElementById(id);
 const jr = x => String(x || '').slice(0, 4);
@@ -194,8 +194,8 @@ export function renderJaarafsluiting() {
       <div class="section-head"><div class="section-titel">Vergrendelen</div></div>
       <div class="card" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
         <div>${(state.VERGRENDELD || []).includes(jaar)
-          ? `<strong>🔒 ${esc(jaar)} is vergrendeld.</strong><div class="muted" style="font-size:13px">Wijzigen en verwijderen van boekingen uit dit jaar vraagt een extra bevestiging.</div>`
-          : `<strong>${esc(jaar)} is niet vergrendeld.</strong><div class="muted" style="font-size:13px">Vergrendel het jaar zodra de aangifte is ingediend. Dan kun je boekingen niet meer per ongeluk wijzigen.</div>`}</div>
+          ? `<strong>🔒 ${esc(jaar)} is vergrendeld.</strong><div class="muted" style="font-size:13px">Boekingen uit dit jaar kun je niet meer wijzigen, verwijderen of toevoegen. Correcties boek je als nieuwe boeking in de huidige periode. Kwartalen vergrendel je bij BTW.</div>`
+          : `<strong>${esc(jaar)} is niet vergrendeld.</strong><div class="muted" style="font-size:13px">Vergrendel het jaar zodra de aangifte is ingediend. Dan kun je boekingen uit dat jaar niet meer wijzigen of verwijderen.</div>`}</div>
         <button class="btn" onclick="wisselVergrendeling('${esc(jaar)}')">${(state.VERGRENDELD || []).includes(jaar) ? 'Ontgrendelen' : 'Jaar vergrendelen'}</button>
       </div>
       <div class="section-head"><div class="section-titel">Aangifte</div></div>
@@ -219,7 +219,7 @@ export function renderJaarafsluiting() {
 
 export function wisselVergrendeling(jaar) {
   const aan = !(state.VERGRENDELD || []).includes(jaar);
-  if (!aan && !window.confirm(`${jaar} ontgrendelen? Daarna kun je boekingen weer zonder extra vraag wijzigen.`)) return;
+  if (!aan && !window.confirm(`${jaar} ontgrendelen?\n\nAls de aangifte over ${jaar} al is ingediend, veranderen de cijfers als je boekingen wijzigt. Een correctie in de huidige periode is veiliger. Ontgrendel alleen als het echt moet.`)) return;
   zetJaarVergrendeld(jaar, aan);
   renderJaarafsluiting();
 }

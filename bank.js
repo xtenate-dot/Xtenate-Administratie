@@ -3,16 +3,16 @@
 import {
   bedragUit, ddmm, esc, fmt, isInkomst, isUitgave, leegVlak, maandLabel, MND_KORT, rekBadge,
   typeBadge, vulMaandSelect, weergaveNaam
-} from './helpers.js?v=20261211l';
+} from './helpers.js?v=20261211m';
 import {
   MAAND_SALDOS, saveHistTxData, saveTxData, state, isBtwPlichtig, zetKostenplaats, kostenplaatsVan, kostenplaatsNamen,
   grootboekNamen, rekeningNamen, grootboekOptgroepen, rekeningenLijst
-, jaarIsVergrendeld} from './storage.js?v=20261211l';
-import { maakSorteerbaar } from './tables.js?v=20261211l';
-import { EERSTE_TX_JAAR, isTxJaar, lopendJaar, txVanJaar, banksaldoTot, jaarVan } from './jaren.js?v=20261211l';
-import { heeftBonnetje, startModalBonnetjes, sluitModalBonnetjes, bewaarWachtende } from './bonnetjes.js?v=20261211l';
-import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261211l';
-import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking } from './facturen.js?v=20261211l';
+, jaarIsVergrendeld, blokkeerVergrendeld} from './storage.js?v=20261211m';
+import { maakSorteerbaar } from './tables.js?v=20261211m';
+import { EERSTE_TX_JAAR, isTxJaar, lopendJaar, txVanJaar, banksaldoTot, jaarVan } from './jaren.js?v=20261211m';
+import { heeftBonnetje, startModalBonnetjes, sluitModalBonnetjes, bewaarWachtende } from './bonnetjes.js?v=20261211m';
+import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261211m';
+import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking } from './facturen.js?v=20261211m';
 
 // Fase 3A: Supabase pending queue
 import {
@@ -20,7 +20,7 @@ import {
   syncPendingQueue,
   pendingQueue,
   isSupabaseReady
-} from './supabase-client-v2.js?v=20261211l';
+} from './supabase-client-v2.js?v=20261211m';
 
 const el = id => document.getElementById(id);
 
@@ -397,10 +397,7 @@ export function deleteTx() {
       `.\nBij verwijderen wordt die koppeling losgemaakt en komt ${gekoppeld.length > 1 ? 'ze' : 'die'} weer op "openstaand" te staan.`
     : '';
 
-  if (jaarIsVergrendeld(tx.datum) && !window.confirm(
-    `🔒 Het jaar ${String(tx.datum).slice(0, 4)} is vergrendeld (aangifte ingediend).\n\nDeze boeking verwijderen verandert de cijfers van dat jaar. Toch doorgaan?`)) {
-    return;
-  }
+  if (blokkeerVergrendeld(tx.datum, 'verwijderen')) return;
 
   // Vraag duidelijke bevestiging
   const bevestiging = window.confirm(
@@ -468,10 +465,7 @@ export function saveTx() {
 
   // Ingediende jaren: pas na een extra bevestiging wijzigen (oude of nieuwe datum).
   const oud = state.editTxId != null ? vindTx(state.editTxId) : null;
-  if ((jaarIsVergrendeld(datum) || (oud && jaarIsVergrendeld(oud.tx.datum))) &&
-      !window.confirm('🔒 Dit jaar is vergrendeld (aangifte ingediend).\n\nDeze wijziging verandert de cijfers van dat jaar. Toch opslaan?')) {
-    return;
-  }
+  if (blokkeerVergrendeld([datum, oud && oud.tx.datum], oud ? 'wijzigen' : 'toevoegen')) return;
 
   let type = el('tx-t').value;
   let gb = el('tx-gb').value;

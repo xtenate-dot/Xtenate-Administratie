@@ -11,17 +11,17 @@
 //    op display:none en gaan alleen open via .open. Een eigen regel voor
 //    .modal-overlay zou dat overschrijven en elk venster tegelijk tonen.
 
-import { state, saveTxData, saveHistTxData } from './storage.js?v=20261211l';
-import { fmt } from './helpers.js?v=20261211l';
+import { state, saveTxData, saveHistTxData, blokkeerVergrendeld } from './storage.js?v=20261211m';
+import { fmt } from './helpers.js?v=20261211m';
 import {
   saveToSupabase,
   deleteFromSupabase,
   addToPendingQueue
-} from './supabase-client-v2.js?v=20261211l';
-import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking, facturenVan, isOpenstaand, factuurStatus, restBedrag, isDeelsBetaald } from './facturen.js?v=20261211l';
-import { voegRelatiesSamen, voegNaamToeAlsAlias } from './relaties.js?v=20261211l';
-import { vindRelatie, relatieNummer, vindRelatieOpNaam, zorgRelatieVoorNaam, relatieExtra, bewaarRelatieGegevens, zorgRelatienummer } from './relaties.js?v=20261211l';
-import { txVanJaar, lopendJaar } from './jaren.js?v=20261211l';
+} from './supabase-client-v2.js?v=20261211m';
+import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking, facturenVan, isOpenstaand, factuurStatus, restBedrag, isDeelsBetaald } from './facturen.js?v=20261211m';
+import { voegRelatiesSamen, voegNaamToeAlsAlias } from './relaties.js?v=20261211m';
+import { vindRelatie, relatieNummer, vindRelatieOpNaam, zorgRelatieVoorNaam, relatieExtra, bewaarRelatieGegevens, zorgRelatienummer } from './relaties.js?v=20261211m';
+import { txVanJaar, lopendJaar } from './jaren.js?v=20261211m';
 
 export const veilig = s => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -398,6 +398,7 @@ function openBewerkVenster(boeking, o) {
     // Op id zoeken, niet op de index uit de gefilterde schermlijst: die index
     // hoort bij het scherm en niet bij state.TX, dus daarmee zou je een heel
     // andere boeking overschrijven.
+    if (blokkeerVergrendeld([boeking.datum, gewijzigd.datum], 'wijzigen')) return;
     const hist = isHistorisch(boeking);
     const bron = hist ? state.HIST_TX : state.TX;
     const pos = (bron || []).findIndex(t => String(t.id) === String(boeking.id));
@@ -434,6 +435,7 @@ async function verwijderBoeking(boeking, o) {
       `. Bij verwijderen wordt die koppeling losgemaakt en komt ${gekoppeld.length > 1 ? 'ze' : 'die'} weer op "openstaand" te staan.`
     : '';
 
+  if (blokkeerVergrendeld(boeking.datum, 'verwijderen')) return;
   if (!confirm(`Deze boeking verwijderen?\n\n${regel}${koppelTekst}`)) return;
 
   ontkoppelAlleFacturenVanBoeking(boeking.id);

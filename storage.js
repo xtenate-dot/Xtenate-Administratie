@@ -4,7 +4,7 @@
 // verwijzen zonder dat we losse globale variabelen nodig hebben.
 
 // Fase 3A: Import Supabase client v2 (pending queue + RLS)
-import { logInstelling } from './logboek.js?v=20261211l';
+import { logInstelling } from './logboek.js?v=20261211m';
 import {
   loadBoekingenFromSupabase,
   loadHnviFromSupabase,
@@ -20,7 +20,7 @@ import {
   saveAppData,
   loadAppData,
   laatsteAppDataFout
-} from './supabase-client-v2.js?v=20261211l';
+} from './supabase-client-v2.js?v=20261211m';
 
 /**
  * Stuurt een los lijstje (groepen, facturen, tellers) naar de cloud zonder
@@ -800,24 +800,68 @@ export function saveActiva() {
 // vervangt deze kopie; er wordt niets in HNVI of Voorraad aangepast.
 state.VEILING = load('xtenate_veiling', null);
 
-// ─── VERGRENDELDE JAREN ────────────────────────────────────────────────────
-// Jaren waarvan de aangifte is ingediend. Boekingen van zo'n jaar wijzig je
-// pas na een extra bevestiging, zodat ingediende cijfers niet ongemerkt
-// verschuiven.
+// ─── VERGRENDELDE PERIODES ─────────────────────────────────────────────────
+// Een afgesloten jaar of kwartaal ("2025" of "2026-Q1") kun je op slot zetten,
+// bijvoorbeeld zodra de aangifte is ingediend. Boekingen in zo'n periode kun je
+// niet meer wijzigen, verwijderen of toevoegen: een correctie boek je als nieuwe
+// boeking in de lopende periode. De lijst blijft onder dezelfde sleutel staan als
+// toen er alleen jaren in zaten, dus bestaande vergrendelde jaren blijven gelden.
 state.VERGRENDELD = load('xtenate_vergrendeld', []);
 
-export function jaarIsVergrendeld(datum) {
-  const j = String(datum || '').slice(0, 4);
-  return !!j && (state.VERGRENDELD || []).includes(j);
+const kwartaalSleutel = datum => `${String(datum).slice(0, 4)}-Q${Math.ceil(Number(String(datum).slice(5, 7)) / 3)}`;
+
+/** Leesbare naam: "2025" -> "jaar 2025", "2026-Q1" -> "1e kwartaal 2026". */
+export function periodeLabel(sleutel) {
+  const m = /^(\d{4})-Q([1-4])$/.exec(String(sleutel));
+  return m ? `${m[2]}e kwartaal ${m[1]}` : `jaar ${sleutel}`;
 }
 
-export function zetJaarVergrendeld(jaar, aan) {
+/**
+ * Welke vergrendeling geldt voor deze datum? Geeft de sleutel ("2025" of "2026-Q1") of null.
+ * Een jaartal ("2026") betekent: is er in dat jaar iets vergrendeld (jaar of een kwartaal)?
+ */
+export function vergrendeldePeriode(datum) {
+  const lijst = state.VERGRENDELD || [];
+  const d = String(datum || '');
+  if (!/^\d{4}/.test(d)) return null;
+  if (d.length === 4) return lijst.find(k => k.slice(0, 4) === d) || null;
+  if (lijst.includes(d.slice(0, 4))) return d.slice(0, 4);
+  if (!/^\d{4}-\d{2}/.test(d)) return null;
+  const q = kwartaalSleutel(d);
+  return lijst.includes(q) ? q : null;
+}
+
+export function jaarIsVergrendeld(datum) {
+  return !!vergrendeldePeriode(datum);
+}
+
+/**
+ * Stopt een wijziging in een vergrendelde periode. Geeft true terug als er (minstens)
+ * één datum vergrendeld is; de gebruiker krijgt dan de melding. `wat` is bijvoorbeeld
+ * "wijzigen", "verwijderen" of "toevoegen".
+ */
+export function blokkeerVergrendeld(datums, wat = 'wijzigen') {
+  const lijst = (Array.isArray(datums) ? datums : [datums]).filter(Boolean);
+  const sleutels = [...new Set(lijst.map(vergrendeldePeriode).filter(Boolean))];
+  if (!sleutels.length) return false;
+  window.alert(
+    `🔒 Boeking ${wat} kan niet: ${sleutels.map(periodeLabel).join(' en ')} is vergrendeld.\n\n` +
+    `Een correctie in een afgesloten periode doe je met een nieuwe boeking in de huidige periode ` +
+    `(bijvoorbeeld een memoriaalboeking onder Dagboeken), met een datum van nu.\n\n` +
+    `Moet de oude boeking echt zelf worden aangepast? Ontgrendel dan eerst de periode, bij BTW of Jaarafsluiting.`);
+  return true;
+}
+
+export function zetPeriodeVergrendeld(sleutel, aan) {
   const nu = new Set(state.VERGRENDELD || []);
-  if (aan) nu.add(String(jaar)); else nu.delete(String(jaar));
+  if (aan) nu.add(String(sleutel)); else nu.delete(String(sleutel));
   state.VERGRENDELD = [...nu].sort();
   save('xtenate_vergrendeld', state.VERGRENDELD);
   duwAppData('vergrendeld', state.VERGRENDELD);
 }
+
+/** Zelfde als zetPeriodeVergrendeld; de oude naam blijft bestaan voor bestaande aanroepen. */
+export const zetJaarVergrendeld = zetPeriodeVergrendeld;
 
 export function saveVeiling() {
   save('xtenate_veiling', state.VEILING);
