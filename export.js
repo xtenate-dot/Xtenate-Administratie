@@ -6,11 +6,12 @@
 // importfunctie leest; de overige kolommen zijn ingevuld met gegevens die het
 // bestand voor jou leesbaar maken maar bij het inlezen worden overgeslagen.
 
-import { isInkomst, maandLabel } from './helpers.js?v=20261211k';
-import { HOME_TOTALS, MAAND_SALDOS, groepNaam, state, grootboekNamen, rekeningNamen } from './storage.js?v=20261211k';
-import { bankPrijzenNu, inkoopwaardeVan } from './voorraadwaarde.js?v=20261211k';
-import { btwRelevant } from './btw.js?v=20261211k';
-import { txVanJaar, lopendJaar, berekendMaandSaldo } from './jaren.js?v=20261211k';
+import { balansRijen } from './balans.js?v=20261211l';
+import { isInkomst, maandLabel } from './helpers.js?v=20261211l';
+import { HOME_TOTALS, MAAND_SALDOS, groepNaam, state, grootboekNamen, rekeningNamen } from './storage.js?v=20261211l';
+import { bankPrijzenNu, inkoopwaardeVan } from './voorraadwaarde.js?v=20261211l';
+import { btwRelevant } from './btw.js?v=20261211l';
+import { txVanJaar, lopendJaar, berekendMaandSaldo } from './jaren.js?v=20261211l';
 
 const CREDITKAART = '1030';
 
@@ -291,6 +292,12 @@ export function bouwWerkboek(jaar) {
   XLSX.utils.book_append_sheet(wb, voorraadPerJaarBlad(), 'Voorraad per jaar');
   XLSX.utils.book_append_sheet(wb, hnviBlad(), 'HNVI Loten');
   XLSX.utils.book_append_sheet(wb, schemaBlad(), 'Grootboekschema');
+  // Extra blad achteraan; mislukt het, dan blijft de rest van de export gewoon intact.
+  try {
+    const bws = XLSX.utils.aoa_to_sheet(balansRijen(jaar));
+    bws['!cols'] = [{ wch: 42 }, { wch: 16 }];
+    XLSX.utils.book_append_sheet(wb, bws, 'Balans');
+  } catch (err) { console.warn('Balansblad overgeslagen:', err); }
 
   return wb;
 }

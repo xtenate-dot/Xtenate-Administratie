@@ -2,12 +2,12 @@
 // verkocht per artikel, en een vergelijking met wat Bol op je bankrekening heeft gestort.
 // Alleen kijken: er wordt niets geboekt en de voorraad verandert niet.
 
-import { esc, fmt, ddmm } from './helpers.js?v=20261211k';
-import { bolArtikelenHtml } from './bolartikelen.js?v=20261211k';
-import { lopendJaar } from './jaren.js?v=20261211k';
-import { state } from './storage.js?v=20261211k';
-import { leesBolFacturen, perMaand, aantalBolFacturen } from './bol-facturen.js?v=20261211k';
-import { haalFacturenBijBol, leesFacturenOverzicht, leesBestellingen, leesRetouren, retourSamenvatting, haalBijBol, samenvatting, bolUitbetalingen, standaardPeriodes, leesBolAccounts } from './bol.js?v=20261211k';
+import { esc, fmt, ddmm } from './helpers.js?v=20261211l';
+import { bolArtikelenHtml } from './bolartikelen.js?v=20261211l';
+import { lopendJaar } from './jaren.js?v=20261211l';
+import { state } from './storage.js?v=20261211l';
+import { leesBolFacturen, perMaand, aantalBolFacturen } from './bol-facturen.js?v=20261211l';
+import { haalFacturenBijBol, leesFacturenOverzicht, leesBestellingen, leesRetouren, retourSamenvatting, haalBijBol, samenvatting, bolUitbetalingen, standaardPeriodes, leesBolAccounts } from './bol.js?v=20261211l';
 
 const el = id => document.getElementById(id);
 const MAAND = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];

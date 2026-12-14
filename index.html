@@ -29,15 +29,15 @@
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="theme.css?v=20261211k">
-<link rel="stylesheet" href="layout.css?v=20261211k">
-<link rel="stylesheet" href="components.css?v=20261211k">
-<link rel="stylesheet" href="systeem.css?v=20261211k">
-<link rel="stylesheet" href="glass.css?v=20261211k">
-<link rel="stylesheet" href="stijlen.css?v=20261211k">
-<link rel="stylesheet" href="polish.css?v=20261211k">
-<link rel="stylesheet" href="marge.css?v=20261211k">
-<link rel="stylesheet" href="responsive.css?v=20261211k">
+<link rel="stylesheet" href="theme.css?v=20261211l">
+<link rel="stylesheet" href="layout.css?v=20261211l">
+<link rel="stylesheet" href="components.css?v=20261211l">
+<link rel="stylesheet" href="systeem.css?v=20261211l">
+<link rel="stylesheet" href="glass.css?v=20261211l">
+<link rel="stylesheet" href="stijlen.css?v=20261211l">
+<link rel="stylesheet" href="polish.css?v=20261211l">
+<link rel="stylesheet" href="marge.css?v=20261211l">
+<link rel="stylesheet" href="responsive.css?v=20261211l">
 </head>
 <body>
 
@@ -248,6 +248,10 @@
   <div class="nav-item" data-page="grootboek" onclick="nav('grootboek',this)" title="Grootboek">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
     <span class="nav-label">Grootboek</span>
+  </div>
+  <div class="nav-item" data-page="balans" onclick="nav('balans',this)" title="Balans">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-3 7a3 3 0 006 0z"/><path d="M19 7l-3 7a3 3 0 006 0z"/></svg>
+    <span class="nav-label">Balans</span>
   </div>
   </div>
   </div>
@@ -777,6 +781,17 @@
     </div>
   </div>
   <div id="activa-inhoud"></div>
+</div>
+
+<!-- BALANS -->
+<div id="p-balans" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Balans</div>
+      <div class="page-sub">Wat je bezit en wat je schuldig bent, per einddatum van het gekozen boekjaar.</div>
+    </div>
+  </div>
+  <div id="balans-inhoud"></div>
 </div>
 
 <!-- PER PERIODE -->
@@ -1551,6 +1566,6 @@
 </div>
 </div>
 
-<script type="module" src="app.js?v=20261211k"></script>
+<script type="module" src="app.js?v=20261211l"></script>
 </body>
 </html>

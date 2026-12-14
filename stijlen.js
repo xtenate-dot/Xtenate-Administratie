@@ -1,8 +1,8 @@
 // stijlen.js — kiest de uiterlijke stijl van de app: glass (standaard), lavendel of rood.
 // Alleen uiterlijk. De keuze staat lokaal in de browser (xtenate_stijl).
 
-import { destroyAll } from './charts.js?v=20261211k';
-import { hertekenHuidigePagina } from './ui.js?v=20261211k';
+import { destroyAll } from './charts.js?v=20261211l';
+import { hertekenHuidigePagina } from './ui.js?v=20261211l';
 
 const KEY = 'xtenate_stijl';
 const STIJLEN = [

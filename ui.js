@@ -1,34 +1,35 @@
 // ui.js — navigatie tussen pagina's en het onthouden van de actieve pagina.
 
-import { state } from './storage.js?v=20261211k';
-import { renderBank } from './bank.js?v=20261211k';
-import { renderBelasting } from './belasting.js?v=20261211k';
-import { renderBtw } from './btw.js?v=20261211k';
-import { renderCrediteuren } from './crediteuren.js?v=20261211k';
-import { renderDebiteuren } from './debiteuren.js?v=20261211k';
-import { renderHome } from './dashboard.js?v=20261211k';
-import { renderPortaal } from './home.js?v=20261211k';
-import { renderGrootboek } from './grootboek.js?v=20261211k';
-import { renderHNVI } from './hnvi.js?v=20261211k';
-import { renderDagboeken } from './dagboeken.js?v=20261211k';
-import { renderRendement } from './artikelregels.js?v=20261211k';
-import { renderTerugkerend } from './terugkerend.js?v=20261211k';
-import { renderControle } from './controle.js?v=20261211k';
-import { renderCovers } from './voorraad.js?v=20261211k';
-import { renderFacturenPagina, renderInkoopfacturen, renderVerkoopfacturen } from './facturen-ui.js?v=20261211k';
-import { renderKm } from './km-ui.js?v=20261211k';
-import { renderUren } from './uren-ui.js?v=20261211k';
-import { renderBol } from './bol-ui.js?v=20261211k';
-import { renderMarge } from './marge-ui.js?v=20261211k';
-import { renderActiva } from './activa-ui.js?v=20261211k';
-import { renderVeiling } from './veiling-ui.js?v=20261211k';
-import { renderPeriode } from './periode.js?v=20261211k';
-import { renderFactuurmaker } from './factuurmaker.js?v=20261211k';
-import { renderBankimport } from './bankimport.js?v=20261211k';
-import { renderJaarafsluiting } from './jaarafsluiting.js?v=20261211k';
-import { renderBeheer } from './beheer.js?v=20261211k';
-import { toonGroepVan } from './navgroepen.js?v=20261211k';
-import { zetNavPil } from './navpil.js?v=20261211k';
+import { state } from './storage.js?v=20261211l';
+import { renderBank } from './bank.js?v=20261211l';
+import { renderBelasting } from './belasting.js?v=20261211l';
+import { renderBtw } from './btw.js?v=20261211l';
+import { renderCrediteuren } from './crediteuren.js?v=20261211l';
+import { renderDebiteuren } from './debiteuren.js?v=20261211l';
+import { renderHome } from './dashboard.js?v=20261211l';
+import { renderPortaal } from './home.js?v=20261211l';
+import { renderGrootboek } from './grootboek.js?v=20261211l';
+import { renderHNVI } from './hnvi.js?v=20261211l';
+import { renderDagboeken } from './dagboeken.js?v=20261211l';
+import { renderRendement } from './artikelregels.js?v=20261211l';
+import { renderTerugkerend } from './terugkerend.js?v=20261211l';
+import { renderControle } from './controle.js?v=20261211l';
+import { renderCovers } from './voorraad.js?v=20261211l';
+import { renderFacturenPagina, renderInkoopfacturen, renderVerkoopfacturen } from './facturen-ui.js?v=20261211l';
+import { renderKm } from './km-ui.js?v=20261211l';
+import { renderUren } from './uren-ui.js?v=20261211l';
+import { renderBol } from './bol-ui.js?v=20261211l';
+import { renderMarge } from './marge-ui.js?v=20261211l';
+import { renderActiva } from './activa-ui.js?v=20261211l';
+import { renderBalans } from './balans.js?v=20261211l';
+import { renderVeiling } from './veiling-ui.js?v=20261211l';
+import { renderPeriode } from './periode.js?v=20261211l';
+import { renderFactuurmaker } from './factuurmaker.js?v=20261211l';
+import { renderBankimport } from './bankimport.js?v=20261211l';
+import { renderJaarafsluiting } from './jaarafsluiting.js?v=20261211l';
+import { renderBeheer } from './beheer.js?v=20261211l';
+import { toonGroepVan } from './navgroepen.js?v=20261211l';
+import { zetNavPil } from './navpil.js?v=20261211l';
 
 const RENDERS = {
   home: renderPortaal,      // de startpagina: tegels naar de onderdelen
@@ -57,6 +58,7 @@ const RENDERS = {
   rendement: renderRendement,
   dagboeken: renderDagboeken,
   activa: renderActiva,
+  balans: renderBalans,
   beheer: renderBeheer
 };
 
@@ -87,6 +89,7 @@ const TITELS = {
   rendement: 'Inkoop en verkoop per artikel',
   dagboeken: 'Dagboeken',
   activa: 'Activa',
+  balans: 'Balans',
   beheer: 'Beheer'
 };
 

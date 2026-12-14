@@ -290,3 +290,11 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - "Wat verdien je waar" → opbouw toont Filament, Printtijd, Materiaal en Eigen tijd apart (alleen als de kosten uit de print komen). Placeholder van "Inkoop / productie" toont het berekende bedrag; een eigen bedrag blijft winnen.
 - Nieuwe velden zijn optioneel (marge-app_data JSON, geen schemawijziging). Zonder invulling komt precies dezelfde uitkomst als voorheen (getest op de startwaarden en staffels).
 - Marge-test staat in /home/claude/test/marge-test.mjs (heeft tijdelijk marge_old.js uit `git show <vorige commit>:marge.js` nodig).
+
+## v20261211l — Stap 1 van 3: Balans (Overzichten → Balans)
+- Nieuw: balans.js (alleen lezen). Per einddatum van het gekozen boekjaar (lopend jaar = vandaag, 'alle jaren' = lopend jaar). Activa: banksaldo (alleen vanaf 2026), handelsvoorraad, boekwaarde bedrijfsmiddelen, debiteuren (+ te vorderen btw). Passiva: crediteuren, af te dragen btw, eigen vermogen als sluitpost.
+- Voorraad: lopend jaar = huidige stand; afgesloten jaar = eindstand per artikel (`jaren[jaar].eind`), anders teruggerekend met inkoop/verkoop/retour van latere jaren (schatting); of handmatig vastgelegd bedrag (`BTW_INSTELLINGEN.balansEindvoorraad[jaar]`, geldt alleen voor de balans, niet voor de aangifte).
+- Facturen tellen alleen betalingen tot en met de peildatum. Btw = saldo van het laatste kwartaal tot de peildatum, alleen als `btwPlichtigVanaf` is ingesteld (anders 0).
+- Excel-export: extra blad "Balans" achteraan; bestaande bladen ongewijzigd.
+- Test: /home/claude/test/balans-test.mjs.
+- Voor stap 2 en 3 (met Opus): vergrendelen bestaat al per JAAR (`state.VERGRENDELD`, `jaarIsVergrendeld(datum)`, Jaarafsluiting-pagina; vraagt nu alleen een extra bevestiging). Uitbreiden naar kwartaal en harde blokkade met melding. KOR-instelling `korActief` en 4a/4b-velden komen in stap 3 (5b blijft € 0 zolang KOR aan staat).
