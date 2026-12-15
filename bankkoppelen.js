@@ -8,10 +8,10 @@
 //   de code via dezelfde Edge Function in.
 // De functie zelf bewaart de sessie in de database; de app ziet die nooit.
 
-import { getClient } from './supabase.js?v=20261211v';
-import { state } from './storage.js?v=20261211v';
-import { laadVoorstelUitBank, periodeBereik } from './bankimport.js?v=20261211v';
-import { loadBankKoppelingenFromSupabase } from './supabase-client-v2.js?v=20261211v';
+import { getClient } from './supabase.js?v=20261211w';
+import { state } from './storage.js?v=20261211w';
+import { laadVoorstelUitBank, periodeBereik } from './bankimport.js?v=20261211w';
+import { loadBankKoppelingenFromSupabase } from './supabase-client-v2.js?v=20261211w';
 
 const STATE_KEY = 'xtenate_bank_state';
 const el = id => document.getElementById(id);

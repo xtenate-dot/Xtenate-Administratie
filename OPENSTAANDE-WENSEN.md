@@ -370,3 +370,6 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Zip bevat: `Administratie_<jaar>.xlsx` (bouwWerkboek, incl. Balans/Grootboekschema), `Samenvatting_<jaar>.html` (resultaat/aangifte, inkoop, BTW Q1–Q4, jaarafsluiting; printbaar als pdf), `Bonnetjes_en_Facturen/` (bijlagen van boekingen en facturen van dat jaar, `Datum_Naam_Bedrag.ext`, dubbele krijgen -2), `LEESMIJ.txt` (met lijst van bijlagen die niet konden worden opgehaald).
 - Staat rechtsboven "Alle jaren": melding om eerst één boekjaar te kiezen. JSZip wordt pas bij de klik geladen (cdnjs). Alleen lezen, geen data gewijzigd; geen nieuwe berekeningen (hergebruik btwModel/aangifteModel/inkoopOverzicht).
 - Met dit onderdeel is het "rustiger"-project (Stap 1–3) af.
+
+## v20261211w — Fix: "Jaar vergrendelen" deed niets
+- Oorzaak: `jaarafsluiting.js` gebruikte `zetJaarVergrendeld` zonder die te importeren (stille ReferenceError). Import toegevoegd; regressietest in pakket-test.mjs. Scan op andere ontbrekende imports: geen gevonden.

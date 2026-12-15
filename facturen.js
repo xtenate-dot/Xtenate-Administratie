@@ -7,7 +7,7 @@
 //
 // Deze module bevat geen interface. De schermen komen in stap 3 en 4.
 
-import { FACTUUR_INSTELLINGEN, saveFacturen, state } from './storage.js?v=20261211v';
+import { FACTUUR_INSTELLINGEN, saveFacturen, state } from './storage.js?v=20261211w';
 
 export const SOORTEN = ['debiteur', 'crediteur'];
 
