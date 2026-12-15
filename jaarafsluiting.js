@@ -2,19 +2,19 @@
 // controlelijst, de inkoop die wel en niet meetelt, het resultaat en de
 // aangifte. Alleen kijken; er wordt niets aangepast.
 
-import { state, saveCoversData } from './storage.js?v=20261211u';
-import { maakHerstelpunt } from './herstelpunt.js?v=20261211u';
-import { lopendJaar, txVanJaar, vandaagIso } from './jaren.js?v=20261211u';
-import { esc, fmt, MND_KORT, isUitgave } from './helpers.js?v=20261211u';
-import { aangifteModel, inkoopOverzicht, ibOver, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261211u';
-import { totaalUren, URENCRITERIUM } from './uren.js?v=20261211u';
+import { state, saveCoversData } from './storage.js?v=20261211v';
+import { maakHerstelpunt } from './herstelpunt.js?v=20261211v';
+import { lopendJaar, txVanJaar, vandaagIso } from './jaren.js?v=20261211v';
+import { esc, fmt, MND_KORT, isUitgave } from './helpers.js?v=20261211v';
+import { aangifteModel, inkoopOverzicht, ibOver, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261211v';
+import { totaalUren, URENCRITERIUM } from './uren.js?v=20261211v';
 const nlU = n => Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 1 });
-import { heeftBonnetje } from './bonnetjes.js?v=20261211u';
-import { korStatus } from './kor.js?v=20261211u';
-import { draaiControles } from './controle.js?v=20261211u';
-import { banksaldoTot } from './jaren.js?v=20261211u';
-import { telInbox } from './bankinbox.js?v=20261211u';
-import { facturenVan, restBedrag } from './facturen.js?v=20261211u';
+import { heeftBonnetje } from './bonnetjes.js?v=20261211v';
+import { korStatus } from './kor.js?v=20261211v';
+import { draaiControles } from './controle.js?v=20261211v';
+import { banksaldoTot } from './jaren.js?v=20261211v';
+import { telInbox } from './bankinbox.js?v=20261211v';
+import { facturenVan, restBedrag } from './facturen.js?v=20261211v';
 
 const el = id => document.getElementById(id);
 const jr = x => String(x || '').slice(0, 4);
@@ -203,6 +203,13 @@ export function renderJaarafsluiting() {
         <button class="btn btn-primary" onclick="downloadAangiftePdf()">Download aangifte als pdf</button>
         <button class="btn" onclick="kopieerAangifte()">Kopieer aangiftegegevens</button>
         <button class="btn" onclick="downloadPeriodeExcel()">Per periode als Excel</button>
+      </div>
+      <div class="section-head"><div class="section-titel">Voor je boekhouder</div></div>
+      <div class="card" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
+        <div style="flex:1;min-width:260px"><strong>Boekhouder-pakket ${esc(jaar)}</strong>
+          <div class="muted" style="font-size:13px">Eén zip met het Excel-bestand (met Balans en Grootboek), een samenvatting van de BTW per kwartaal en de jaarafsluiting, en alle bonnetjes en facturen van ${esc(jaar)} onder een duidelijke naam.</div>
+          <div id="boekhouderpakket-status" class="muted" style="font-size:13px;margin-top:6px"></div></div>
+        <button class="btn btn-primary" id="boekhouderpakket-knop" onclick="downloadBoekhouderPakket()">Download Boekhouder-pakket (.zip)</button>
       </div>`;
     telInbox().then(n => {
       const h = document.getElementById('ja-inbox-regel');

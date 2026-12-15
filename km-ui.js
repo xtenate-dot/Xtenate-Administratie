@@ -5,12 +5,12 @@
 // winstberekening (belasting.js) of de aangifte-pdf — dat is een latere,
 // bewuste stap. Dit scherm laat alleen zien wat er zelf is ingevoerd.
 
-import { state } from './storage.js?v=20261211u';
-import { esc, fmt, ddmm } from './helpers.js?v=20261211u';
+import { state } from './storage.js?v=20261211v';
+import { esc, fmt, ddmm } from './helpers.js?v=20261211v';
 import {
   rittenVanJaar, totaalKmVanJaar, kmTarief, kmAftrek,
   vindRit, voegRitToe, werkRitBij, verwijderRit, vandaagISO
-} from './km.js?v=20261211u';
+} from './km.js?v=20261211v';
 
 const el = id => document.getElementById(id);
 
