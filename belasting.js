@@ -1,14 +1,14 @@
 // belasting.js — Belasting-pagina (indicatieve IB-berekening).
 
-import { splitsLoten } from './hnvilot.js?v=20261211y';
-import { tarievenVoor, ibDetail, pct, zelfstandigenaftrekAan, zetZelfstandigenaftrek, bewaarTarieven, herstelStandaardTarieven } from './tarieven.js?v=20261211y';
-import { lopendJaar, txVanJaar } from './jaren.js?v=20261211y';
-import { charts, dc, kleurVoorGb } from './charts.js?v=20261211y';
-import { ddmm, fmt, gbCode, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isPriveBetaaldeKost, isUitgave } from './helpers.js?v=20261211y';
-import { downloadModelPdf } from './pdf.js?v=20261211y';
-import { state, grootboekNamen } from './storage.js?v=20261211y';
-import { kmAftrek, kmTarief, totaalKmVanJaar } from './km.js?v=20261211y';
-import { totaalAfschrijvingVanJaar } from './activa.js?v=20261211y';
+import { splitsLoten } from './hnvilot.js?v=20261211z';
+import { tarievenVoor, ibDetail, pct, zelfstandigenaftrekAan, zetZelfstandigenaftrek, bewaarTarieven, herstelStandaardTarieven } from './tarieven.js?v=20261211z';
+import { lopendJaar, txVanJaar } from './jaren.js?v=20261211z';
+import { charts, dc, kleurVoorGb } from './charts.js?v=20261211z';
+import { ddmm, fmt, gbCode, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isPriveBetaaldeKost, isUitgave } from './helpers.js?v=20261211z';
+import { downloadModelPdf } from './pdf.js?v=20261211z';
+import { state, grootboekNamen } from './storage.js?v=20261211z';
+import { kmAftrek, kmTarief, totaalKmVanJaar } from './km.js?v=20261211z';
+import { totaalAfschrijvingVanJaar } from './activa.js?v=20261211z';
 
 
 /** Sleutel waaronder de handmatige posten van één jaar staan opgeslagen. */

@@ -3,9 +3,10 @@
 // namen minstens 3 van de laatste 6 maanden voorkomen met een vergelijkbaar bedrag, en meldt wanneer er
 // deze maand nog niets van is binnengekomen.
 
-import { state } from './storage.js?v=20261211y';
-import { esc, fmt } from './helpers.js?v=20261211y';
-import { vandaagIso } from './jaren.js?v=20261211y';
+import { state } from './storage.js?v=20261211z';
+import { esc, fmt } from './helpers.js?v=20261211z';
+import { vandaagIso } from './jaren.js?v=20261211z';
+import { openTxModalVoorgevuld } from './bank.js?v=20261211z';
 
 const SLEUTEL = 'xtenate_terugkerend_verborgen';
 const el = id => document.getElementById(id);
@@ -31,12 +32,12 @@ export function vindTerugkerend(boekingen, vandaag = vandaagIso()) {
     if (m < start || m > nu) continue;
     const k = sleutelVan(b);
     if (k.length < 3) continue;
-    const g = groepen.get(k) || { sleutel: k, naam: String(b.naam).trim(), type: b.type, perMaand: new Map(), dagen: [], laatste: '' };
+    const g = groepen.get(k) || { sleutel: k, naam: String(b.naam).trim(), type: b.type, perMaand: new Map(), dagen: [], laatste: '', nieuwste: null };
     const p = g.perMaand.get(m) || { som: 0, aantal: 0 };
     p.som += Number(b.bedrag) || 0; p.aantal++;
     g.perMaand.set(m, p);
     g.dagen.push(Number(String(b.datum).slice(8, 10)));
-    if (b.datum > g.laatste) g.laatste = b.datum;
+    if (b.datum > g.laatste) { g.laatste = b.datum; g.nieuwste = b; }
     groepen.set(k, g);
   }
   const uit = [];
@@ -57,7 +58,9 @@ export function vindTerugkerend(boekingen, vandaag = vandaagIso()) {
     if (g.perMaand.has(nu)) status = 'binnen';
     else if (laatsteMaand < maandMin(nu, 1)) status = 'gestopt';
     else status = dagVandaag >= dag + 3 ? 'telaat' : 'verwacht';
-    uit.push({ sleutel: g.sleutel, naam: g.naam, type: g.type, bedrag: Math.round(med * 100) / 100, dag, laatste: g.laatste, maanden: maanden.length, status });
+    uit.push({ sleutel: g.sleutel, naam: g.naam, type: g.type, bedrag: Math.round(med * 100) / 100, dag, laatste: g.laatste, maanden: maanden.length, status,
+      // Van de nieuwste boeking: wat nodig is om de post over te nemen met hetzelfde grootboek en dezelfde rekening.
+      txId: g.nieuwste ? g.nieuwste.id : null, rek: g.nieuwste?.rek || '', gb: g.nieuwste?.gb || '', omschr: g.nieuwste?.omschr || '' });
   }
   const volgorde = { telaat: 0, verwacht: 1, binnen: 2, gestopt: 3 };
   return uit.sort((a, b) => volgorde[a.status] - volgorde[b.status] || b.bedrag - a.bedrag);
@@ -71,6 +74,29 @@ export function herstelTerugkerend(sleutel) { bewaarVerborgen(leesVerborgen().fi
 export function zetToonVerborgenTerugkerend(w) { toonVerborgen = !!w; renderTerugkerend(); }
 
 const BADGE = { telaat: ['badge-red', 'Nog niet binnen'], verwacht: ['badge-amber', 'Wordt verwacht'], binnen: ['badge-green', 'Deze maand binnen'], gestopt: ['badge-gray', 'Gestopt?'] };
+
+/** Alleen posten die deze maand nog niet binnen zijn en niet gestopt, krijgen de knop (dan boek je niet dubbel). */
+export function kanOvernemen(r) { return r.status === 'verwacht' || r.status === 'telaat'; }
+
+/**
+ * Wat het boekingsvenster krijgt: datum van vandaag, het herkende bedrag, en naam, soort, rekening, grootboek en
+ * omschrijving van de nieuwste boeking van deze post. Zuivere functie; er wordt niets opgeslagen.
+ */
+export function overnameVoorstel(r, vandaag = vandaagIso()) {
+  return { datum: vandaag, bedrag: r.bedrag, naam: r.naam, type: r.type, rek: r.rek, gb: r.gb, omschr: r.omschr, bronTxId: r.txId };
+}
+
+/** Opent het boekingsvenster, vooraf ingevuld. Opslaan blijft jouw klik; de normale controles (vergrendeling, bedrag) gelden. */
+export function neemTerugkerendOver(sleutel) {
+  const r = vindTerugkerend([...(state.HIST_TX || []), ...(state.TX || [])]).find(x => x.sleutel === sleutel);
+  if (!r || !kanOvernemen(r)) return;
+  openTxModalVoorgevuld(overnameVoorstel(r));
+}
+
+// Na opslaan (ook vanuit het boekingsvenster) de lijst bijwerken: de post staat dan op "Deze maand binnen".
+document.addEventListener('tx-opgeslagen', () => {
+  if (location.hash === '#terugkerend' && el('terugkerend-inhoud')) renderTerugkerend();
+});
 
 export function renderTerugkerend() {
   const doel = el('terugkerend-inhoud');
@@ -92,9 +118,9 @@ export function renderTerugkerend() {
       <td>rond de ${r.dag}e</td>
       <td class="muted">${esc(r.laatste)}</td>
       <td><span class="badge ${kl}">${tekst}</span></td>
-      <td style="text-align:right">${weg
+      <td style="text-align:right;white-space:nowrap">${weg
         ? `<button class="btn-details" onclick="herstelTerugkerend('${esc(r.sleutel)}')">Terugzetten</button>`
-        : `<button class="btn-details" title="Geen vaste post; niet meer tonen" onclick="verbergTerugkerend('${esc(r.sleutel)}')">Verberg</button>`}</td></tr>`;
+        : `${kanOvernemen(r) ? `<button class="btn-details" title="Opent het boekingsvenster, al ingevuld met datum van vandaag en hetzelfde bedrag en grootboek. Jij klikt op Opslaan." onclick="neemTerugkerendOver('${esc(r.sleutel)}')">Overnemen</button> ` : ''}<button class="btn-details" title="Geen vaste post; niet meer tonen" onclick="verbergTerugkerend('${esc(r.sleutel)}')">Verberg</button>`}</td></tr>`;
   }).join('');
   doel.innerHTML = `
     <div class="kpi-grid" style="margin-bottom:var(--spacing-4)">
@@ -105,6 +131,6 @@ export function renderTerugkerend() {
     ${lijst.length ? `<div class="card card-flush"><div class="table-wrap"><table class="tbl-compact">
       <thead><tr><th>Naam</th><th>Soort</th><th style="text-align:right">Gemiddeld bedrag</th><th>Meestal</th><th>Laatste boeking</th><th>Deze maand</th><th></th></tr></thead>
       <tbody>${rijen}</tbody></table></div></div>` : '<div class="card"><p>Nog geen terugkerende posten gevonden. Daarvoor moet dezelfde naam in minstens 3 van de laatste 6 maanden voorkomen met een vergelijkbaar bedrag.</p></div>'}
-    <p class="muted" style="font-size:13px;margin-top:10px">Automatisch herkend uit je boekingen: dezelfde naam, in minstens 3 van de laatste 6 maanden, met een bedrag dat hooguit 20% afwijkt. Er wordt niets geboekt.
+    <p class="muted" style="font-size:13px;margin-top:10px">Automatisch herkend uit je boekingen: dezelfde naam, in minstens 3 van de laatste 6 maanden, met een bedrag dat hooguit 20% afwijkt. Er wordt niets geboekt zonder dat jij zelf op Opslaan klikt.
       ${verborgen.length ? `<label style="margin-left:8px"><input type="checkbox" ${toonVerborgen ? 'checked' : ''} onchange="zetToonVerborgenTerugkerend(this.checked)"> ${verborgen.length} verborgen tonen</label>` : ''}</p>`;
 }

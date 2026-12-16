@@ -3,16 +3,16 @@
 import {
   bedragUit, ddmm, esc, fmt, isInkomst, isUitgave, leegVlak, maandLabel, MND_KORT, rekBadge,
   typeBadge, vulMaandSelect, weergaveNaam
-} from './helpers.js?v=20261211y';
+} from './helpers.js?v=20261211z';
 import {
   MAAND_SALDOS, saveHistTxData, saveTxData, state, isBtwPlichtig, zetKostenplaats, kostenplaatsVan, kostenplaatsNamen,
   grootboekNamen, rekeningNamen, grootboekOptgroepen, rekeningenLijst
-, jaarIsVergrendeld, blokkeerVergrendeld, zetBtwVerlegd, btwVerlegdVan} from './storage.js?v=20261211y';
-import { maakSorteerbaar } from './tables.js?v=20261211y';
-import { EERSTE_TX_JAAR, isTxJaar, lopendJaar, txVanJaar, banksaldoTot, jaarVan } from './jaren.js?v=20261211y';
-import { heeftBonnetje, startModalBonnetjes, sluitModalBonnetjes, bewaarWachtende } from './bonnetjes.js?v=20261211y';
-import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261211y';
-import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking } from './facturen.js?v=20261211y';
+, jaarIsVergrendeld, blokkeerVergrendeld, zetBtwVerlegd, btwVerlegdVan} from './storage.js?v=20261211z';
+import { maakSorteerbaar } from './tables.js?v=20261211z';
+import { EERSTE_TX_JAAR, isTxJaar, lopendJaar, txVanJaar, banksaldoTot, jaarVan } from './jaren.js?v=20261211z';
+import { heeftBonnetje, startModalBonnetjes, sluitModalBonnetjes, bewaarWachtende } from './bonnetjes.js?v=20261211z';
+import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261211z';
+import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking } from './facturen.js?v=20261211z';
 
 // Fase 3A: Supabase pending queue
 import {
@@ -20,7 +20,7 @@ import {
   syncPendingQueue,
   pendingQueue,
   isSupabaseReady
-} from './supabase-client-v2.js?v=20261211y';
+} from './supabase-client-v2.js?v=20261211z';
 
 const el = id => document.getElementById(id);
 
@@ -339,6 +339,31 @@ export function openTxModal() {
   startModalBonnetjes();
   syncTxBtw();
   el('tx-d').focus();
+}
+
+/**
+ * Opent het venster "Transactie toevoegen", vooraf ingevuld (bijvoorbeeld vanaf Terugkerende posten).
+ * Er wordt niets opgeslagen: de gebruiker controleert en klikt zelf op Opslaan. Het is altijd een nieuwe boeking.
+ * Wat de nieuwste boeking van de post aan kostenplaats of verlegde btw had, nemen we mee, zodat de nieuwe boeking
+ * hetzelfde wordt behandeld.
+ */
+export function openTxModalVoorgevuld(v) {
+  openTxModal();
+  el('tx-modal-title').textContent = 'Terugkerende post overnemen';
+  el('tx-d').value = v.datum;
+  el('tx-b').value = String(v.bedrag).replace('.', ',');
+  el('tx-n').value = v.naam || '';
+  el('tx-o').value = v.omschr || '';
+  el('tx-t').value = v.type || 'uitgave';
+  vulRekeningSelect(el('tx-rek'), v.rek || '1010');
+  vulGrootboekSelect(el('tx-gb'), v.gb || '');
+  if (v.bronTxId != null) {
+    vulKostenplaats(kostenplaatsVan(v.bronTxId));
+    const bv = btwVerlegdVan(v.bronTxId);
+    if (bv) { el('tx-verlegd').value = bv.rubriek; el('tx-verlegd-pct').value = String(bv.pct); }
+  }
+  syncTxBtw();
+  el('tx-b').focus();
 }
 
 export function closeTx() { el('modal-tx').classList.remove('open'); sluitModalBonnetjes(); }

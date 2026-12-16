@@ -383,3 +383,9 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Nieuw `backupstatus.js`: onthoudt (localStorage, alleen dit apparaat) de datum van de laatste lokale download. Telt alleen mee: `exporteerNaarExcel` (Beheer en Home) en het Boekhouder-pakket. De cloud-back-up telt bewust niet mee.
 - Home: rustige kaart "Reservekopie maken?" boven Snelle start als er langer dan 14 dagen (of nog nooit) is gedownload; knop "Reservekopie downloaden" (Excel van het gekozen jaar, bij "Alle jaren" het lopende jaar) en "Later ✕" (komt na 14 dagen terug; een nieuwe download wist dat ook).
 - Nog te doen: Stap 3 Terugkerend "Overnemen" (vooraf ingevuld boekingsvenster), Stap 4 inlogscherm "Toegang aanvragen" + bezoekersteller (eerst voorstel).
+
+## v20261211z — Terugkerend Stap 3: "Overnemen"
+- Terugkerende posten met status "Wordt verwacht" of "Nog niet binnen" hebben een knop "Overnemen": opent het boekingsvenster (nieuwe boeking, titel "Terugkerende post overnemen") met datum van vandaag, het herkende bedrag, naam, soort, rekening, grootboek en omschrijving van de nieuwste boeking van die post (plus kostenplaats en verlegde btw 4a/4b als die er waren). Niets wordt opgeslagen tot jij op Opslaan klikt; vergrendeling en bedragcontrole gelden gewoon.
+- Geen knop bij "binnen" (voorkomt dubbel boeken), "gestopt" of verborgen posten. Na Opslaan ververst de lijst zelf (event `tx-opgeslagen`).
+- Er is bewust géén "concept"-status gemaakt (geen nieuwe opslag of databasestructuur). `vindTerugkerend()` geeft er alleen extra velden bij (txId, rek, gb, omschr).
+- Nog te doen: Stap 4 inlogscherm "Toegang aanvragen" (EIGENAAR_EMAIL via Edge Function) + privacyvriendelijke bezoekersteller; eerst voorstel.
