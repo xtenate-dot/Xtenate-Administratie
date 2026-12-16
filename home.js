@@ -8,19 +8,20 @@
 // nodig is. Alle gebruikte functies zijn alleen-lezend; deze module wijzigt
 // nooit data.
 
-import { draaiControles } from './controle.js?v=20261211x';
-import { factuurSamenvatting } from './facturen.js?v=20261211x';
-import { esc, fmt } from './helpers.js?v=20261211x';
-import { standaardMinVoorraad, state } from './storage.js?v=20261211x';
-import { telInbox } from './bankinbox.js?v=20261211x';
-import { onverwerkteInkoop } from './artikelregels.js?v=20261211x';
-import { berekenJaarMetrics, berekenBanksaldo, vorigJaarMetrics, berekenVoorraad, kpi, kpiTrend } from './dashboard.js?v=20261211x';
-import { txVanJaar, lopendJaar } from './jaren.js?v=20261211x';
-import { charts, cssVar, dc, baseOpts, lijn } from './charts.js?v=20261211x';
-import { korStatus } from './kor.js?v=20261211x';
-import { leesBolFacturen, perMaand } from './bol-facturen.js?v=20261211x';
-import { totaalBonnetjes } from './bonnetjes.js?v=20261211x';
-import { fmtKort, isInkomst, isOmzet, ddmm, weergaveNaam } from './helpers.js?v=20261211x';
+import { draaiControles } from './controle.js?v=20261211y';
+import { factuurSamenvatting } from './facturen.js?v=20261211y';
+import { esc, fmt } from './helpers.js?v=20261211y';
+import { standaardMinVoorraad, state } from './storage.js?v=20261211y';
+import { telInbox } from './bankinbox.js?v=20261211y';
+import { onverwerkteInkoop } from './artikelregels.js?v=20261211y';
+import { berekenJaarMetrics, berekenBanksaldo, vorigJaarMetrics, berekenVoorraad, kpi, kpiTrend } from './dashboard.js?v=20261211y';
+import { txVanJaar, lopendJaar } from './jaren.js?v=20261211y';
+import { charts, cssVar, dc, baseOpts, lijn } from './charts.js?v=20261211y';
+import { korStatus } from './kor.js?v=20261211y';
+import { leesBolFacturen, perMaand } from './bol-facturen.js?v=20261211y';
+import { backupHerinnering, verbergBackupHerinnering } from './backupstatus.js?v=20261211y';
+import { totaalBonnetjes } from './bonnetjes.js?v=20261211y';
+import { fmtKort, isInkomst, isOmzet, ddmm, weergaveNaam } from './helpers.js?v=20261211y';
 
 const el = id => document.getElementById(id);
 
@@ -347,6 +348,42 @@ window.verbergSnelleStart = () => { zetVlag(SNEL_WEG, true); renderPortaal(); };
 window.toonSnelleStart = () => { zetVlag(SNEL_WEG, false); renderPortaal(); };
 window.zetSnelleStartBtw = () => zetVlag(SNEL_BTW, true);
 
+// ─── Back-upherinnering ─────────────────────────────────────────────────────
+// Alleen de lokale downloads (Excel-export, Boekhouder-pakket) tellen mee; zie backupstatus.js.
+
+const fmtDatumNl = iso => `${iso.slice(8, 10)}-${iso.slice(5, 7)}-${iso.slice(0, 4)}`;
+
+export function backupKaart(nu = new Date()) {
+  const h = backupHerinnering(nu);
+  if (!h.toon) return '';
+  const jaar = homeJaar();
+  const tekst = h.dagen === null
+    ? 'Je hebt nog geen reservekopie op dit apparaat gedownload.'
+    : `Je laatste reservekopie op dit apparaat is ${h.dagen} dagen oud (${fmtDatumNl(h.laatste)}).`;
+  return `<div class="card back-up-herinnering" id="home-backup">
+      <div class="snelle-start-kop">
+        <div><strong>Reservekopie maken?</strong> <span class="muted" style="font-size:13px">${esc(tekst)} Een Excel-kopie van ${esc(jaar)} bewaart je cijfers ook buiten de cloud.</span></div>
+        <span style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-primary btn-sm" onclick="downloadBackupVanHome()">Reservekopie downloaden</button>
+          <button type="button" class="btn-details" onclick="verbergBackupMelding()" aria-label="Herinnering verbergen">Later \u2715</button>
+        </span>
+      </div>
+    </div>`;
+}
+
+window.verbergBackupMelding = () => { verbergBackupHerinnering(); renderPortaal(); };
+window.downloadBackupVanHome = async () => {
+  try {
+    const { exporteerNaarExcel } = await import('./export.js?v=20261211y');
+    exporteerNaarExcel(homeJaar());   // noteert zelf de datum van de download
+  } catch (e) {
+    console.error('Reservekopie downloaden mislukt:', e);
+    window.alert('De reservekopie kon niet worden gemaakt. Probeer het via Beheer, of ververs de pagina en probeer het opnieuw.');
+    return;
+  }
+  renderPortaal();
+};
+
 // ─── Renderen ──────────────────────────────────────────────────────────────
 
 export function renderPortaal() {
@@ -418,6 +455,7 @@ export function renderPortaal() {
   if (ctr && ctr.waarschuwing > 0) taken.push(taak(`${ctr.waarschuwing} aandachtspunt${ctr.waarschuwing === 1 ? '' : 'en'} in de controle`, 'controle'));
 
   doel.innerHTML = `
+    ${backupKaart()}
     ${snelleStartKaart()}
     ${aandachtsBalk()}
     ${kpiRij(jaar)}

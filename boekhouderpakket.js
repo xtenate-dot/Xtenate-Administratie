@@ -9,16 +9,17 @@
 // Alleen lezen: er wordt niets in de administratie aangepast. De samenvatting gebruikt dezelfde modellen als de
 // pdf's van BTW en aangifte (btwModel, aangifteModel), dus nergens een tweede berekening.
 
-import { state, BEDRIJFSGEGEVENS } from './storage.js?v=20261211x';
-import { esc, fmt, weergaveNaam, isUitgave } from './helpers.js?v=20261211x';
-import { lopendJaar, txVanJaar, banksaldoTot } from './jaren.js?v=20261211x';
-import { bouwWerkboek } from './export.js?v=20261211x';
-import { btwModel } from './btw.js?v=20261211x';
-import { aangifteModel, inkoopOverzicht, ibOver } from './belasting.js?v=20261211x';
-import { draaiControles } from './controle.js?v=20261211x';
-import { facturenVan, restBedrag } from './facturen.js?v=20261211x';
-import { bijlagenVan, bijlageBlob, heeftBonnetje } from './bonnetjes.js?v=20261211x';
-import { veiligeNaam } from './bonnetjespad.js?v=20261211x';
+import { state, BEDRIJFSGEGEVENS } from './storage.js?v=20261211y';
+import { esc, fmt, weergaveNaam, isUitgave } from './helpers.js?v=20261211y';
+import { lopendJaar, txVanJaar, banksaldoTot } from './jaren.js?v=20261211y';
+import { bouwWerkboek } from './export.js?v=20261211y';
+import { btwModel } from './btw.js?v=20261211y';
+import { aangifteModel, inkoopOverzicht, ibOver } from './belasting.js?v=20261211y';
+import { draaiControles } from './controle.js?v=20261211y';
+import { facturenVan, restBedrag } from './facturen.js?v=20261211y';
+import { bijlagenVan, bijlageBlob, heeftBonnetje } from './bonnetjes.js?v=20261211y';
+import { noteerBackupGedownload } from './backupstatus.js?v=20261211y';
+import { veiligeNaam } from './bonnetjespad.js?v=20261211y';
 
 const JSZIP = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
 let zipBelofte = null;
@@ -233,6 +234,7 @@ export async function downloadBoekhouderPakket() {
     a.href = url; a.download = r.bestandsnaam; a.rel = 'noopener';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
+    noteerBackupGedownload();   // telt mee voor de back-upherinnering op Home
     toon(`✅ ${r.bestandsnaam}: Excel, samenvatting en ${r.aantal} bijlage(n)${r.ontbreekt.length ? `; ${r.ontbreekt.length} bijlage(n) konden niet worden opgehaald (staat in LEESMIJ.txt)` : ''}.`);
   } catch (e) {
     toon(`❌ ${e.message || 'Het pakket kon niet worden gemaakt.'}`);

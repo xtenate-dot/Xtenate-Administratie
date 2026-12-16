@@ -378,3 +378,8 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Home: tegel "Handel en voorraad" toont "x onder minimum" + "y bijna op · z uitverkocht"; aandachtspunt in de banner; de tegel opent meteen de lijst "Onder minimum" (nieuwe filteroptie `onder` = uitverkocht + lage voorraad op Voorraad; `toonVoorraadStatus()` zet ook de actuele voorraad, geen zoekterm/tab).
 - `voorraadTelling()` (home.js, zuiver) gebruikt exact dezelfde regels als de statusbalk op Voorraad (null = niet vastgelegd; ≤0 = op; ≤ eigen minimum of standaard = bijna op). Eerder telde Home een niet-vastgelegde voorraad (null) als "op"; dat is rechtgezet.
 - Volgorde van de rest: (1) back-upherinnering (alleen lokale Excel-export/Boekhouder-pakket tellen), (3) Terugkerend: "Overnemen" opent het vooraf ingevulde boekingsvenster (grootboek/rekening van de laatste boeking), (4) inlogscherm: "Toegang aanvragen" via bestaande Edge Function naar EIGENAAR_EMAIL + privacyvriendelijke bezoekersteller (voorstel eerst).
+
+## v20261211y — Home Stap 1: back-upherinnering
+- Nieuw `backupstatus.js`: onthoudt (localStorage, alleen dit apparaat) de datum van de laatste lokale download. Telt alleen mee: `exporteerNaarExcel` (Beheer en Home) en het Boekhouder-pakket. De cloud-back-up telt bewust niet mee.
+- Home: rustige kaart "Reservekopie maken?" boven Snelle start als er langer dan 14 dagen (of nog nooit) is gedownload; knop "Reservekopie downloaden" (Excel van het gekozen jaar, bij "Alle jaren" het lopende jaar) en "Later ✕" (komt na 14 dagen terug; een nieuwe download wist dat ook).
+- Nog te doen: Stap 3 Terugkerend "Overnemen" (vooraf ingevuld boekingsvenster), Stap 4 inlogscherm "Toegang aanvragen" + bezoekersteller (eerst voorstel).

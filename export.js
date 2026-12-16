@@ -6,12 +6,13 @@
 // importfunctie leest; de overige kolommen zijn ingevuld met gegevens die het
 // bestand voor jou leesbaar maken maar bij het inlezen worden overgeslagen.
 
-import { balansRijen } from './balans.js?v=20261211x';
-import { isInkomst, maandLabel } from './helpers.js?v=20261211x';
-import { HOME_TOTALS, MAAND_SALDOS, groepNaam, state, grootboekNamen, rekeningNamen } from './storage.js?v=20261211x';
-import { bankPrijzenNu, inkoopwaardeVan } from './voorraadwaarde.js?v=20261211x';
-import { btwRelevant } from './btw.js?v=20261211x';
-import { txVanJaar, lopendJaar, berekendMaandSaldo } from './jaren.js?v=20261211x';
+import { noteerBackupGedownload } from './backupstatus.js?v=20261211y';
+import { balansRijen } from './balans.js?v=20261211y';
+import { isInkomst, maandLabel } from './helpers.js?v=20261211y';
+import { HOME_TOTALS, MAAND_SALDOS, groepNaam, state, grootboekNamen, rekeningNamen } from './storage.js?v=20261211y';
+import { bankPrijzenNu, inkoopwaardeVan } from './voorraadwaarde.js?v=20261211y';
+import { btwRelevant } from './btw.js?v=20261211y';
+import { txVanJaar, lopendJaar, berekendMaandSaldo } from './jaren.js?v=20261211y';
 
 const CREDITKAART = '1030';
 
@@ -347,5 +348,6 @@ export async function maakVolledigeReservekopie(bijElkJaar = () => {}) {
 export function exporteerNaarExcel(jaar) {
   const wb = bouwWerkboek(jaar);
   XLSX.writeFile(wb, `Administratie_${jaar}.xlsx`);
+  noteerBackupGedownload();   // telt mee voor de back-upherinnering op Home
   return exportSamenvatting(jaar);
 }
