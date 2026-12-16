@@ -950,6 +950,11 @@ body.niet-ingelogd .app { visibility: hidden; }
 .auth-probleem-titel { font-size: 14px; font-weight: 600; margin-bottom: 6px; color: var(--semantic-danger-bright); }
 .auth-voet { font-size: 12px; color: var(--text-muted); text-align: center; margin-top: var(--spacing-4); }
 .auth-kaart .form-group input { width: 100%; padding: 9px 11px; font-size: 14px; }
+.auth-kaart .form-group textarea {
+  width: 100%; padding: 9px 11px; font-size: 14px; font-family: inherit; line-height: 1.4;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--bg-input); color: var(--text-primary); outline: none;
+}
 
 /* ---------- ACCOUNT IN HET ZIJMENU ---------- */
 .account-blok {

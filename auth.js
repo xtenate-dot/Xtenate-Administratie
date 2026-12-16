@@ -6,10 +6,10 @@
 // er nog steeds bij. Echte afscherming ontstaat pas wanneer de gegevens in
 // Supabase staan en Row Level Security ze bewaakt.
 
-import { getClient, leesbareFout, testVerbinding } from './supabase.js?v=20261211z';
-import { configProbleem, isGeconfigureerd } from './config.js?v=20261211z';
-import { loadDataHybrid, state } from './storage.js?v=20261211z';
-import { controleerEigenaar, onthoudEigenaar } from './gebruikerswissel.js?v=20261211z';
+import { getClient, leesbareFout, testVerbinding } from './supabase.js?v=20261212a';
+import { configProbleem, isGeconfigureerd, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=20261212a';
+import { loadDataHybrid, state } from './storage.js?v=20261212a';
+import { controleerEigenaar, onthoudEigenaar } from './gebruikerswissel.js?v=20261212a';
 
 const el = id => document.getElementById(id);
 
@@ -26,20 +26,14 @@ function toonScherm(welke) {
   document.body.classList.toggle('niet-ingelogd', welke !== 'app');
   el('auth-scherm').style.display = welke === 'app' ? 'none' : 'flex';
   el('auth-inloggen').style.display = welke === 'inloggen' ? '' : 'none';
-  el('auth-registreren').style.display = welke === 'registreren' ? '' : 'none';
-  el('auth-bevestig-email').style.display = welke === 'bevestig-email' ? '' : 'none';
+  el('auth-aanvragen').style.display = welke === 'aanvragen' ? '' : 'none';
+  el('auth-aanvraag-klaar').style.display = welke === 'aanvraag-klaar' ? '' : 'none';
   el('auth-probleem').style.display = welke === 'probleem' ? '' : 'none';
   el('auth-bezig').style.display = welke === 'bezig' ? '' : 'none';
 }
 
 function toonFout(melding) {
   const vak = el('auth-fout');
-  vak.textContent = melding || '';
-  vak.style.display = melding ? '' : 'none';
-}
-
-function toonRegFout(melding) {
-  const vak = el('reg-fout');
   vak.textContent = melding || '';
   vak.style.display = melding ? '' : 'none';
 }
@@ -55,12 +49,6 @@ function bezig(aan, knoptekst) {
   const knop = el('auth-knop');
   knop.disabled = aan;
   knop.textContent = aan ? (knoptekst || 'Bezig…') : 'Inloggen';
-}
-
-function bezigRegistreren(aan) {
-  const knop = el('reg-knop');
-  knop.disabled = aan;
-  knop.textContent = aan ? 'Bezig…' : 'Account aanmaken';
 }
 
 // ------------------------------------------------------------------ acties
@@ -93,76 +81,68 @@ export async function login(event) {
   }
 }
 
-export function toonRegistreren() {
-  toonRegFout('');
-  toonScherm('registreren');
-  el('reg-email').focus();
-}
-
 export function toonInloggen() {
   toonFout('');
   toonScherm('inloggen');
   el('auth-email').focus();
 }
 
+// ------------------------------------------------------------ toegang aanvragen
+
+let aanvraagGetoondOp = 0;
+
+export function toonToegangAanvragen() {
+  el('aanv-fout').style.display = 'none';
+  toonScherm('aanvragen');
+  aanvraagGetoondOp = Date.now();   // de functie weigert aanvragen die sneller dan een mens zijn ingevuld
+  el('aanv-naam').focus();
+}
+
+function toonAanvraagFout(melding) {
+  const vak = el('aanv-fout');
+  vak.textContent = melding || '';
+  vak.style.display = melding ? '' : 'none';
+}
+
+/** Vaste meldingen per antwoord van de functie; de tekst van de server wordt alleen bij een validatiefout (400) gebruikt. */
+export function aanvraagMelding(status, serverTekst) {
+  if (status === 429) return 'Er zijn vandaag al veel aanvragen verstuurd. Probeer het morgen nog eens.';
+  if (status === 400 && serverTekst) return serverTekst;
+  return 'Aanvragen is nu niet mogelijk. Probeer het later opnieuw.';
+}
+
 /**
- * Registreert een nieuw account. Zet daarbij een vlag in localStorage
- * (xtenate_net_geregistreerd) — die staat NOOIT aan voor een bestaand
- * account, want alleen deze functie zet hem. Op de eerstvolgende geslaagde
- * login (hieronder, in naarApp() via verwerkNetGeregistreerd()) triggert die
- * vlag precies één aanroep van de zet_stamgegevens_klaar()-RPC, die
- * grootboek/rekeningen/groepen met een generieke starterset in app_data
- * klaarzet. Dat gebeurt bewust niet hier meteen: zonder e-mailbevestiging is
- * er nog geen geldige sessie (auth.uid()) om de RPC — die een
- * eigenaarscontrole heeft — mee aan te roepen.
+ * Stuurt de aanvraag naar de Edge Function `toegang` (die jou mailt en de aanvraag bewaart). Er wordt geen account
+ * aangemaakt en er verandert niets in de administratie: jij nodigt de persoon zelf uit in Supabase.
  */
-export async function signUp(event) {
+export async function stuurToegangAanvraag(event) {
   if (event?.preventDefault) event.preventDefault();
-  const email = el('reg-email').value.trim();
-  const wachtwoord = el('reg-wachtwoord').value;
-  const herhaal = el('reg-wachtwoord-herhaal').value;
+  const naam = el('aanv-naam').value.trim();
+  const email = el('aanv-email').value.trim();
+  const reden = el('aanv-reden').value.trim();
+  if (!naam || !email || !reden) { toonAanvraagFout('Vul je naam, e-mailadres en reden in.'); return; }
 
-  if (!email || !wachtwoord) {
-    toonRegFout('Vul je e-mailadres en wachtwoord in.');
-    (email ? el('reg-wachtwoord') : el('reg-email')).focus();
-    return;
-  }
-  if (wachtwoord.length < 6) {
-    toonRegFout('Het wachtwoord moet minimaal 6 tekens lang zijn.');
-    el('reg-wachtwoord').focus();
-    return;
-  }
-  if (wachtwoord !== herhaal) {
-    toonRegFout('De wachtwoorden komen niet overeen.');
-    el('reg-wachtwoord-herhaal').select();
-    return;
-  }
-
-  toonRegFout('');
-  bezigRegistreren(true);
+  toonAanvraagFout('');
+  const knop = el('aanv-knop');
+  knop.disabled = true; knop.textContent = 'Bezig…';
   try {
-    const sb = await getClient();
-    const { data, error } = await sb.auth.signUp({ email, password: wachtwoord });
-    if (error) throw error;
-
-    localStorage.setItem('xtenate_net_geregistreerd', '1');
-    el('reg-wachtwoord').value = '';
-    el('reg-wachtwoord-herhaal').value = '';
-
-    if (data.session) {
-      // Geen e-mailbevestiging nodig (of het project staat dat niet aan):
-      // meteen een geldige sessie, dus meteen door naar de app.
-      sessie = data.session;
-      naarApp();
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/toegang`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY },
+      body: JSON.stringify({ actie: 'aanvraag', naam, email, reden, website: el('aanv-website').value, t: Date.now() - aanvraagGetoondOp })
+    });
+    let data = {};
+    try { data = await res.json(); } catch { /* geen json */ }
+    if (res.ok && data.ok) {
+      el('aanv-naam').value = ''; el('aanv-email').value = ''; el('aanv-reden').value = '';
+      toonScherm('aanvraag-klaar');
     } else {
-      // Bevestiging vereist: nog geen sessie. De vlag blijft staan tot de
-      // eerste geslaagde login, ná het klikken op de bevestigingslink.
-      toonScherm('bevestig-email');
+      toonAanvraagFout(aanvraagMelding(res.status, data?.error?.message));
     }
-  } catch (e) {
-    toonRegFout(leesbareFout(e));
+  } catch {
+    toonAanvraagFout(aanvraagMelding(0));
   } finally {
-    bezigRegistreren(false);
+    knop.disabled = false; knop.textContent = 'Aanvraag versturen';
   }
 }
 
@@ -211,27 +191,37 @@ function toonAccount() {
   if (gebruiker) el('account-email').textContent = gebruiker.email || 'ingelogd';
 }
 
+/** Een account dat jij recent in Supabase hebt aangemaakt. Jouw eigen account is oud, dus dat valt hier nooit onder. */
+export const NIEUW_ACCOUNT_DAGEN = 14;
+export function isNieuwAccount(gebruiker, nu = Date.now()) {
+  const t = Date.parse(gebruiker?.created_at || '');
+  return Number.isFinite(t) && nu - t >= 0 && nu - t < NIEUW_ACCOUNT_DAGEN * 86400000;
+}
+
+/** Moet bij deze login de generieke starterset (grootboek, rekeningen, groepen) worden klaargezet? */
+export function moetStartsetKlaarzetten(gebruiker, opslag = localStorage, nu = Date.now()) {
+  if (!gebruiker?.id) return false;
+  if (opslag.getItem('xtenate_net_geregistreerd') === '1') return true;       // oude vlag, voor accounts van vóór deze wijziging
+  return isNieuwAccount(gebruiker, nu) && opslag.getItem('xtenate_startset_' + gebruiker.id) !== '1';
+}
+
 /**
- * Precies één keer, direct ná de eerste geslaagde login na signUp(): de RPC
- * aanroepen die grootboek/rekeningen/groepen met een generieke starterset
- * klaarzet in app_data. De vlag staat alleen ooit aan voor een account dat
- * via signUp() is aangemaakt — nooit voor een bestaand account — dus dit
- * kan de eigen administratie nooit raken.
+ * Voor een nieuw, door jou aangemaakt account: de RPC zet_stamgegevens_klaar() aanroepen die grootboek/rekeningen/groepen
+ * met een generieke starterset in app_data klaarzet. De RPC is idempotent (ON CONFLICT DO NOTHING) en controleert zelf dat
+ * je alleen je eigen rijen raakt; bestaande gegevens worden nooit overschreven. Alleen voor accounts jonger dan 14 dagen.
  *
- * De vlag wordt pas verwijderd ná een bevestigde, geslaagde RPC-aanroep: bij
- * een netwerkfout blijft hij staan en wordt het gewoon bij de volgende login
- * opnieuw geprobeerd. zet_stamgegevens_klaar() zelf is idempotent (ON
- * CONFLICT DO NOTHING), dus dubbel aanroepen is onschadelijk.
+ * Het teken dat het gelukt is, wordt pas gezet ná een geslaagde aanroep: bij een netwerkfout wordt het bij de volgende
+ * login opnieuw geprobeerd.
  */
 async function verwerkNetGeregistreerd() {
-  if (localStorage.getItem('xtenate_net_geregistreerd') !== '1') return;
   const gebruiker = huidigeGebruiker();
-  if (!gebruiker) return;
+  if (!gebruiker || !moetStartsetKlaarzetten(gebruiker)) return;
   try {
     const sb = await getClient();
     const { error } = await sb.rpc('zet_stamgegevens_klaar', { p_user: gebruiker.id });
     if (error) throw error;
     localStorage.removeItem('xtenate_net_geregistreerd');
+    localStorage.setItem('xtenate_startset_' + gebruiker.id, '1');
   } catch (err) {
     console.warn('zet_stamgegevens_klaar mislukte, wordt bij de volgende keer opnieuw geprobeerd:', err);
   }

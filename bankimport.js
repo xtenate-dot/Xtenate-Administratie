@@ -5,18 +5,18 @@
 // niet nog eens voorgesteld. Grootboek en soort worden afgeleid uit eerdere
 // boekingen met dezelfde naam; wat onbekend is kies je zelf.
 
-import { state, saveTxData, jaarIsVergrendeld, blokkeerVergrendeld } from './storage.js?v=20261211z';
-import { isTxJaar, jaarVan, EERSTE_TX_JAAR, vandaagIso } from './jaren.js?v=20261211z';
-import { esc, fmt } from './helpers.js?v=20261211z';
-import { addToPendingQueue } from './supabase-client-v2.js?v=20261211z';
-import { maakHerstelpunt } from './herstelpunt.js?v=20261211z';
-import { facturenVan, isOpenstaand, koppelBetaling, vindFactuur, restBedrag, isDeelsBetaald } from './facturen.js?v=20261211z';
-import { vindRelatie, relatieNummer } from './relaties.js?v=20261211z';
-import { telInbox, haalInboxOp, zetInboxStatus } from './bankinbox.js?v=20261211z';
+import { state, saveTxData, jaarIsVergrendeld, blokkeerVergrendeld } from './storage.js?v=20261212a';
+import { isTxJaar, jaarVan, EERSTE_TX_JAAR, vandaagIso } from './jaren.js?v=20261212a';
+import { esc, fmt } from './helpers.js?v=20261212a';
+import { addToPendingQueue } from './supabase-client-v2.js?v=20261212a';
+import { maakHerstelpunt } from './herstelpunt.js?v=20261212a';
+import { facturenVan, isOpenstaand, koppelBetaling, vindFactuur, restBedrag, isDeelsBetaald } from './facturen.js?v=20261212a';
+import { vindRelatie, relatieNummer } from './relaties.js?v=20261212a';
+import { telInbox, haalInboxOp, zetInboxStatus } from './bankinbox.js?v=20261212a';
 
-import { zorgVoorAi } from './ai.js?v=20261211z';
-import { genereerBankVoorstellen } from './aibank.js?v=20261211z';
-import { zetBtwVerlegd, btwVerlegdVan } from './storage.js?v=20261211z';
+import { zorgVoorAi } from './ai.js?v=20261212a';
+import { genereerBankVoorstellen } from './aibank.js?v=20261212a';
+import { zetBtwVerlegd, btwVerlegdVan } from './storage.js?v=20261212a';
 const REK = '1010';          // dagboek "Bank" (rekening 1010)
 const el = id => document.getElementById(id);
 let nurOpen = false;        // toon alleen regels die nog niet in de administratie staan

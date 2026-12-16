@@ -4,7 +4,7 @@
 // Alle foutafhandeling rond het verbinden zit hier, zodat de rest van de app
 // alleen met een werkende client of met een duidelijke melding te maken heeft.
 
-import { SESSIE_SLEUTEL, SUPABASE_LIB, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, configProbleem, isGeconfigureerd } from './config.js?v=20261211z';
+import { SESSIE_SLEUTEL, SUPABASE_LIB, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, configProbleem, isGeconfigureerd } from './config.js?v=20261212a';
 
 let client = null;
 let bezig = null;

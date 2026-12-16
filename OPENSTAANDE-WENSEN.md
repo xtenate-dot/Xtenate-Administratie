@@ -389,3 +389,12 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Geen knop bij "binnen" (voorkomt dubbel boeken), "gestopt" of verborgen posten. Na Opslaan ververst de lijst zelf (event `tx-opgeslagen`).
 - Er is bewust géén "concept"-status gemaakt (geen nieuwe opslag of databasestructuur). `vindTerugkerend()` geeft er alleen extra velden bij (txId, rek, gb, omschr).
 - Nog te doen: Stap 4 inlogscherm "Toegang aanvragen" (EIGENAAR_EMAIL via Edge Function) + privacyvriendelijke bezoekersteller; eerst voorstel.
+
+## v20261212a — Stap 4a: Toegang aanvragen (inlogscherm) + startgegevens nieuwe accounts
+- Inlogscherm: "Registreren" vervangen door het formulier "Toegang aanvragen" (naam, e-mail, reden, verborgen spamveld). `signUp`/`toonRegistreren` en de registratie-HTML zijn verwijderd.
+- Nieuwe Edge Function `supabase/functions/toegang/index.ts` (publiek, `--no-verify-jwt`): bewaart de aanvraag in tabel `toegang_aanvragen` (SQL: `toegang_aanvragen.sql`, RLS aan zonder policies) en mailt EIGENAAR_EMAIL via Resend (per adres een eigen verzoek; reply_to = aanvrager; de aanvrager krijgt zelf geen mail). Limieten per 24 uur: 2 per e-mail (stil "ok"), 3 per IP-hash, 20 totaal (429). Alleen een hash van het IP wordt bewaard. Acties `lijst` en `afhandelen` alleen voor EIGENAAR_EMAIL (leeg secret = niemand).
+- Beheer → Geavanceerd → Toegang → "Toegangsaanvragen" (`toegangbeheer.js`): lijst, afhandelen/afwijzen/heropenen; ⚠️ bij een niet-gemailde aanvraag.
+- Startgegevens: bij de eerste login van een account jonger dan 14 dagen wordt `zet_stamgegevens_klaar` aangeroepen (idempotent), per account onthouden in `xtenate_startset_<uid>`; de oude vlag `xtenate_net_geregistreerd` blijft werken.
+- `TOEGANG-INSTALLEREN.md` beschrijft SQL, secrets, uitrollen, testen en het handmatig aanmaken van een account (Auth → Users → Add user, Auto Confirm).
+- **Gebruiker doet zelf:** `toegang_aanvragen.sql` uitvoeren, `supabase functions deploy toegang --no-verify-jwt`, controleren dat het Resend-adres in EIGENAAR_EMAIL staat (antwoord op die vraag was nog niet gegeven).
+- Nog te doen: Stap 4b (eigen bezoekersteller in dezelfde functie, eigen tabel `bezoeken`, dagelijks wisselende hash, alleen niet-ingelogde bezoeken).
