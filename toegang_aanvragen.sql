@@ -21,6 +21,8 @@ create index if not exists toegang_aanvragen_ip_idx      on public.toegang_aanvr
 
 alter table public.toegang_aanvragen enable row level security;
 revoke all on table public.toegang_aanvragen from anon, authenticated;
+-- De Edge Function werkt met de service-role; die krijgt expliciet precies de rechten die de functie nodig heeft.
+grant select, insert, update on table public.toegang_aanvragen to service_role;
 
 -- Controle: moet 'true' geven (RLS aan) en 0 policies.
 select relrowsecurity as rls_aan, (select count(*) from pg_policies where tablename = 'toegang_aanvragen') as policies

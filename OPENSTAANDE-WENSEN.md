@@ -411,3 +411,7 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Beheer → Geavanceerd → Toegang → Bezoekers (`openBezoekers`): vandaag, 7 en 30 dagen, staafjes per dag, waarschuwing als `TOEGANG_ZOUT` ontbreekt.
 - **Gebruiker doet zelf:** `bezoekers.sql` uitvoeren, secret `TOEGANG_ZOUT` zetten, `toegang` opnieuw uitrollen (`--no-verify-jwt`).
 - Met dit onderdeel is Stap 4 (Toegang aanvragen + bezoekersteller) af.
+
+## v20261212d — SQL getest op Postgres 16 + expliciete service_role-rechten
+- `toegang_aanvragen.sql` en `bezoekers.sql` zijn in een wegwerpdatabase (Postgres 16, met nagemaakte rollen anon/authenticated/service_role) uitgevoerd en gedrag-getest: ontdubbelen per dag, bovengrens, wissen van hashes ouder dan 2 dagen met behoud van de dagtotalen, anon/authenticated geweigerd, service_role mag de hash-tabel niet rechtstreeks lezen, statuscontrole. Beide bestanden zijn opnieuw uitvoerbaar.
+- Toegevoegd: `grant ... to service_role` (aanvragen: select/insert/update; bezoeken_dag: select), zodat de functie niet afhangt van Supabase-standaardrechten. **Als `bezoekers.sql` al is uitgevoerd: opnieuw uitvoeren mag; het geeft de extra rechten.** Idem `toegang_aanvragen.sql`.

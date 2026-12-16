@@ -23,6 +23,8 @@ alter table public.bezoeken_dag enable row level security;
 alter table public.bezoeken     enable row level security;
 revoke all on table public.bezoeken_dag from anon, authenticated;
 revoke all on table public.bezoeken     from anon, authenticated;
+-- De Edge Function (service-role) leest alleen de dagtotalen; schrijven gaat via de functie registreer_bezoek hieronder.
+grant select on table public.bezoeken_dag to service_role;
 
 -- Telt een bezoeker (één keer per dag), met een bovengrens per dag tegen opvulling van de tabel. Geeft true als hij nieuw was.
 create or replace function public.registreer_bezoek(p_dag date, p_bezoeker text, p_max integer)
