@@ -42,6 +42,20 @@ Bij de eerste login van een account dat minder dan 14 dagen oud is zet de app au
 
 Let op: de AI-functie, de Bol-koppeling en het weekoverzicht zijn afgeschermd met `EIGENAAR_EMAIL`. Een extra account kan die dus niet gebruiken, tenzij je zijn adres daar ook bij zet.
 
+## Controleren of de functie bereikbaar is (CORS)
+De browser stuurt vóór het formulier eerst een "preflight" (OPTIONS) en verstuurt het formulier alleen als dat een 2xx-antwoord geeft. Test dat zo, in een terminal (vervang `<project>` door `wmnqtukxwzbzmkmxdxrt`):
+
+    curl -i -X OPTIONS https://<project>.supabase.co/functions/v1/toegang \
+      -H "Origin: https://xtenate-dot.github.io" \
+      -H "Access-Control-Request-Method: POST" \
+      -H "Access-Control-Request-Headers: content-type,apikey"
+
+Goed is: `HTTP/2 204` en een regel `access-control-allow-origin: https://xtenate-dot.github.io`.
+- `401`: **Verify JWT** staat nog aan voor deze functie (uitzetten, of opnieuw uitrollen met `--no-verify-jwt`).
+- `404`: de functie heet niet precies `toegang`, of is niet uitgerold.
+- `500`: de uitgerolde code is niet de nieuwste; rol `supabase/functions/toegang/index.ts` opnieuw uit. Kijk anders bij Edge Functions → toegang → Logs.
+Staat `access-control-allow-origin` er niet bij, of ziet de browser een ander adres als herkomst dan `https://xtenate-dot.github.io` (bijvoorbeeld een eigen domein)? Dan moet `Access-Control-Allow-Origin` bovenin de functie hetzelfde worden als dat adres.
+
 ## Als iets niet werkt
 - *"Aanvragen is nu niet mogelijk"* op het inlogscherm: de functie is nog niet uitgerold, of de tabel ontbreekt.
 - Beheer meldt *"De functie toegang is nog niet uitgerold"*: stap 3.

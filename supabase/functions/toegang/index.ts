@@ -212,59 +212,79 @@ export async function behandel(req: Request, d: Afhankelijkheden): Promise<Respo
   }
 }
 
+/**
+ * Het toegangspunt, los van Deno zodat het te testen is. Het preflight-verzoek (OPTIONS) wordt als eerste en zonder iets anders
+ * beantwoord: de browser verstuurt het vóór elke aanvraag, en als dat geen 2xx krijgt, wordt de echte aanvraag nooit verstuurd
+ * ("CORS policy: ... does not have HTTP ok status"). Het mag dus nooit afhangen van secrets, imports of de database.
+ */
+export async function dien(req: Request, bouw: () => Afhankelijkheden): Promise<Response> {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  try {
+    return await behandel(req, bouw());
+  } catch {
+    // Geen err.message in het antwoord: de catch-all lekt geen interne details.
+    return fout(500, "onverwacht", "Onverwachte fout.");
+  }
+}
+
 // ─── Deno / Supabase ───────────────────────────────────────────────────────
 
 // deno-lint-ignore no-explicit-any
 const DenoGlobal = (globalThis as any).Deno;
 
 if (DenoGlobal && typeof DenoGlobal.serve === "function") {
-  DenoGlobal.serve(async (req: Request) => {
-    try {
+  const TABEL = "toegang_aanvragen";
+  // De clients worden pas gemaakt als er echt iets mee moet gebeuren (en dan maar één keer), nooit al bij het starten van een verzoek.
+  // deno-lint-ignore no-explicit-any
+  let beheerClient: any = null;
+  // deno-lint-ignore no-explicit-any
+  const beheer = async (): Promise<any> => {
+    if (!beheerClient) {
       const { createClient } = await import("jsr:@supabase/supabase-js@2");
-      const beheer = createClient(DenoGlobal.env.get("SUPABASE_URL")!, DenoGlobal.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
-      const TABEL = "toegang_aanvragen";
-      return await behandel(req, {
-        env: (n) => DenoGlobal.env.get(n),
-        fetch,
-        nu: () => new Date(),
-        ip: (r) => (r.headers.get("cf-connecting-ip") || (r.headers.get("x-forwarded-for") || "").split(",")[0] || "onbekend").trim(),
-        gebruiker: async (r) => {
-          const supabase = createClient(DenoGlobal.env.get("SUPABASE_URL")!, DenoGlobal.env.get("SUPABASE_ANON_KEY")!, {
-            global: { headers: { Authorization: r.headers.get("Authorization") ?? "" } },
-            auth: { persistSession: false },
-          });
-          const { data, error } = await supabase.auth.getUser();
-          return error || !data?.user ? null : { email: data.user.email ?? null };
-        },
-        opslag: {
-          tel: async (sinds, f) => {
-            let q = beheer.from(TABEL).select("id", { count: "exact", head: true }).gte("gemaakt", sinds);
-            if (f.email) q = q.eq("email", f.email);
-            if (f.ip_hash) q = q.eq("ip_hash", f.ip_hash);
-            const { count, error } = await q;
-            if (error) throw error;
-            return count ?? 0;
-          },
-          voegToe: async (a) => {
-            const { data, error } = await beheer.from(TABEL).insert(a).select("id").single();
-            if (error) throw error;
-            return data?.id ?? null;
-          },
-          zetMailStatus: async (id, verzonden) => { await beheer.from(TABEL).update({ mail_verzonden: verzonden }).eq("id", id); },
-          lijst: async () => {
-            const { data, error } = await beheer.from(TABEL).select("id,gemaakt,naam,email,reden,ip_hash,status,mail_verzonden").order("gemaakt", { ascending: false }).limit(50);
-            if (error) throw error;
-            return data ?? [];
-          },
-          zetStatus: async (id, status) => {
-            const { data, error } = await beheer.from(TABEL).update({ status }).eq("id", id).select("id");
-            if (error) throw error;
-            return !!data?.length;
-          },
-        },
-      });
-    } catch {
-      return fout(500, "onverwacht", "Onverwachte fout.");
+      beheerClient = createClient(DenoGlobal.env.get("SUPABASE_URL")!, DenoGlobal.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
     }
-  });
+    return beheerClient;
+  };
+
+  DenoGlobal.serve((req: Request) => dien(req, () => ({
+    env: (n) => DenoGlobal.env.get(n),
+    fetch,
+    nu: () => new Date(),
+    ip: (r) => (r.headers.get("cf-connecting-ip") || (r.headers.get("x-forwarded-for") || "").split(",")[0] || "onbekend").trim(),
+    gebruiker: async (r) => {
+      const { createClient } = await import("jsr:@supabase/supabase-js@2");
+      const supabase = createClient(DenoGlobal.env.get("SUPABASE_URL")!, DenoGlobal.env.get("SUPABASE_ANON_KEY")!, {
+        global: { headers: { Authorization: r.headers.get("Authorization") ?? "" } },
+        auth: { persistSession: false },
+      });
+      const { data, error } = await supabase.auth.getUser();
+      return error || !data?.user ? null : { email: data.user.email ?? null };
+    },
+    opslag: {
+      tel: async (sinds, f) => {
+        let q = (await beheer()).from(TABEL).select("id", { count: "exact", head: true }).gte("gemaakt", sinds);
+        if (f.email) q = q.eq("email", f.email);
+        if (f.ip_hash) q = q.eq("ip_hash", f.ip_hash);
+        const { count, error } = await q;
+        if (error) throw error;
+        return count ?? 0;
+      },
+      voegToe: async (a) => {
+        const { data, error } = await (await beheer()).from(TABEL).insert(a).select("id").single();
+        if (error) throw error;
+        return data?.id ?? null;
+      },
+      zetMailStatus: async (id, verzonden) => { await (await beheer()).from(TABEL).update({ mail_verzonden: verzonden }).eq("id", id); },
+      lijst: async () => {
+        const { data, error } = await (await beheer()).from(TABEL).select("id,gemaakt,naam,email,reden,ip_hash,status,mail_verzonden").order("gemaakt", { ascending: false }).limit(50);
+        if (error) throw error;
+        return data ?? [];
+      },
+      zetStatus: async (id, status) => {
+        const { data, error } = await (await beheer()).from(TABEL).update({ status }).eq("id", id).select("id");
+        if (error) throw error;
+        return !!data?.length;
+      },
+    },
+  })));
 }

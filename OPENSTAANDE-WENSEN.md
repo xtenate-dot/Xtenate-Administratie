@@ -398,3 +398,8 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - `TOEGANG-INSTALLEREN.md` beschrijft SQL, secrets, uitrollen, testen en het handmatig aanmaken van een account (Auth → Users → Add user, Auto Confirm).
 - **Gebruiker doet zelf:** `toegang_aanvragen.sql` uitvoeren, `supabase functions deploy toegang --no-verify-jwt`, controleren dat het Resend-adres in EIGENAAR_EMAIL staat (antwoord op die vraag was nog niet gegeven).
 - Nog te doen: Stap 4b (eigen bezoekersteller in dezelfde functie, eigen tabel `bezoeken`, dagelijks wisselende hash, alleen niet-ingelogde bezoeken).
+
+## v20261212b — Fix: CORS-preflight van `toegang` gaf 500
+- Oorzaak: in de Deno-opstart werd de database-client (met SUPABASE_SERVICE_ROLE_KEY) aangemaakt vóórdat `behandel()` het OPTIONS-verzoek kon beantwoorden; faalde dat, dan gaf de catch-all een 500 en blokkeerde de browser de echte aanvraag ("does not have HTTP ok status").
+- Nu: `dien(req, bouw)` beantwoordt OPTIONS als eerste (204 + CORS-headers) zonder iets op te bouwen; clients worden lazy gemaakt. Tests voor preflight, kapotte opbouw en CORS-headers bij fouten. `TOEGANG-INSTALLEREN.md` heeft een curl-controle.
+- **Gebruiker:** `toegang` opnieuw uitrollen (`supabase functions deploy toegang --no-verify-jwt`).
