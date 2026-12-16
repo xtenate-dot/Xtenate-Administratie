@@ -11,8 +11,8 @@
  * Fase 3A Implementation
  */
 
-import { logWachtrijWijziging } from './logboek.js?v=20261212b';
-import { getClient, heeftClient, leesbareFout } from './supabase.js?v=20261212b';
+import { logWachtrijWijziging } from './logboek.js?v=20261212c';
+import { getClient, heeftClient, leesbareFout } from './supabase.js?v=20261212c';
 
 // ===== NOODREM =====
 export function syncIsAangezet() {

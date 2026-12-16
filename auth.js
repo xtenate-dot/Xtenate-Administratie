@@ -6,10 +6,10 @@
 // er nog steeds bij. Echte afscherming ontstaat pas wanneer de gegevens in
 // Supabase staan en Row Level Security ze bewaakt.
 
-import { getClient, leesbareFout, testVerbinding } from './supabase.js?v=20261212b';
-import { configProbleem, isGeconfigureerd, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=20261212b';
-import { loadDataHybrid, state } from './storage.js?v=20261212b';
-import { controleerEigenaar, onthoudEigenaar } from './gebruikerswissel.js?v=20261212b';
+import { getClient, leesbareFout, testVerbinding } from './supabase.js?v=20261212c';
+import { configProbleem, isGeconfigureerd, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=20261212c';
+import { loadDataHybrid, state } from './storage.js?v=20261212c';
+import { controleerEigenaar, onthoudEigenaar } from './gebruikerswissel.js?v=20261212c';
 
 const el = id => document.getElementById(id);
 
@@ -22,7 +22,40 @@ export function huidigeGebruiker() { return sessie?.user || null; }
 
 // ------------------------------------------------------------------ schermen
 
+// ------------------------------------------------------------ bezoekersteller
+
+let bezoekGemeld = false;
+
+/**
+ * Moet dit bezoek worden geteld? Niet bij "Do Not Track" of Global Privacy Control, niet op een eigen computer (localhost),
+ * en maar één keer per paginalading. Zonder cookies en zonder iets in de opslag van de browser te zetten: de teller
+ * ontdubbelt per dag op de server, op een dagelijks wisselende hash.
+ */
+export function moetBezoekMelden(omgeving = { nav: globalThis.navigator, loc: globalThis.location }) {
+  const { nav, loc } = omgeving;
+  if (bezoekGemeld) return false;
+  if (nav?.doNotTrack === '1' || nav?.doNotTrack === 'yes' || nav?.globalPrivacyControl === true) return false;
+  const host = String(loc?.hostname || '');
+  if (!host || host === 'localhost' || host === '127.0.0.1' || host === '[::1]' || host.endsWith('.localhost')) return false;
+  return true;
+}
+
+/** Meldt één anoniem bezoek van het inlogscherm. Mag nooit iets vertragen of laten mislukken. */
+export function meldBezoek() {
+  try {
+    if (!moetBezoekMelden() || !isGeconfigureerd()) return;
+    bezoekGemeld = true;
+    fetch(`${SUPABASE_URL}/functions/v1/toegang`, {
+      method: 'POST', credentials: 'omit', keepalive: true,
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY },
+      body: JSON.stringify({ actie: 'bezoek' })
+    }).catch(() => {});
+  } catch { /* de teller mag nooit het inloggen in de weg zitten */ }
+}
+
 function toonScherm(welke) {
+  // Alleen mensen die nog niet zijn ingelogd worden geteld; jouw eigen gebruik van de app telt dus niet mee.
+  if (welke === 'inloggen' || welke === 'aanvragen') meldBezoek();
   document.body.classList.toggle('niet-ingelogd', welke !== 'app');
   el('auth-scherm').style.display = welke === 'app' ? 'none' : 'flex';
   el('auth-inloggen').style.display = welke === 'inloggen' ? '' : 'none';

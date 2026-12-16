@@ -403,3 +403,11 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Oorzaak: in de Deno-opstart werd de database-client (met SUPABASE_SERVICE_ROLE_KEY) aangemaakt vóórdat `behandel()` het OPTIONS-verzoek kon beantwoorden; faalde dat, dan gaf de catch-all een 500 en blokkeerde de browser de echte aanvraag ("does not have HTTP ok status").
 - Nu: `dien(req, bouw)` beantwoordt OPTIONS als eerste (204 + CORS-headers) zonder iets op te bouwen; clients worden lazy gemaakt. Tests voor preflight, kapotte opbouw en CORS-headers bij fouten. `TOEGANG-INSTALLEREN.md` heeft een curl-controle.
 - **Gebruiker:** `toegang` opnieuw uitrollen (`supabase functions deploy toegang --no-verify-jwt`).
+
+## v20261212c — Stap 4b: eigen bezoekersteller
+- Functie `toegang`: acties `bezoek` (publiek) en `bezoekers` (alleen eigenaar). Telt alleen niet-ingelogde bezoeken van het inlogscherm, één per dag per hash (SHA-256 van Nederlandse dag + IP + browsertype + geheim zout `TOEGANG_ZOUT`). Zonder `TOEGANG_ZOUT` staat de teller uit. Bots/linkvoorbeelden/lege browsertypes worden genegeerd; maximaal 5000 per dag.
+- `bezoekers.sql`: tabellen `bezoeken_dag` (blijvende dagtotalen) en `bezoeken` (alleen dedup-hashes, ouder dan 2 dagen automatisch gewist), RPC `registreer_bezoek` (security definer, alleen service_role), RLS aan zonder policies.
+- Browser (`auth.js`): `meldBezoek()` één keer per paginalading vanaf het inlogscherm, `credentials: 'omit'`, niet bij Do Not Track / Global Privacy Control / localhost; nooit een fout naar buiten; niets in localStorage of sessionStorage. Tekst op het inlogscherm over anoniem tellen.
+- Beheer → Geavanceerd → Toegang → Bezoekers (`openBezoekers`): vandaag, 7 en 30 dagen, staafjes per dag, waarschuwing als `TOEGANG_ZOUT` ontbreekt.
+- **Gebruiker doet zelf:** `bezoekers.sql` uitvoeren, secret `TOEGANG_ZOUT` zetten, `toegang` opnieuw uitrollen (`--no-verify-jwt`).
+- Met dit onderdeel is Stap 4 (Toegang aanvragen + bezoekersteller) af.

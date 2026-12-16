@@ -4,9 +4,9 @@
 // betekent hier alleen: markeren als afgehandeld of afgewezen. Het account zelf maak je in Supabase aan
 // (Authentication, Users, Add user, Create new user met wachtwoord en Auto Confirm).
 
-import { getClient } from './supabase.js?v=20261212b';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=20261212b';
-import { esc } from './helpers.js?v=20261212b';
+import { getClient } from './supabase.js?v=20261212c';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=20261212c';
+import { esc } from './helpers.js?v=20261212c';
 
 const el = id => document.getElementById(id);
 
@@ -33,7 +33,7 @@ async function roep(body) {
     throw new Error(code === 'niet_toegestaan' ? 'Dit account staat niet in het secret EIGENAAR_EMAIL.'
       : code === 'niet_ingelogd' ? 'Je bent niet ingelogd.'
       : res.status === 404 ? 'De functie toegang is nog niet uitgerold in Supabase.'
-      : 'De aanvragen konden niet worden opgehaald.');
+      : 'De gegevens konden niet worden opgehaald.');
   }
   return antwoord;
 }
@@ -90,4 +90,58 @@ export async function openToegangsaanvragen() {
   await toon();
 }
 
+// ─── Bezoekers ───────────────────────────────────────────────────────────────
+
+/** Aantal unieke bezoekers per dag voor de laatste `dagen` dagen, ook de dagen zonder bezoek (0). Zuivere functie. */
+export function bezoekReeks(dagen, vandaag, aantal = 30) {
+  const perDag = new Map((dagen || []).map(d => [String(d.dag), Number(d.bezoekers) || 0]));
+  const [j, m, d] = vandaag.split('-').map(Number);
+  const uit = [];
+  for (let i = aantal - 1; i >= 0; i--) {
+    const t = new Date(Date.UTC(j, m - 1, d - i));
+    const dag = t.toISOString().slice(0, 10);
+    uit.push({ dag, bezoekers: perDag.get(dag) || 0 });
+  }
+  return uit;
+}
+
+export function bezoekersHtml({ teller_actief, vandaag, dagen }) {
+  const reeks = bezoekReeks(dagen, vandaag);
+  const som = r => r.reduce((s, x) => s + x.bezoekers, 0);
+  const max = Math.max(1, ...reeks.map(x => x.bezoekers));
+  const waarschuwing = teller_actief ? '' : '<div class="alert alert-error">De teller staat uit: in Supabase ontbreekt het secret <code>TOEGANG_ZOUT</code>. Zonder dat secret wordt er niets geteld.</div>';
+  return `${waarschuwing}
+    <div class="kpi-grid" style="margin-bottom:12px">
+      <div class="kpi kpi--secondary"><div class="kpi-lbl">Vandaag</div><div class="kpi-val">${reeks[reeks.length - 1].bezoekers}</div></div>
+      <div class="kpi kpi--secondary"><div class="kpi-lbl">Laatste 7 dagen</div><div class="kpi-val">${som(reeks.slice(-7))}</div></div>
+      <div class="kpi kpi--secondary"><div class="kpi-lbl">Laatste 30 dagen</div><div class="kpi-val">${som(reeks)}</div></div>
+    </div>
+    <div class="table-wrap"><table class="tbl-compact"><thead><tr><th>Dag</th><th>Bezoekers</th><th style="width:55%"></th></tr></thead><tbody>${[...reeks].reverse().map(x => `
+      <tr><td class="muted" style="white-space:nowrap">${esc(x.dag.slice(8, 10) + '-' + x.dag.slice(5, 7))}</td><td>${x.bezoekers}</td>
+      <td><div style="height:8px;border-radius:4px;background:var(--accent-primary);width:${Math.round(x.bezoekers / max * 100)}%;min-width:${x.bezoekers ? 3 : 0}px"></div></td></tr>`).join('')}</tbody></table></div>
+    <div class="muted" style="font-size:13px;margin-top:8px">Alleen bezoekers van het inlogscherm die nog niet zijn ingelogd, dus je eigen gebruik telt niet mee. Eén bezoeker telt één keer per dag; bots, "Do Not Track" en <code>localhost</code> worden niet geteld. Het zijn dagtotalen: iemand die op twee dagen komt, telt twee keer. Er zijn geen cookies; het IP-adres wordt niet bewaard, alleen een hash die elke dag wisselt en na 2 dagen wordt gewist.</div>`;
+}
+
+export async function openBezoekers() {
+  document.getElementById('bezoekers-laag')?.remove();
+  const laag = document.createElement('div');
+  laag.className = 'dl-laag'; laag.id = 'bezoekers-laag';
+  laag.setAttribute('role', 'dialog'); laag.setAttribute('aria-modal', 'true');
+  laag.innerHTML = `<div class="dl-venster dl-info" style="max-width:720px;width:100%">
+    <div class="dl-kop"><span class="dl-icoon" aria-hidden="true">i</span><h3>Bezoekers</h3></div>
+    <div class="dl-tekst" id="bezoekers-inhoud">Laden…</div>
+    <div class="dl-knoppen"><button type="button" class="btn" id="bezoekers-sluit">Sluiten</button></div></div>`;
+  document.body.appendChild(laag);
+  const sluit = () => laag.remove();
+  laag.querySelector('#bezoekers-sluit').onclick = sluit;
+  laag.addEventListener('click', e => { if (e.target === laag) sluit(); });
+  try {
+    const antwoord = await roep({ actie: 'bezoekers' });
+    el('bezoekers-inhoud').innerHTML = bezoekersHtml(antwoord);
+  } catch (e) {
+    el('bezoekers-inhoud').innerHTML = `<div class="alert alert-error">${esc(e.message)}</div>`;
+  }
+}
+
 window.openToegangsaanvragen = openToegangsaanvragen;
+window.openBezoekers = openBezoekers;

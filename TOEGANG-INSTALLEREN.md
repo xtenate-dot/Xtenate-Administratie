@@ -61,3 +61,30 @@ Staat `access-control-allow-origin` er niet bij, of ziet de browser een ander ad
 - Beheer meldt *"De functie toegang is nog niet uitgerold"*: stap 3.
 - Beheer meldt *"Dit account staat niet in het secret EIGENAAR_EMAIL"*: stap 2.
 - Geen mail, wel ⚠️ in de lijst: zie de opmerking over Resend bij stap 2.
+
+---
+
+# Bezoekersteller (Stap 4b)
+
+Een eigen, anonieme teller voor het inlogscherm, in dezelfde functie `toegang`. Geen scripts van derden, geen cookies, geen cookiebanner nodig. Je ziet het in **Beheer → Geavanceerd → Toegang → Bezoekers**.
+
+## Wat wordt er geteld, en wat bewaard?
+- Alleen bezoekers van het **inlogscherm die nog niet zijn ingelogd**. Jouw eigen gebruik van de app telt dus niet mee, en ook niet wat je op `localhost` doet.
+- Eén bezoeker telt **één keer per dag**. Iemand die op twee dagen komt, telt twee keer; er is geen manier om iemand over dagen heen te herkennen, dat is de bedoeling.
+- Niet geteld: bots en linkvoorbeelden, en bezoekers met "Do Not Track" of Global Privacy Control aan.
+- Bewaard wordt per dag alleen het **aantal**. Om dubbel tellen te voorkomen staat er kort een hash (SHA-256 van dag, IP-adres, browsertype en jouw geheime zout). Het IP-adres zelf wordt nooit bewaard, de hash wisselt elke dag, en hashes ouder dan 2 dagen worden automatisch gewist.
+- Op het inlogscherm staat een regel: "Bezoeken worden anoniem geteld, zonder cookies."
+
+Privacy in het kort: er wordt niets op het apparaat van de bezoeker opgeslagen en er worden geen persoonsgegevens bewaard die langer dan 2 dagen bestaan. Een IP-adres dat tijdelijk wordt gehasht blijft in juridische zin een persoonsgegeven, maar het risico is laag. Ik ben geen jurist; twijfel je, vraag het dan na.
+
+## Installeren
+1. **SQL**: plak `bezoekers.sql` in de SQL Editor en voer uit. Onderaan zie je een controle: beide tabellen `rls_aan = true` en `policies = 0`, en `anon_mag = false`, `ingelogd_mag = false`, `functie_mag = true`.
+2. **Secret `TOEGANG_ZOUT`** zetten (Edge Functions → Secrets): een lange willekeurige tekst, bijvoorbeeld uit `openssl rand -hex 24`. **Zonder dit secret staat de teller uit**; dan wordt er niets geregistreerd. Verander je het zout later, dan telt een bezoeker die dag eenmalig dubbel.
+3. **Functie opnieuw uitrollen**: `supabase functions deploy toegang --no-verify-jwt`.
+4. De pagina ververst zich pas na een harde refresh (Ctrl/Cmd+Shift+R), omdat het inlogscherm nieuwe code krijgt.
+
+## Testen
+1. Open de app in een **privévenster** (niet ingelogd, "Do Not Track" uit) → je ziet het inlogscherm.
+2. Log in → **Beheer → Geavanceerd → Toegang → Bezoekers**: vandaag staat op 1.
+3. Ververs het privévenster nog eens: nog steeds 1 (zelfde bezoeker, zelfde dag).
+4. Meldt het venster dat de teller uit staat, dan ontbreekt `TOEGANG_ZOUT`. Staat er "nog niet uitgerold", dan is stap 3 nog niet gedaan of staat de tabel er niet.

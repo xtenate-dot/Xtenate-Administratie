@@ -2,6 +2,8 @@
 //
 //   POST { actie: "aanvraag", naam, email, reden, website, t }   PUBLIEK (geen login nodig)
 //        -> bewaart de aanvraag in tabel toegang_aanvragen en mailt jou (EIGENAAR_EMAIL) via Resend
+//   POST { actie: "bezoek" }                                      PUBLIEK: telt één anonieme bezoeker per dag (inlogscherm)
+//   POST { actie: "bezoekers" }                                   alleen de eigenaar: aantallen per dag
 //   POST { actie: "lijst" }                                       alleen de eigenaar (ingelogd, e-mail in EIGENAAR_EMAIL)
 //   POST { actie: "afhandelen", id, status }                      alleen de eigenaar; status: open | afgehandeld | afgewezen
 //
@@ -11,7 +13,8 @@
 //                                  en de lijst is voor niemand bereikbaar.
 //   RESEND_API_KEY   (voor de mail) dezelfde als bij weekoverzicht. Zonder eigen domein levert Resend alleen aan het adres
 //                                  waarmee het Resend-account is aangemaakt.
-//   TOEGANG_ZOUT     (optioneel)   extra tekst voor de IP-hash.
+//   TOEGANG_ZOUT     (verplicht voor de bezoekersteller) willekeurige geheime tekst voor de dagelijkse bezoekers-hash. Zonder dit
+//                                  secret staat de teller uit (er wordt dan niets geregistreerd). Bij aanvragen is het optioneel.
 //   SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY / SUPABASE_ANON_KEY staan er in Supabase al automatisch.
 //
 // Beveiliging van de publieke actie:
@@ -35,6 +38,10 @@ export const LIMIET_PER_EMAIL = 2;
 export const LIMIET_PER_IP = 3;
 export const LIMIET_TOTAAL = 20;
 export const STATUSSEN = ["open", "afgehandeld", "afgewezen"];
+export const MAX_BEZOEKERS_PER_DAG = 5000;
+export const BEZOEK_DAGEN = 30;
+/** Browsers die geen mensen zijn (zoekmachines, linkvoorbeelden, scripts, monitoring). Leeg of afgekapt = ook niet tellen. */
+export const BOT = /bot|crawl|spider|slurp|preview|headless|phantom|lighthouse|monitor|uptime|pingdom|curl|wget|python|axios|java\/|go-http|okhttp|libwww|scrapy|fetch|facebookexternalhit|embedly|whatsapp|telegram|discord|slack/i;
 
 const CORS = {
   "Access-Control-Allow-Origin": "https://xtenate-dot.github.io",
@@ -63,7 +70,12 @@ export type Afhankelijkheden = {
     zetMailStatus: (id: string, verzonden: boolean) => Promise<void>;
     lijst: () => Promise<Rij[]>;
     zetStatus: (id: string, status: string) => Promise<boolean>;
+    /** Telt een bezoeker (hash) voor een dag; true = nieuw geteld. */
+    registreerBezoek: (dag: string, bezoeker: string, max: number) => Promise<boolean>;
+    bezoekersPerDag: (sindsDag: string) => Promise<{ dag: string; bezoekers: number }[]>;
   };
+  /** Browsertype van de bezoeker, voor het filteren van bots en voor de hash. */
+  userAgent?: (req: Request) => string;
 };
 
 function antwoord(body: Json, status = 200): Response {
@@ -141,6 +153,29 @@ async function stuurMail(a: Aanvraag, naar: string[], d: Afhankelijkheden): Prom
   return gelukt;
 }
 
+/** De dag in Nederland (jjjj-mm-dd), zodat een "dag" om middernacht Nederlandse tijd wisselt en niet om 1 of 2 uur 's nachts. */
+export function dagNl(nu: Date): string {
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Amsterdam", year: "numeric", month: "2-digit", day: "2-digit" }).format(nu);
+}
+
+/**
+ * Eén anonieme bezoeker per dag tellen. Altijd hetzelfde, nietszeggende antwoord: de bezoeker merkt er niets van, en een bot leert niet
+ * of hij is geteld. Zonder TOEGANG_ZOUT wordt er niets geregistreerd (de hash zou dan te raden zijn).
+ */
+async function bezoek(req: Request, d: Afhankelijkheden): Promise<Response> {
+  const zout = (d.env("TOEGANG_ZOUT") || "").trim();
+  const ua = (d.userAgent ? d.userAgent(req) : req.headers.get("user-agent") || "").slice(0, 200);
+  if (!zout || !ua || BOT.test(ua)) return antwoord({ ok: true });
+  const dag = dagNl(d.nu());
+  try {
+    const bezoeker = await hash(`${dag}|${d.ip(req)}|${ua}|${zout}`);
+    await d.opslag.registreerBezoek(dag, bezoeker, MAX_BEZOEKERS_PER_DAG);
+    return antwoord({ ok: true });
+  } catch {
+    return fout(500, "opslaan", "Registreren mislukt.");
+  }
+}
+
 const GENERIEK_OK = () => antwoord({ ok: true, melding: "Bedankt, je aanvraag is verstuurd." });
 
 async function aanvraag(b: Json, req: Request, d: Afhankelijkheden): Promise<Response> {
@@ -196,6 +231,18 @@ export async function behandel(req: Request, d: Afhankelijkheden): Promise<Respo
   switch (b.actie) {
     case "aanvraag":
       return await aanvraag(b, req, d);
+    case "bezoek":
+      return await bezoek(req, d);
+    case "bezoekers": {
+      const nee = await eigenaar(req, d);
+      if (nee) return nee;
+      try {
+        const nu = d.nu();
+        const sinds = dagNl(new Date(nu.getTime() - (BEZOEK_DAGEN - 1) * 86400000));
+        const dagen = await d.opslag.bezoekersPerDag(sinds);
+        return antwoord({ ok: true, teller_actief: !!(d.env("TOEGANG_ZOUT") || "").trim(), vandaag: dagNl(nu), dagen });
+      } catch { return fout(500, "lezen", "De aantallen konden niet worden gelezen."); }
+    }
     case "lijst": {
       const nee = await eigenaar(req, d);
       if (nee) return nee;
@@ -250,6 +297,7 @@ if (DenoGlobal && typeof DenoGlobal.serve === "function") {
     env: (n) => DenoGlobal.env.get(n),
     fetch,
     nu: () => new Date(),
+    userAgent: (r) => r.headers.get("user-agent") || "",
     ip: (r) => (r.headers.get("cf-connecting-ip") || (r.headers.get("x-forwarded-for") || "").split(",")[0] || "onbekend").trim(),
     gebruiker: async (r) => {
       const { createClient } = await import("jsr:@supabase/supabase-js@2");
@@ -277,6 +325,16 @@ if (DenoGlobal && typeof DenoGlobal.serve === "function") {
       zetMailStatus: async (id, verzonden) => { await (await beheer()).from(TABEL).update({ mail_verzonden: verzonden }).eq("id", id); },
       lijst: async () => {
         const { data, error } = await (await beheer()).from(TABEL).select("id,gemaakt,naam,email,reden,ip_hash,status,mail_verzonden").order("gemaakt", { ascending: false }).limit(50);
+        if (error) throw error;
+        return data ?? [];
+      },
+      registreerBezoek: async (dag, bezoeker, max) => {
+        const { data, error } = await (await beheer()).rpc("registreer_bezoek", { p_dag: dag, p_bezoeker: bezoeker, p_max: max });
+        if (error) throw error;
+        return data === true;
+      },
+      bezoekersPerDag: async (sindsDag) => {
+        const { data, error } = await (await beheer()).from("bezoeken_dag").select("dag,bezoekers").gte("dag", sindsDag).order("dag", { ascending: true });
         if (error) throw error;
         return data ?? [];
       },
