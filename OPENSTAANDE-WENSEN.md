@@ -373,3 +373,8 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 
 ## v20261211w — Fix: "Jaar vergrendelen" deed niets
 - Oorzaak: `jaarafsluiting.js` gebruikte `zetJaarVergrendeld` zonder die te importeren (stille ReferenceError). Import toegevoegd; regressietest in pakket-test.mjs. Scan op andere ontbrekende imports: geen gevonden.
+
+## v20261211x — Home Stap 2: voorraadwaarschuwing
+- Home: tegel "Handel en voorraad" toont "x onder minimum" + "y bijna op · z uitverkocht"; aandachtspunt in de banner; de tegel opent meteen de lijst "Onder minimum" (nieuwe filteroptie `onder` = uitverkocht + lage voorraad op Voorraad; `toonVoorraadStatus()` zet ook de actuele voorraad, geen zoekterm/tab).
+- `voorraadTelling()` (home.js, zuiver) gebruikt exact dezelfde regels als de statusbalk op Voorraad (null = niet vastgelegd; ≤0 = op; ≤ eigen minimum of standaard = bijna op). Eerder telde Home een niet-vastgelegde voorraad (null) als "op"; dat is rechtgezet.
+- Volgorde van de rest: (1) back-upherinnering (alleen lokale Excel-export/Boekhouder-pakket tellen), (3) Terugkerend: "Overnemen" opent het vooraf ingevulde boekingsvenster (grootboek/rekening van de laatste boeking), (4) inlogscherm: "Toegang aanvragen" via bestaande Edge Function naar EIGENAAR_EMAIL + privacyvriendelijke bezoekersteller (voorstel eerst).

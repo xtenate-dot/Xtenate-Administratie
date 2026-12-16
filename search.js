@@ -1,9 +1,9 @@
 // search.js — globale zoekfunctie over boekingen, voorraad en HNVI-loten.
 
-import { ddmm, esc, fmt, isInkomst, vertraag, weergaveNaam } from './helpers.js?v=20261211w';
-import { state, grootboekNamen, rekeningNamen } from './storage.js?v=20261211w';
-import { openBoeking } from './drawer.js?v=20261211w';
-import { gaNaar } from './ui.js?v=20261211w';
+import { ddmm, esc, fmt, isInkomst, vertraag, weergaveNaam } from './helpers.js?v=20261211x';
+import { state, grootboekNamen, rekeningNamen } from './storage.js?v=20261211x';
+import { openBoeking } from './drawer.js?v=20261211x';
+import { gaNaar } from './ui.js?v=20261211x';
 
 const MAX_PER_GROEP = 6;
 let actieveIndex = -1;

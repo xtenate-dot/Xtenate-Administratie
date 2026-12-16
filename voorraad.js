@@ -1,23 +1,23 @@
 // voorraad.js — Voorraad: kerncijfers, groepen per tab en voorraad per jaar.
 
-import { esc, fmt, gbCode } from './helpers.js?v=20261211w';
-import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261211w';
+import { esc, fmt, gbCode } from './helpers.js?v=20261211x';
+import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261211x';
 import {
   standaardMinVoorraad, groepId, groepNaam, saveCoversData, saveGroepen, standaardGroep, state,
   grootboekNamen
-} from './storage.js?v=20261211w';
-import { maakSorteerbaar } from './tables.js?v=20261211w';
-import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad, inkoopprijzenUitBank } from './belasting.js?v=20261211w';
+} from './storage.js?v=20261211x';
+import { maakSorteerbaar } from './tables.js?v=20261211x';
+import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad, inkoopprijzenUitBank } from './belasting.js?v=20261211x';
 import {
   bankPrijzenNu, inkoopprijsVan as _inkoopprijsVan, verkoopprijsVan,
   inkoopwaardeVan as _inkoopwaardeVan, verkoopwaardeVan as _verkoopwaardeVan,
   margeVan as _margeVan, omzetVan as _omzetVan, totalenVan
-} from './voorraadwaarde.js?v=20261211w';
-import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261211w';
-import { downloadModelPdf } from './pdf.js?v=20261211w';
-import { lopendJaar } from './jaren.js?v=20261211w';
-import { losseInkoopBetalingen, koppelInkoopAanArtikel, inkopenVan } from './artikelregels.js?v=20261211w';
-import { meld } from './dialoog.js?v=20261211w';
+} from './voorraadwaarde.js?v=20261211x';
+import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261211x';
+import { downloadModelPdf } from './pdf.js?v=20261211x';
+import { lopendJaar } from './jaren.js?v=20261211x';
+import { losseInkoopBetalingen, koppelInkoopAanArtikel, inkopenVan } from './artikelregels.js?v=20261211x';
+import { meld } from './dialoog.js?v=20261211x';
 
 const el = id => document.getElementById(id);
 
@@ -195,6 +195,18 @@ function renderStatusbalk(tel, totaal) {
     (huidig ? `<button type="button" class="status-tel" onclick="filterVoorraadStatus('')">Toon alles</button>` : '');
 }
 
+/** Opent Voorraad met een vast statusfilter (vanaf Home); anders dan filterVoorraadStatus zet dit het filter altijd aan. */
+export function toonVoorraadStatus(sleutel) {
+  window.gaNaar('voorraad');
+  const veld = el('f-covers-status');
+  if (!veld) return;
+  // Home telt de actuele voorraad, dus hier ook: geen eindstand van een eerder jaar, geen oude zoekterm of groepstab.
+  gekozenJaar = 'nu'; handmatigJaar = true; actieveTab = 'alle'; selectie.clear();
+  const zoek = el('voorraad-zoek'); if (zoek) zoek.value = '';
+  veld.value = sleutel;
+  renderCovers();
+}
+
 /** Zet het statusfilter vanuit de telling; nogmaals klikken zet het uit. */
 export function filterVoorraadStatus(sleutel) {
   const veld = el('f-covers-status');
@@ -298,7 +310,13 @@ function zichtbareArtikelen() {
   const statusFilter = el('f-covers-status') ? el('f-covers-status').value : '';
   const zoekterm = (el('voorraad-zoek') ? el('voorraad-zoek').value : '').trim().toLowerCase();
   let lijst = artikelenVoorTab();
-  if (statusFilter) lijst = lijst.filter(c => status(c, standVan(c)) === statusFilter);
+  if (statusFilter) {
+    // 'onder' = alles op of onder het minimum (uitverkocht + lage voorraad); de link vanaf Home gebruikt dat.
+    lijst = lijst.filter(c => {
+      const s = status(c, standVan(c));
+      return statusFilter === 'onder' ? (s === 'uit' || s === 'laag') : s === statusFilter;
+    });
+  }
   if (zoekterm) lijst = lijst.filter(c => `${c.artikel} ${c.zoekterm || ''}`.toLowerCase().includes(zoekterm));
   return lijst;
 }

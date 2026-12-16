@@ -8,31 +8,44 @@
 // nodig is. Alle gebruikte functies zijn alleen-lezend; deze module wijzigt
 // nooit data.
 
-import { draaiControles } from './controle.js?v=20261211w';
-import { factuurSamenvatting } from './facturen.js?v=20261211w';
-import { esc, fmt } from './helpers.js?v=20261211w';
-import { standaardMinVoorraad, state } from './storage.js?v=20261211w';
-import { telInbox } from './bankinbox.js?v=20261211w';
-import { onverwerkteInkoop } from './artikelregels.js?v=20261211w';
-import { berekenJaarMetrics, berekenBanksaldo, vorigJaarMetrics, berekenVoorraad, kpi, kpiTrend } from './dashboard.js?v=20261211w';
-import { txVanJaar, lopendJaar } from './jaren.js?v=20261211w';
-import { charts, cssVar, dc, baseOpts, lijn } from './charts.js?v=20261211w';
-import { korStatus } from './kor.js?v=20261211w';
-import { leesBolFacturen, perMaand } from './bol-facturen.js?v=20261211w';
-import { totaalBonnetjes } from './bonnetjes.js?v=20261211w';
-import { fmtKort, isInkomst, isOmzet, ddmm, weergaveNaam } from './helpers.js?v=20261211w';
+import { draaiControles } from './controle.js?v=20261211x';
+import { factuurSamenvatting } from './facturen.js?v=20261211x';
+import { esc, fmt } from './helpers.js?v=20261211x';
+import { standaardMinVoorraad, state } from './storage.js?v=20261211x';
+import { telInbox } from './bankinbox.js?v=20261211x';
+import { onverwerkteInkoop } from './artikelregels.js?v=20261211x';
+import { berekenJaarMetrics, berekenBanksaldo, vorigJaarMetrics, berekenVoorraad, kpi, kpiTrend } from './dashboard.js?v=20261211x';
+import { txVanJaar, lopendJaar } from './jaren.js?v=20261211x';
+import { charts, cssVar, dc, baseOpts, lijn } from './charts.js?v=20261211x';
+import { korStatus } from './kor.js?v=20261211x';
+import { leesBolFacturen, perMaand } from './bol-facturen.js?v=20261211x';
+import { totaalBonnetjes } from './bonnetjes.js?v=20261211x';
+import { fmtKort, isInkomst, isOmzet, ddmm, weergaveNaam } from './helpers.js?v=20261211x';
 
 const el = id => document.getElementById(id);
 
 // ─── Kleine, alleen-lezende tellers ────────────────────────────────────────
 
+/**
+ * Zuivere telling, met dezelfde regels als de statusbalk op de pagina Voorraad:
+ * geen vastgelegde voorraad = niet meegeteld, 0 of minder = op, tot en met het
+ * minimum (eigen minimum, anders de standaard uit Beheer) = onder minimum.
+ */
+export function voorraadTelling(artikelen, standaardMin) {
+  const drempel = c => (c.minVoorraad != null && c.minVoorraad !== '' ? Number(c.minVoorraad) : standaardMin);
+  let op = 0, bijna = 0;
+  for (const c of artikelen || []) {
+    if (c.voorraad == null) continue;           // niet vastgelegd (zoals 'onbekend' op de pagina Voorraad)
+    const v = Number(c.voorraad);
+    if (Number.isNaN(v)) continue;
+    if (v <= 0) op++;
+    else if (v <= drempel(c)) bijna++;
+  }
+  return { totaal: (artikelen || []).length, op, bijna };
+}
+
 function voorraadStand() {
-  const drempel = c => (c.minVoorraad != null && c.minVoorraad !== ''
-    ? Number(c.minVoorraad) : standaardMinVoorraad());
-  const artikelen = state.COVERS || [];
-  const op = artikelen.filter(c => Number(c.voorraad) === 0).length;
-  const bijna = artikelen.filter(c => Number(c.voorraad) > 0 && Number(c.voorraad) <= drempel(c)).length;
-  return { totaal: artikelen.length, op, bijna };
+  return voorraadTelling(state.COVERS || [], standaardMinVoorraad());
 }
 
 function controleStand() {
@@ -368,10 +381,14 @@ export function renderPortaal() {
     }),
     tegel({
       titel: 'Handel en voorraad', uitleg: 'Bol, voorraad, veiling en HNVI-loten', icoon: I.voorraad,
-      pagina: 'voorraad',
-      nadruk: vrd.op > 0 ? { soort: 'waarschuwing', tekst: `${vrd.op} op` }
-        : (vrd.bijna > 0 ? { soort: 'info', tekst: `${vrd.bijna} bijna op` } : null),
-      regels: [`${vrd.totaal} artikelen`, `${hn.voorraad} HNVI-loten in voorraad`]
+      // Is er iets onder het minimum, dan opent de tegel meteen die lijst; anders gewoon de pagina Voorraad.
+      ...(vrd.op + vrd.bijna > 0 ? { actie: "toonVoorraadStatus('onder')" } : { pagina: 'voorraad' }),
+      nadruk: vrd.op + vrd.bijna > 0
+        ? { soort: vrd.op > 0 ? 'waarschuwing' : 'info', tekst: `${vrd.op + vrd.bijna} onder minimum` }
+        : null,
+      regels: [vrd.op + vrd.bijna > 0
+        ? `${vrd.bijna} bijna op \u00b7 ${vrd.op} uitverkocht`
+        : `${vrd.totaal} artikelen`, `${hn.voorraad} HNVI-loten in voorraad`]
     }),
     tegel({
       titel: 'Overzichten', uitleg: 'Resultaat, perioden en grootboek', icoon: I.boekhouding,
@@ -432,7 +449,14 @@ export function renderPortaal() {
   if (teLaat > 0) punten.push({ tekst: `${teLaat} factuur${teLaat === 1 ? '' : 'en'} te laat`, knop: 'Bekijk facturen', actie: "gaNaar('inkoopfacturen')" });
   if (openInkoop > 0) punten.push({ tekst: `${openInkoop} inkoopbetaling${openInkoop === 1 ? '' : 'en'} zonder artikelen`, knop: 'Artikelen koppelen', actie: 'openInkoopLijst()' });
   if (ctr && ctr.fout > 0) punten.push({ tekst: `${ctr.fout} fout${ctr.fout === 1 ? '' : 'en'} in de controle`, knop: 'Naar de controle', actie: "gaNaar('controle')" });
-  if (vrd.op > 0) punten.push({ tekst: `${vrd.op} artikel${vrd.op === 1 ? '' : 'en'} uitverkocht`, knop: 'Naar voorraad', actie: "gaNaar('voorraad')" });
+  if (vrd.op + vrd.bijna > 0) {
+    const n = vrd.op + vrd.bijna;
+    punten.push({
+      tekst: `${n} artikel${n === 1 ? '' : 'en'} onder het minimum${vrd.op ? ` (${vrd.op} uitverkocht)` : ''}`,
+      knop: 'Bekijk wat je moet bijbestellen',
+      actie: "toonVoorraadStatus('onder')"
+    });
+  }
   zetBanner(punten);
   vulBolKaart();
 
