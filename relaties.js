@@ -10,12 +10,12 @@
 // samenvoegen op basis van relatieSleutel() bleek op de echte data lang
 // niet betrouwbaar genoeg (114 rauwe schrijfwijzen → maar 108 sleutels).
 
-import { state, saveFacturen, bewaarRelatieExtra } from './storage.js?v=20261212j';
-import { getClient } from './supabase.js?v=20261212j';
+import { state, saveFacturen, bewaarRelatieExtra } from './storage.js?v=20261212k';
+import { getClient } from './supabase.js?v=20261212k';
 import {
   loadRelatiesFromSupabase, maakRelatieInSupabase,
   werkRelatieBijInSupabase, verwijderRelatieInSupabase
-} from './supabase-client-v2.js?v=20261212j';
+} from './supabase-client-v2.js?v=20261212k';
 
 export function vindRelatie(id) {
   return state.RELATIES.find(r => r.id === id) || null;

@@ -454,3 +454,9 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - `theme.js` `pasMenuStandToe`: menu klapt automatisch in tussen 721 en 1080 px zolang de gebruiker nooit zelf gekozen heeft (`xtenate_menu_ingeklapt` leeg); zelf gekozen stand wint altijd.
 - Meetscripts: `/home/claude/test/responsive/` (meet3.py alle pagina's, meet5.py gevulde tabellen, menu.py). Pagina's zijn zonder login leeg ("Gegevens worden geladen"); tabellen daarom met expliciete render gemeten. Niet te meten: overlap/uiterlijk met echte data; gebruiker beoordeelt op eigen half scherm en telefoon.
 - Volgende: Stap 3 (Bol-koppeling in bulk, AI Haiku) en Stap 4 (Filament). Aanpassing van de gebruiker voor Stap 4: filament-voorraad volledig LOS van de gewone artikelen (geen productgroep in de artikelenlijst) maar een eigen losse lijst/pagina zoals Veilingvoorraad, gekoppeld aan rekening 7030 (directe kosten). 7030 is door de gebruiker al aangemaakt.
+
+## v20261212k — Bol-koppeling in bulk (Stap 3 van reeks 18-12)
+- bolartikelen.js: betere woordmatch (`voorstelUitWoorden`: genormaliseerde woorden, enkelvoud/meervoud, zoekterm telt mee, bij gelijke kandidaten geen voorstel). Vinkjes per voorstel (alleen 'hoog' staat alvast aan), knop "Koppel geselecteerde (n)" met bevestiging + lijst; `koppelBolEanMeer` zet dezelfde beginstand als losse koppeling (`koppelKern`).
+- Knop "AI-voorstel voor de overige n" (Haiku, taak `snel`, batches van 40, alleen titels/EAN + artikelnamen/zoektermen; antwoord gevalideerd; AI koppelt nooit zelf). `AI_UITLEG.bol` in ai.js.
+- Regel "N orderregels zonder EAN" (kunnen niet gekoppeld worden).
+- Test: bolkoppel-test.mjs. Volgende: Stap 4 Filament (Opus): eigen lijst los van gewone artikelen, rekening 7030 directe kosten; eerst plan voorleggen.

@@ -12,10 +12,10 @@
 //   2. Lokale sleutel in deze browser (xtenate_apikey), zoals bij de HNVI-facturen. Terugval als de proxy niet
 //      bestaat of (nog) niet is ingesteld, en te kiezen als vaste weg per apparaat (Beheer).
 
-import { esc } from './helpers.js?v=20261212j';
-import { bevestig } from './dialoog.js?v=20261212j';
-import { getClient } from './supabase.js?v=20261212j';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, isGeconfigureerd } from './config.js?v=20261212j';
+import { esc } from './helpers.js?v=20261212k';
+import { bevestig } from './dialoog.js?v=20261212k';
+import { getClient } from './supabase.js?v=20261212k';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, isGeconfigureerd } from './config.js?v=20261212k';
 
 const SLEUTEL = 'xtenate_apikey';
 const AAN = 'xtenate_ai_aan';
@@ -72,6 +72,7 @@ export function wisAiGebruik() { schrijf(GEBRUIK, '{}'); }
 export const AI_UITLEG = {
   lezen: 'het bonnetje of de factuur die je kiest (foto of pdf), je grootboekschema en een korte lijst van je vaste leveranciers met het meest gebruikte grootboek',
   bank: 'van de regels die je kiest: datum, bedrag en omschrijving, plus je grootboekschema en de namen van je relaties en openstaande facturen',
+  bol: 'van je nog niet gekoppelde Bol-producten het EAN en de titel, en van je artikelen de naam en eventuele zoektermen (geen bedragen, klantgegevens of adressen)',
   controle: 'van het gekozen jaar per boeking: nummer, datum, bedrag, naam, omschrijving, grootboek en btw-markering (geen bijlagen, geen adressen of rekeningnummers)'
 };
 

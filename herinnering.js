@@ -2,10 +2,10 @@
 // Het verstuurt niets zelf: het opent je mailprogramma met de tekst al ingevuld, zodat je hem
 // nog kunt aanpassen en zelf verstuurt.
 
-import { fmt } from './helpers.js?v=20261212j';
-import { BEDRIJFSGEGEVENS } from './storage.js?v=20261212j';
-import { vindRelatie } from './relaties.js?v=20261212j';
-import { restBedrag, dagenTeLaat, factuurStatus } from './facturen.js?v=20261212j';
+import { fmt } from './helpers.js?v=20261212k';
+import { BEDRIJFSGEGEVENS } from './storage.js?v=20261212k';
+import { vindRelatie } from './relaties.js?v=20261212k';
+import { restBedrag, dagenTeLaat, factuurStatus } from './facturen.js?v=20261212k';
 
 const datumNl = iso => String(iso || '').split('-').reverse().join('-');
 
