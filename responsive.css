@@ -703,3 +703,63 @@ html, body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transpare
   .sidebar { padding-top: calc(var(--spacing-4) + env(safe-area-inset-top, 0px)); }
   .page-wrap { padding-bottom: calc(var(--spacing-7) + 64px + env(safe-area-inset-bottom, 0px)); }
 }
+
+
+/* ============================================================
+   HALF SCHERM EN TELEFOON (v20261212j)
+   Alles hieronder geldt alleen onder 1080px; een groot scherm blijft precies zoals het was.
+   ============================================================ */
+
+@media (max-width: 1080px) {
+  /* Bovenbalk: de paginatitel krimpt (met …) in plaats van de knoppen rechts uit beeld te duwen. */
+  .topbar { gap: var(--spacing-2); padding-left: var(--spacing-4); padding-right: var(--spacing-4); }
+  .topbar-title { min-width: 0; flex: 0 1 auto; max-width: 28vw; overflow: hidden; text-overflow: ellipsis; }
+  .topbar .search-wrap { flex: 1 1 120px; min-width: 0; max-width: none; }
+  .topbar .icon-btn, .topbar .menu-toggle { flex-shrink: 0; }
+  #jaar-selector { max-width: 112px; flex-shrink: 1; }
+  .kbd { display: none; }
+
+  /* Werkbalken met filters en knoppen vouwen om in plaats van door elkaar te lopen. */
+  .page [style*="display:flex"]:not([style*="flex-direction:column"]):not([style*="nowrap"]),
+  .pm-venster [style*="display:flex"]:not([style*="flex-direction:column"]):not([style*="nowrap"]) { flex-wrap: wrap; }
+  .page-head { row-gap: var(--spacing-1); }
+  .pm-voet { flex-wrap: wrap; }
+  .pm-knoppen { flex-wrap: wrap; }
+
+  /* Invoervelden en keuzelijsten blijven binnen hun kolom. */
+  .page input:not([type="checkbox"]):not([type="radio"]), .page select, .page textarea,
+  .pm-venster input:not([type="checkbox"]):not([type="radio"]), .pm-venster select, .pm-venster textarea { max-width: 100%; }
+  canvas { max-width: 100%; }
+
+  /* Een tabel zonder eigen schuifvak schuift zelf in plaats van de pagina te verbreden. */
+  .page .card > table, .page .card-flush > table, .pm-inhoud > table, .pm-venster .pm-inhoud > div > table {
+    display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  }
+  .table-wrap, .card-flush { max-width: 100%; -webkit-overflow-scrolling: touch; }
+
+  /* Rendement: de artikelnaam houdt een leesbare breedte; de tabel schuift dan liever zijwaarts dan dat de naam over vijf regels breekt. */
+  #p-rendement td:first-child, #p-rendement th:first-child { min-width: 170px; }
+
+  /* Vensters (Inkoop verwerken, Niet te koppelen betalingen, artikelregels …) krijgen meer ruimte. */
+  .pm-laag { padding: 12px; }
+  .pm-venster { max-height: 92vh; }
+}
+
+@media (max-width: 860px) {
+  /* Twee kolommen naast elkaar (zoals bij Belasting en Btw) worden onder elkaar. */
+  [style*="grid-template-columns:1fr 1fr;"] { grid-template-columns: minmax(0, 1fr) !important; }
+  .page > div > .card, .page > .card { min-width: 0; }
+}
+
+@media (max-width: 720px) {
+  /* Telefoon: kleinere cellen in vensters, grotere tikvlakken, brede velden niet vastpinnen. */
+  .pm-tabel { font-size: 13px; }
+  .pm-tabel th, .pm-tabel td { padding: 7px 8px; }
+  .pm-kop { padding: 12px 14px; }
+  .pm-voet { padding: 10px 14px; }
+  .pm-voet .btn, .pm-knoppen .btn { flex: 1 1 auto; justify-content: center; }
+  .btn-details, .btn-sm { min-height: 34px; }
+  .page input[style*="min-width"], .page select[style*="min-width"],
+  .pm-venster input[style*="min-width"], .pm-venster select[style*="min-width"] { min-width: 0 !important; flex: 1 1 150px; }
+  .page select[style*="max-width"], .pm-venster select[style*="max-width"] { max-width: 100% !important; }
+}

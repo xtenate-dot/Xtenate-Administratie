@@ -1,7 +1,7 @@
 // theme.js — donkere modus, inklapbaar zijmenu, mobiel menu en sneltoetsen.
 
-import { destroyAll } from './charts.js?v=20261212i';
-import { hertekenHuidigePagina } from './ui.js?v=20261212i';
+import { destroyAll } from './charts.js?v=20261212j';
+import { hertekenHuidigePagina } from './ui.js?v=20261212j';
 
 const THEMA_KEY = 'xtenate_thema';
 const MENU_KEY = 'xtenate_menu_ingeklapt';
@@ -54,7 +54,18 @@ export function sluitMobielMenu() {
   document.getElementById('nav-backdrop')?.classList.remove('open');
 }
 
+/**
+ * Menu-stand. Een keuze die je zelf met de knop maakt blijft altijd gelden. Heb je nog nooit gekozen, dan klapt het menu
+ * vanzelf in op een half scherm (721 t/m 1080 px), zodat de pagina meer ruimte krijgt; daarbuiten blijft het open.
+ */
+export function pasMenuStandToe() {
+  const keuze = localStorage.getItem(MENU_KEY);
+  const smalBereik = window.matchMedia?.('(min-width: 721px) and (max-width: 1080px)')?.matches === true;
+  document.body.classList.toggle('nav-collapsed', keuze === '1' || (keuze === null && smalBereik));
+}
+
 export function initUiVoorkeuren() {
   pasThemaToe(huidigThema(), false);
-  if (localStorage.getItem(MENU_KEY) === '1') document.body.classList.add('nav-collapsed');
+  pasMenuStandToe();
+  try { window.matchMedia?.('(min-width: 721px) and (max-width: 1080px)')?.addEventListener?.('change', pasMenuStandToe); } catch { /* oudere browser */ }
 }
