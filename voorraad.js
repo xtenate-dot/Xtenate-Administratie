@@ -1,23 +1,23 @@
 // voorraad.js — Voorraad: kerncijfers, groepen per tab en voorraad per jaar.
 
-import { inkoopTotalen, esc, fmt, gbCode } from './helpers.js?v=20261212g';
-import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261212g';
+import { inkoopTotalen, esc, fmt, gbCode } from './helpers.js?v=20261212h';
+import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261212h';
 import {
   standaardMinVoorraad, groepId, groepNaam, saveCoversData, saveGroepen, standaardGroep, state,
   grootboekNamen
-} from './storage.js?v=20261212g';
-import { maakSorteerbaar } from './tables.js?v=20261212g';
-import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad, inkoopprijzenUitBank } from './belasting.js?v=20261212g';
+} from './storage.js?v=20261212h';
+import { maakSorteerbaar } from './tables.js?v=20261212h';
+import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad, inkoopprijzenUitBank } from './belasting.js?v=20261212h';
 import {
   bankPrijzenNu, inkoopprijsVan as _inkoopprijsVan, verkoopprijsVan,
   inkoopwaardeVan as _inkoopwaardeVan, verkoopwaardeVan as _verkoopwaardeVan,
   margeVan as _margeVan, omzetVan as _omzetVan, totalenVan
-} from './voorraadwaarde.js?v=20261212g';
-import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261212g';
-import { downloadModelPdf } from './pdf.js?v=20261212g';
-import { lopendJaar } from './jaren.js?v=20261212g';
-import { losseInkoopBetalingen, koppelInkoopAanArtikel, inkopenVan } from './artikelregels.js?v=20261212g';
-import { meld } from './dialoog.js?v=20261212g';
+} from './voorraadwaarde.js?v=20261212h';
+import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261212h';
+import { downloadModelPdf } from './pdf.js?v=20261212h';
+import { lopendJaar } from './jaren.js?v=20261212h';
+import { losseInkoopBetalingen, koppelInkoopAanArtikel, inkopenVan } from './artikelregels.js?v=20261212h';
+import { meld } from './dialoog.js?v=20261212h';
 
 const el = id => document.getElementById(id);
 

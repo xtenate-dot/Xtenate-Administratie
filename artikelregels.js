@@ -5,12 +5,12 @@
 // en zet daar de opbrengst per kanaal (Bol.com, Marktplaats, overig) naast.
 // De voorraadtelling zelf (aantal stuks) wordt hier NIET door aangepast; de regels geven alleen prijzen.
 
-import { state, saveArtikelRegels, saveCoversData } from './storage.js?v=20261212g';
-import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212g';
-import { legVast } from './voorraadlog.js?v=20261212g';
-import { esc, fmt, isInkoopBetaling, isInkoopRetour, isRetourRegel, retourTeltMee, inkoopTotalen } from './helpers.js?v=20261212g';
-import { lopendJaar, vandaagIso } from './jaren.js?v=20261212g';
-import { leesBestellingen } from './bol.js?v=20261212g';
+import { state, saveArtikelRegels, saveCoversData } from './storage.js?v=20261212h';
+import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212h';
+import { legVast } from './voorraadlog.js?v=20261212h';
+import { esc, fmt, gbCode, isKoppelbareInkoop, isInkoopBetaling, isInkoopRetour, isRetourRegel, retourTeltMee, inkoopTotalen } from './helpers.js?v=20261212h';
+import { lopendJaar, vandaagIso } from './jaren.js?v=20261212h';
+import { leesBestellingen } from './bol.js?v=20261212h';
 
 export const KANALEN = ['Bol.com', 'Marktplaats', 'Overig'];
 const el = id => document.getElementById(id);
@@ -121,6 +121,7 @@ export function renderRendement(behoudFocus = false) {
       <label style="font-size:14px"><input type="checkbox" ${alleenMetRegels ? 'checked' : ''} onchange="zetRendementFilter(this.checked)"> alleen met regels</label>
       <span style="flex:1"></span>
       <button type="button" class="btn btn-sm btn-primary" onclick="openInkoopLijst()">Inkoop verwerken${onverwerkteInkoop(jaar) ? ` (${onverwerkteInkoop(jaar)} open)` : ''}</button>
+      <button type="button" class="btn btn-sm" onclick="openKoppelControle()" title="Betalingen die nog niet of niet goed aan artikelen hangen, met de reden">Niet te koppelen betalingen</button>
       <button type="button" class="btn btn-sm" onclick="haalBolVerkopen()">Bol-verkopen ophalen</button>
       <button type="button" class="btn btn-sm" onclick="exporteerRendement()">Excel-uitdraai</button>
     </div>
@@ -635,6 +636,81 @@ export function openInkoopLijst() {
         <td style="font-size:13px">${rg.length ? esc(rg.map(r => `${Math.abs(Number(r.aantal) || 0)}× ${naam(r.artikelId)}`).join(', ')) : '<span class="muted">nog niet verwerkt</span>'}</td>
         <td style="text-align:right"><button type="button" class="btn-details" onclick="openInkoopVerwerken('${esc(String(t.id))}')">${rg.length ? 'Wijzig' : 'Verwerk'}</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="muted" style="padding:14px">Alles is verwerkt.</td></tr>'}
       </tbody></table></div>`, true);
+}
+
+
+// ─── Overzicht "Niet te koppelen betalingen" ───────────────────────────────
+// Alleen lezen. Zoekt per jaar de betalingen die (nog) niet goed aan artikelen hangen en zegt waarom.
+
+const LEVERANCIER = /ali\s?express|alibaba/i;
+
+/**
+ * Per jaar de betalingen en koppelingen die aandacht vragen. Elk punt: { soort, tx|null, regel|null, reden, actie }.
+ * soort: 'open' (koppelbaar, nog niets gekoppeld) · 'deels' (som van de regels klopt niet) · 'verkeerd' (staat niet op 7000)
+ *        · 'soort' (7000 maar geen koppelbare soort) · 'weesArtikel' / 'weesBetaling' (koppeling wijst naar iets dat niet bestaat).
+ */
+export function koppelProblemen(jaar) {
+  const alle = [...state.HIST_TX, ...state.TX];
+  const inJaar = d => String(d || '').startsWith(String(jaar));
+  const uit = [];
+  const txIds = new Set(alle.map(t => String(t.id)));
+  for (const t of alle) {
+    if (!inJaar(t.datum)) continue;
+    const rg = regelsVanTx(t.id);
+    if (isKoppelbareInkoop(t)) {
+      const retour = isInkoopRetour(t);
+      if (!rg.length) { uit.push({ soort: 'open', tx: t, reden: retour ? 'Geld terug op 7000, nog niet aan artikelen gekoppeld' : 'Inkoop op 7000, nog niet aan artikelen gekoppeld', actie: retour ? 'Retour' : 'Inkoop' }); continue; }
+      const som = r2(rg.reduce((x, r) => x + Math.abs(Number(r.bedrag) || 0), 0));
+      const verschil = r2(Number(t.bedrag) - som);
+      if (Math.abs(verschil) > 0.01) uit.push({ soort: 'deels', tx: t, reden: `Gekoppeld voor ${fmt(som)} van ${fmt(t.bedrag)}: ${fmt(Math.abs(verschil))} ${verschil > 0 ? 'niet verdeeld' : 'te veel verdeeld'}`, actie: 'Wijzig' });
+    } else if (gbCode(t.gb) === '7000') {
+      uit.push({ soort: 'soort', tx: t, reden: 'Staat op 7000 maar is een privé-opname: kan niet aan artikelen gekoppeld worden. Controleer de soort via Bewerk', actie: 'Bewerk' });
+    } else if (LEVERANCIER.test(`${t.naam || ''} ${t.omschr || ''}`) && !rg.length) {
+      const privé = String(t.type).startsWith('prive');
+      uit.push({ soort: 'verkeerd', tx: t, reden: `${privé ? 'Staat als privé-boeking' : 'Staat'} op grootboek ${gbCode(t.gb) || '—'}, niet op 7000. Zet het via Bewerk op 7000 (uitgave) om het te kunnen koppelen; is het echt privé, dan hoort het hier niet`, actie: 'Bewerk' });
+    }
+  }
+  for (const r of regels().inkopen) {
+    if (!inJaar(r.datum)) continue;
+    if (!artikelVan(r.artikelId)) uit.push({ soort: 'weesArtikel', tx: r.txId ? alle.find(t => String(t.id) === String(r.txId)) || null : null, regel: r,
+      reden: `Koppeling naar een artikel dat niet meer bestaat (${Math.abs(Number(r.aantal) || 0)} stuks, ${fmt(Math.abs(Number(r.bedrag) || 0))})`, actie: r.txId ? 'Wijzig' : '' });
+    else if (r.txId && !txIds.has(String(r.txId))) uit.push({ soort: 'weesBetaling', tx: null, regel: r,
+      reden: `${artikelVan(r.artikelId).artikel}: de bankbetaling bij deze regel bestaat niet meer (bijv. verwijderd of gesplitst). Pas de regel aan bij het artikel`, actie: 'Artikel' });
+  }
+  return uit.sort((a, b) => String((b.tx || b.regel).datum).localeCompare(String((a.tx || a.regel).datum)));
+}
+
+let kcJaar = null;
+export function zetKoppelControleJaar(j) { kcJaar = j; openKoppelControle(); }
+export function openKoppelControle() {
+  const jaar = kcJaar || String(state.huidigJaar && state.huidigJaar !== 'all' ? state.huidigJaar : lopendJaar());
+  const jaren = [...new Set([...[...state.HIST_TX, ...state.TX].map(t => String(t.datum).slice(0, 4)), jaar])].filter(Boolean).sort().reverse();
+  const lijst = koppelProblemen(jaar);
+  const KOP = { open: 'Nog niet gekoppeld', deels: 'Gedeeltelijk gekoppeld', verkeerd: 'Staat niet op 7000', soort: 'Verkeerde soort', weesArtikel: 'Artikel bestaat niet meer', weesBetaling: 'Betaling bestaat niet meer' };
+  const rij = x => {
+    const t = x.tx, d = (t || x.regel).datum;
+    const knop = !x.actie ? '' : x.soort === 'verkeerd' || x.soort === 'soort'
+      ? `<button type="button" class="btn-details" onclick="sluitArtikelVenster();bewerkBoeking('${esc(String(t.id))}')">Bewerk</button>`
+      : x.soort === 'weesBetaling' ? `<button type="button" class="btn-details" onclick="openArtikelRegels('${esc(String(x.regel.artikelId))}')">Artikel</button>`
+      : `<button type="button" class="btn-details" onclick="openInkoopVerwerken('${esc(String(t.id))}')">${esc(x.actie)}</button>`;
+    return `<tr><td>${esc(String(d).slice(8, 10) + '-' + String(d).slice(5, 7))}</td>
+      <td>${esc(t ? (t.naam || '—') : (artikelVan(x.regel.artikelId)?.artikel || '—'))}${t?.omschr ? `<div class="muted" style="font-size:12px">${esc(String(t.omschr).slice(0, 40))}</div>` : ''}</td>
+      <td style="text-align:right;white-space:nowrap">${t ? fmt(t.bedrag) : '—'}</td>
+      <td style="font-size:13px"><strong>${KOP[x.soort]}</strong><div class="muted">${esc(x.reden)}</div></td>
+      <td style="text-align:right">${knop}</td></tr>`;
+  };
+  const tel = Object.keys(KOP).map(k => [k, lijst.filter(x => x.soort === k).length]).filter(([, n]) => n);
+  toonVenster(`
+    <div class="pm-kop"><div><h3 style="margin:0">Niet te koppelen betalingen</h3>
+      <div class="pm-sub">${lijst.length ? `${lijst.length} punt${lijst.length === 1 ? '' : 'en'} in ${esc(jaar)}: ${tel.map(([k, n]) => `${n}× ${KOP[k].toLowerCase()}`).join(' · ')}` : `Niets openstaand in ${esc(jaar)}`}</div></div>
+      <button type="button" class="pm-kruis" data-ar-sluit aria-label="Sluiten">×</button></div>
+    <div class="pm-inhoud">
+      <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">
+        <select onchange="zetKoppelControleJaar(this.value)" aria-label="Jaar">${jaren.map(y => `<option${y === jaar ? ' selected' : ''}>${esc(y)}</option>`).join('')}</select>
+        <span class="muted" style="font-size:13px">Alleen lezen: hier verandert niets tot je zelf een knop gebruikt.</span></div>
+      <table class="pm-tabel"><thead><tr><th>Datum</th><th>Naam</th><th style="text-align:right">Bedrag</th><th>Reden</th><th></th></tr></thead>
+        <tbody>${lijst.map(rij).join('') || '<tr><td colspan="5" class="muted" style="padding:14px">Alle inkoop- en retourbetalingen hangen goed aan artikelen.</td></tr>'}</tbody></table>
+    </div>`, true);
 }
 
 // Voor bestellingen.js (importvenster): dezelfde hulpmiddelen, zodat daar precies dezelfde inkoopregels ontstaan.

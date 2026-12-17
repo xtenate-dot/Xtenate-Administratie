@@ -2,7 +2,7 @@
 // De logica staat in partijen.js, zodat debiteuren en crediteuren elkaars
 // knoppen niet meer kapen.
 
-import { tekenPartijen } from './partijen.js?v=20261212g';
+import { tekenPartijen } from './partijen.js?v=20261212h';
 
 const opties = {
   lijstId: 'debiteuren-list',

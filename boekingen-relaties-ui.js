@@ -19,13 +19,13 @@
 // je moet er bewust voor kiezen welke boekingen je meeneemt, omdat de
 // suggestie zelf minder betrouwbaar is.
 
-import { esc, fmt, ddmm } from './helpers.js?v=20261212g';
-import { zoekRelaties, maakRelatie } from './relaties.js?v=20261212g';
+import { esc, fmt, ddmm } from './helpers.js?v=20261212h';
+import { zoekRelaties, maakRelatie } from './relaties.js?v=20261212h';
 import {
   berekenIbanClusters, afwijsIbanCluster, afgewezenIbanClusters, herstelIbanCluster,
   berekenTekstClusters, afwijsTekstCluster, afgewezenTekstClusters, herstelTekstCluster,
   bevestigCluster
-} from './boekingen-relaties.js?v=20261212g';
+} from './boekingen-relaties.js?v=20261212h';
 
 let sluitHuidige = null;
 

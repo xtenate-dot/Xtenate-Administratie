@@ -436,3 +436,9 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Gebruikt in: pot van `inkoopprijzenUitBank` (eruit), `aangifteModel` (inkoopwaarde + regel "Inkoop direct als kosten"), `aangifteVelden` (veld Inkoop), Belasting-pagina (rij + aandachtspunt), `inkoopOverzicht` (aftrekbaar). Daardoor ook Periode, Jaarafsluiting, Boekhouder-pakket, Dashboard.
 - `inkoopOverzicht`: voorraadrij rekent nu met netto ingekocht (min terugbetalingen op 7000); voorheen bleef een retour altijd als "nog te verdelen" staan.
 - Alles op Ja: cijfers ongewijzigd (getest). Test: `/home/claude/test/stap3-test.mjs`.
+
+## v20261212h — Stap 4 van 4: overzicht "Niet te koppelen betalingen" (Sonnet)
+- Voorraad → Rendement → knop "Niet te koppelen betalingen" (`openKoppelControle`, `koppelProblemen(jaar)` in `artikelregels.js`). Alleen lezen, per jaar, met reden en knop (Inkoop/Retour/Wijzig/Bewerk/Artikel).
+- Redenen: nog niet gekoppeld (7000 uitgave of retour) · gedeeltelijk/te veel gekoppeld (som regels ≠ bedrag) · AliExpress/Alibaba-boeking die niet op 7000 staat (ook privé-600) · privé-opname op 7000 · koppeling naar verwijderd artikel · koppeling naar verdwenen betaling.
+- Test: `/home/claude/test/stap4-test.mjs`. Nieuwe-wensen-reeks van 17-12 (stap 1–4) is hiermee klaar.
+- Nog bij jou: de resterende bankregels doorlopen met dit overzicht; Bol-bestellingen afmaken (verkocht-aantallen), Alibaba €686,93, 25 orders zonder productregel, belastingcontrole in januari (Opus).
