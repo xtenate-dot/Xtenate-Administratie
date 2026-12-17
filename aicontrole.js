@@ -8,10 +8,10 @@
 // zonder markering, en "activa" alleen bij een kostenboeking vanaf de grens. De uitkomst is alleen een lijst om na te
 // lopen: er wordt niets aangepast en niets opgeslagen.
 
-import { state, btwVerlegdVan } from './storage.js?v=20261212h';
-import { esc, fmt, gbCode, isOmzet, weergaveNaam } from './helpers.js?v=20261212h';
-import { txVanJaar } from './jaren.js?v=20261212h';
-import { vraagAi, leesJson, zorgVoorAi } from './ai.js?v=20261212h';
+import { state, btwVerlegdVan } from './storage.js?v=20261212i';
+import { esc, fmt, gbCode, isOmzet, weergaveNaam } from './helpers.js?v=20261212i';
+import { txVanJaar } from './jaren.js?v=20261212i';
+import { vraagAi, leesJson, zorgVoorAi } from './ai.js?v=20261212i';
 
 const el = id => document.getElementById(id);
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;

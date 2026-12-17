@@ -8,22 +8,43 @@
 // nodig is. Alle gebruikte functies zijn alleen-lezend; deze module wijzigt
 // nooit data.
 
-import { draaiControles } from './controle.js?v=20261212h';
-import { factuurSamenvatting } from './facturen.js?v=20261212h';
-import { esc, fmt } from './helpers.js?v=20261212h';
-import { standaardMinVoorraad, state } from './storage.js?v=20261212h';
-import { telInbox } from './bankinbox.js?v=20261212h';
-import { onverwerkteInkoop } from './artikelregels.js?v=20261212h';
-import { berekenJaarMetrics, berekenBanksaldo, vorigJaarMetrics, berekenVoorraad, kpi, kpiTrend } from './dashboard.js?v=20261212h';
-import { txVanJaar, lopendJaar } from './jaren.js?v=20261212h';
-import { charts, cssVar, dc, baseOpts, lijn } from './charts.js?v=20261212h';
-import { korStatus } from './kor.js?v=20261212h';
-import { leesBolFacturen, perMaand } from './bol-facturen.js?v=20261212h';
-import { backupHerinnering, verbergBackupHerinnering } from './backupstatus.js?v=20261212h';
-import { totaalBonnetjes } from './bonnetjes.js?v=20261212h';
-import { fmtKort, isInkomst, isOmzet, ddmm, weergaveNaam } from './helpers.js?v=20261212h';
+import { draaiControles } from './controle.js?v=20261212i';
+import { factuurSamenvatting } from './facturen.js?v=20261212i';
+import { esc, fmt } from './helpers.js?v=20261212i';
+import { standaardMinVoorraad, state } from './storage.js?v=20261212i';
+import { telInbox } from './bankinbox.js?v=20261212i';
+import { onverwerkteInkoop } from './artikelregels.js?v=20261212i';
+import { nogTeVerwerken } from './bolartikelen.js?v=20261212i';
+import { leesBestellingen } from './bol.js?v=20261212i';
+import { berekenJaarMetrics, berekenBanksaldo, vorigJaarMetrics, berekenVoorraad, kpi, kpiTrend } from './dashboard.js?v=20261212i';
+import { txVanJaar, lopendJaar } from './jaren.js?v=20261212i';
+import { charts, cssVar, dc, baseOpts, lijn } from './charts.js?v=20261212i';
+import { korStatus } from './kor.js?v=20261212i';
+import { leesBolFacturen, perMaand } from './bol-facturen.js?v=20261212i';
+import { backupHerinnering, verbergBackupHerinnering } from './backupstatus.js?v=20261212i';
+import { totaalBonnetjes } from './bonnetjes.js?v=20261212i';
+import { fmtKort, isInkomst, isOmzet, ddmm, weergaveNaam } from './helpers.js?v=20261212i';
 
 const el = id => document.getElementById(id);
+
+// ─── Bol-verkopen die nog niet in de voorraad staan ───────────────────────
+
+/** Zuivere telling uit nogTeVerwerken(): artikelen en stuks (alleen wat erbij komt) die nog wachten. */
+export function bolWachtTelling(nieuw) {
+  const lijst = (nieuw || []).filter(n => Number(n.delta) > 0);
+  return { artikelen: lijst.length, stuks: lijst.reduce((s, n) => s + Number(n.delta), 0) };
+}
+
+// De bestellingen komen uit Supabase en zijn groot: een paar minuten onthouden, zodat Home snel blijft.
+let bolCache = { t: 0, best: null };
+async function bolBestellingenKort() {
+  if (bolCache.best && Date.now() - bolCache.t < 5 * 60 * 1000) return bolCache.best;
+  const best = await leesBestellingen();
+  bolCache = { t: Date.now(), best };
+  return best;
+}
+export function wisBolCache() { bolCache = { t: 0, best: null }; }
+if (typeof window !== 'undefined') window.wisBolHomeCache = wisBolCache;
 
 // ─── Kleine, alleen-lezende tellers ────────────────────────────────────────
 
@@ -374,7 +395,7 @@ export function backupKaart(nu = new Date()) {
 window.verbergBackupMelding = () => { verbergBackupHerinnering(); renderPortaal(); };
 window.downloadBackupVanHome = async () => {
   try {
-    const { exporteerNaarExcel } = await import('./export.js?v=20261212h');
+    const { exporteerNaarExcel } = await import('./export.js?v=20261212i');
     exporteerNaarExcel(homeJaar());   // noteert zelf de datum van de download
   } catch (e) {
     console.error('Reservekopie downloaden mislukt:', e);
@@ -497,6 +518,20 @@ export function renderPortaal() {
   }
   zetBanner(punten);
   vulBolKaart();
+
+  // Nieuwe Bol-verkopen: ook uit Supabase, dus pas daarna. Alleen gekoppelde artikelen tellen mee.
+  bolBestellingenKort().then(best => {
+    const t = bolWachtTelling(nogTeVerwerken(best));
+    if (!t.stuks || document.getElementById('home-todo-bol')) return;
+    const lijst = document.getElementById('home-todo-lijst');
+    if (!lijst) return;
+    const tekst = `${t.stuks} nieuwe Bol-${t.stuks === 1 ? 'verkoop' : 'verkopen'} (${t.artikelen} artikel${t.artikelen === 1 ? '' : 'en'}) wachten op je voorraad`;
+    lijst.insertAdjacentHTML('afterbegin', taak(tekst, 'bol').replace('<li>', '<li id="home-todo-bol">'));
+    const leeg = document.getElementById('home-todo-leeg');
+    if (leeg) leeg.style.display = 'none';
+    punten.unshift({ tekst, knop: 'Naar Bol.com', actie: "gaNaar('bol')" });
+    zetBanner(punten);
+  }).catch(() => { /* geen Bol-gegevens of geen verbinding: dan geen melding */ });
 
   // De bank-inbox komt uit Supabase en wordt daarom pas daarna toegevoegd.
   telInbox().then(n => {

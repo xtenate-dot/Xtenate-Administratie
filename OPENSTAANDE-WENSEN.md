@@ -442,3 +442,8 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Redenen: nog niet gekoppeld (7000 uitgave of retour) · gedeeltelijk/te veel gekoppeld (som regels ≠ bedrag) · AliExpress/Alibaba-boeking die niet op 7000 staat (ook privé-600) · privé-opname op 7000 · koppeling naar verwijderd artikel · koppeling naar verdwenen betaling.
 - Test: `/home/claude/test/stap4-test.mjs`. Nieuwe-wensen-reeks van 17-12 (stap 1–4) is hiermee klaar.
 - Nog bij jou: de resterende bankregels doorlopen met dit overzicht; Bol-bestellingen afmaken (verkocht-aantallen), Alibaba €686,93, 25 orders zonder productregel, belastingcontrole in januari (Opus).
+
+## v20261212i — Reeks 18-12 Stap 1 van 4: Home-melding nieuwe Bol-verkopen (Sonnet)
+- Plan van de gebruiker (akkoord 17-12): 1 Home-melding Bol · 2 Responsive CSS (menu 721–1080 px smal, tabellen in vensters scrollbaar, knoppen omvouwen) · 3 Bol-koppeling in bulk (betere woordmatch + AI-voorstel Haiku met vinkjes) · 4 Filament: rekening 7030 als grondstofrekening koppelbaar (Opus; gebruiker maakt 7030 zelf aan in Beheer → Grootboek).
+- "25 orders zonder productregel" waren oude AliExpress-bestellingen en zijn door de gebruiker al verwerkt; voor Bol gaat het alleen om EAN's/titels matchen.
+- Stap 1: `home.js` `bolWachtTelling`, melding "N nieuwe Bol-verkopen (M artikelen) wachten op je voorraad" in "Nog te doen" + banner, via `nogTeVerwerken` (alleen gekoppelde EAN's, alleen wat erbij komt). Bestellingen 5 min gecachet; `window.wisBolHomeCache` na ophalen in bol-ui. Test: `/home/claude/test/bolhome-test.mjs`.
