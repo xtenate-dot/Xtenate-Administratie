@@ -1,14 +1,14 @@
 // belasting.js — Belasting-pagina (indicatieve IB-berekening).
 
-import { splitsLoten } from './hnvilot.js?v=20261212f';
-import { tarievenVoor, ibDetail, pct, zelfstandigenaftrekAan, zetZelfstandigenaftrek, bewaarTarieven, herstelStandaardTarieven } from './tarieven.js?v=20261212f';
-import { lopendJaar, txVanJaar } from './jaren.js?v=20261212f';
-import { charts, dc, kleurVoorGb } from './charts.js?v=20261212f';
-import { ddmm, fmt, gbCode, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isPriveBetaaldeKost, isUitgave, inkoopTotalen, isRetourRegel, retourTeltMee } from './helpers.js?v=20261212f';
-import { downloadModelPdf } from './pdf.js?v=20261212f';
-import { state, grootboekNamen } from './storage.js?v=20261212f';
-import { kmAftrek, kmTarief, totaalKmVanJaar } from './km.js?v=20261212f';
-import { totaalAfschrijvingVanJaar } from './activa.js?v=20261212f';
+import { splitsLoten } from './hnvilot.js?v=20261212g';
+import { tarievenVoor, ibDetail, pct, zelfstandigenaftrekAan, zetZelfstandigenaftrek, bewaarTarieven, herstelStandaardTarieven } from './tarieven.js?v=20261212g';
+import { lopendJaar, txVanJaar } from './jaren.js?v=20261212g';
+import { charts, dc, kleurVoorGb } from './charts.js?v=20261212g';
+import { ddmm, fmt, gbCode, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isPriveBetaaldeKost, isUitgave, inkoopTotalen, isRetourRegel, retourTeltMee } from './helpers.js?v=20261212g';
+import { downloadModelPdf } from './pdf.js?v=20261212g';
+import { state, grootboekNamen } from './storage.js?v=20261212g';
+import { kmAftrek, kmTarief, totaalKmVanJaar } from './km.js?v=20261212g';
+import { totaalAfschrijvingVanJaar } from './activa.js?v=20261212g';
 
 
 /** Sleutel waaronder de handmatige posten van één jaar staan opgeslagen. */
@@ -331,6 +331,14 @@ export function inkoopprijzenUitBank(alleTX, covers) {
     }
   }
 
+  // Inkoop van "Nee"-artikelen is directe kosten (zie directeVoorraadInkoop): niet over de handelsvoorraad verdelen.
+  const direct = directeVoorraadInkoop(alleTX, covers);
+  for (const [gb, perJr] of Object.entries(direct.perGbJaar)) {
+    if (!gewogen[gb]) continue;
+    bedrag[gb] = bedrag[gb] || {};
+    for (const [jr, b] of Object.entries(perJr)) bedrag[gb][jr] = (bedrag[gb][jr] || 0) - b;
+  }
+
   const uit = {};
   for (const gb of Object.keys(gewogen)) {
     const jaren = {};
@@ -351,6 +359,57 @@ export function inkoopprijzenUitBank(alleTX, covers) {
     };
   }
   return uit;
+}
+
+/**
+ * Inkoop op een voorraadrekening (7000) die METEEN als kosten telt, per jaar van betalen ("Telt mee als
+ * handelsvoorraad: Nee"):
+ *  1. gekoppelde inkoop (Inkoop/Retour verwerken) van een artikel dat geen handelsvoorraad is;
+ *  2. staan álle artikelen van die rekening op "Nee", dan is al het geld op die rekening direct kosten
+ *     (er is dan geen handelsvoorraad die het kan dragen).
+ * Ongekoppelde inkoop terwijl er óók artikelen op "Ja" staan, blijft in de gemiddelde prijs van de
+ * handelsvoorraad: de app kan niet weten welk deel bij het "Nee"-artikel hoort.
+ * Dit geld gaat uit de pot van inkoopprijzenUitBank, zodat het nooit dubbel telt.
+ */
+export function directeVoorraadInkoop(alleTX, covers) {
+  const vrd = voorraadRekeningen();
+  const lijst = covers || [];
+  const heleRekening = vrd.filter(gb => {
+    const arts = lijst.filter(a => inkoopRekeningVan(a) === gb);
+    return arts.length > 0 && arts.every(a => !isHandelsvoorraad(a));
+  });
+  const perJaar = {}, perGbJaar = {};
+  const voeg = (gb, jr, b) => {
+    perGbJaar[gb] = perGbJaar[gb] || {};
+    perGbJaar[gb][jr] = (perGbJaar[gb][jr] || 0) + b;
+    perJaar[jr] = (perJaar[jr] || 0) + b;
+  };
+  for (const t of alleTX || []) {
+    const gb = gbCode(t.gb);
+    if (!heleRekening.includes(gb)) continue;
+    const uit = isKostenBoeking(t);
+    if (!uit && !isKostenTerugbetaling(t)) continue;
+    voeg(gb, String(t.datum || '').slice(0, 4), (uit ? 1 : -1) * (Number(t.bedrag) || 0));
+  }
+  const txVan = new Map((alleTX || []).map(t => [String(t.id), t]));
+  for (const art of lijst) {
+    if (isHandelsvoorraad(art)) continue;
+    for (const r of state.ARTIKELREGELS?.inkopen || []) {
+      if (String(r.artikelId) !== String(art.id) || !r.txId) continue;
+      const tx = txVan.get(String(r.txId));
+      if (!tx) continue;
+      const gb = gbCode(tx.gb);
+      if (!vrd.includes(gb) || heleRekening.includes(gb)) continue;   // al helemaal meegeteld onder 2
+      voeg(gb, String(tx.datum || '').slice(0, 4), Number(r.bedrag) || 0);
+    }
+  }
+  return { perJaar, perGbJaar, heleRekening };
+}
+
+/** Het bedrag uit directeVoorraadInkoop voor één jaar (of 'all'), optioneel voor één rekening. */
+export function directeInkoopVan(direct, jaar, gb = null) {
+  const bron = gb ? (direct.perGbJaar[gb] || {}) : direct.perJaar;
+  return jaar === 'all' ? Object.values(bron).reduce((s, b) => s + b, 0) : (bron[String(jaar)] || 0);
 }
 
 /**
@@ -549,7 +608,9 @@ export function renderBelasting() {
   // verandert er dan niets aan de rest van deze berekening.
   const activaBedrag = totaalAfschrijvingVanJaar(jaar);
 
-  const kostenAftrekbaar = kostenOverig + hnviAftrekbaar + voorraadCogs + handmatigTotaal + kmBedrag + activaBedrag;
+  // "Handelsvoorraad: Nee": inkoop telt meteen als kosten (zelfde functie als de aangifte).
+  const directeInkoop = directeInkoopVan(directeVoorraadInkoop(alleTX, state.COVERS), jaar);
+  const kostenAftrekbaar = kostenOverig + hnviAftrekbaar + voorraadCogs + directeInkoop + handmatigTotaal + kmBedrag + activaBedrag;
   const winst = omzetTotal - kostenAftrekbaar;
 
   // Jaarprojectie op basis van huidige maanden
@@ -736,10 +797,10 @@ export function renderBelasting() {
     });
   }
 
-  if (voorraadInkoopBank > 0 && voorraadCogs === 0) {
+  if (voorraadInkoopBank - directeInkoop > 0.005 && voorraadCogs === 0) {
     punten.push({
       soort: 'waarschuwing',
-      tekst: `Er is dit jaar ${fmt(voorraadInkoopBank)} ingekocht op ${vrdRek.join(' en ')}, maar er staat geen enkel verkocht artikel met een inkoopprijs tegenover. Die inkoop telt nu nergens als kosten, waardoor je winst te hoog uitkomt. Vul bij Voorraad de inkoopprijs en het aantal verkochte stuks in.`
+      tekst: `Er is dit jaar ${fmt(voorraadInkoopBank - directeInkoop)} ingekocht op ${vrdRek.join(' en ')}, maar er staat geen enkel verkocht artikel met een inkoopprijs tegenover. Die inkoop telt nu nergens als kosten, waardoor je winst te hoog uitkomt. Vul bij Voorraad de inkoopprijs en het aantal verkochte stuks in.`
     });
   }
 
@@ -781,12 +842,13 @@ export function renderBelasting() {
     <div class="ib-row"><span>Overige kosten & inkoop</span><span class="neg">– ${fmt(kostenOverig)}</span></div>
     <div class="ib-row"><span>HNVI inkoop (verkochte loten)</span><span class="neg">– ${fmt(hnviAftrekbaar)}</span></div>
     <div class="ib-row"><span>Voorraad (inkoopprijs verkochte artikelen)</span><span class="neg">– ${fmt(voorraadCogs)}</span></div>
+    ${Math.abs(directeInkoop) > 0.005 ? `<div class="ib-row"><span>Inkoop direct als kosten (handelsvoorraad: Nee)</span><span class="neg">– ${fmt(directeInkoop)}</span></div>` : ''}
     ${handmatig.map(k => `<div class="ib-row"><span>${escHtml(k.label) || 'Overige post'}</span><span class="neg">– ${fmt(Number(k.bedrag) || 0)}</span></div>`).join('')}
     ${kmBedrag > 0 ? `<div class="ib-row"><span>Kilometervergoeding (${totaalKmVanJaar(jaar).toLocaleString('nl-NL')} km × ${fmt(kmTarief())})</span><span class="neg">– ${fmt(kmBedrag)}</span></div>` : ''}
     ${activaBedrag > 0 ? `<div class="ib-row"><span>Afschrijving bedrijfsmiddelen</span><span class="neg">– ${fmt(activaBedrag)}</span></div>` : ''}
     <div class="ib-row" style="color:var(--text-secondary);font-size:12px"><span>HNVI inkoop (voorraad, niet aftrekbaar)</span><span>${fmt(hnviNietAftrekbaar)}</span></div>
     <div class="ib-row" style="color:var(--text-secondary);font-size:12px"><span>Voorraad nog op de plank (bezitting)</span><span>${fmt(voorraadEind)}</span></div>
-    ${voorraadInkoopBank > 0 ? `<div class="ib-row" style="color:var(--text-secondary);font-size:12px"><span>Inkoop voorraad dit jaar (${vrdRek.join(', ')}) — geen kostenpost</span><span>${fmt(voorraadInkoopBank)}</span></div>` : ''}
+    ${voorraadInkoopBank - directeInkoop > 0.005 ? `<div class="ib-row" style="color:var(--text-secondary);font-size:12px"><span>Inkoop voorraad dit jaar (${vrdRek.join(', ')}) — geen kostenpost</span><span>${fmt(voorraadInkoopBank - directeInkoop)}</span></div>` : ''}
     <div class="ib-row"><span style="font-weight:600">Winst / verlies</span><span style="font-weight:600" class="${winst>=0?'pos':'neg'}">${fmt(winst)}</span></div>
     ${winst > 0 ? `
     ${ibd.aftrek > 0 ? `<div class="ib-row"><span>Zelfstandigenaftrek ${escHtml(jaar)}</span><span class="neg">– ${fmt(ibd.aftrek)}</span></div>` : ''}
@@ -994,7 +1056,7 @@ const VELD_VOLGORDE = [
  * Geeft per veld het bedrag plus de rekeningen waar het uit is opgebouwd,
  * zodat je een bedrag altijd terug kunt zoeken in je grootboek.
  */
-export function aangifteVelden(belTX, { cogs = 0, hnviInkoop = 0, handmatig = [], kmBedrag = 0, activaBedrag = 0 } = {}) {
+export function aangifteVelden(belTX, { cogs = 0, hnviInkoop = 0, directeInkoop = 0, handmatig = [], kmBedrag = 0, activaBedrag = 0 } = {}) {
   const GBNM = grootboekNamen();
   const velden = {};
   const voegToe = (veld, bedrag, bron) => {
@@ -1020,6 +1082,7 @@ export function aangifteVelden(belTX, { cogs = 0, hnviInkoop = 0, handmatig = []
   // Inkoop is de inkoopwaarde van wat verkocht is, niet wat je betaalde.
   if (cogs > 0) voegToe('Inkoop', cogs, 'voorraad — verkochte artikelen');
   if (hnviInkoop > 0) voegToe('Inkoop', hnviInkoop, 'HNVI — verkochte loten');
+  if (Math.abs(directeInkoop) > 0.005) voegToe('Inkoop', directeInkoop, 'inkoop zonder handelsvoorraad — direct kosten');
 
   for (const k of handmatig || []) {
     const bedrag = Number(k.bedrag) || 0;
@@ -1063,6 +1126,7 @@ export function inkoopOverzicht(jaar = gekozenJaar()) {
   // Voorraadrekeningen via de artikelen
   const prijzen = inkoopprijzenUitBank(alleTX, state.COVERS);
   const artikelen = (state.COVERS || []).filter(isHandelsvoorraad);
+  const direct = directeVoorraadInkoop(alleTX, state.COVERS);
   for (const gb of voorraadRekeningen()) {
     const eigen = artikelen.filter(a => inkoopRekeningVan(a) === gb);
     let kosten = 0, voorraad = 0, stuksVerkocht = 0, stuksVoorraad = 0;
@@ -1076,12 +1140,16 @@ export function inkoopOverzicht(jaar = gekozenJaar()) {
       kosten += prijs * verkocht; voorraad += prijs * over;
       stuksVerkocht += verkocht; stuksVoorraad += over;
     }
-    const ingekocht = bank(gb);
-    if (!ingekocht && !kosten && !voorraad) continue;
+    // Netto: betaald min teruggekregen (retouren), anders blijft een retour altijd "nog te verdelen".
+    const ingekocht = bank(gb) - belTX.filter(t => isKostenTerugbetaling(t) && gbCode(t.gb) === gb).reduce((s, t) => s + (Number(t.bedrag) || 0), 0);
+    const directKosten = directeInkoopVan(direct, jaar, gb);
+    if (!ingekocht && !kosten && !voorraad && !directKosten) continue;
+    const dTekst = Math.abs(directKosten) > 0.005 ? `${fmt(directKosten)} direct als kosten (handelsvoorraad: Nee)` : '';
     rijen.push({
-      rekening: gb, naam: namen[gb] || gb, soort: 'voorraad', ingekocht, aftrekbaar: kosten, voorraad,
-      teVerdelen: ingekocht - kosten - voorraad,
-      opmerking: eigen.length ? `${stuksVerkocht} stuks verkocht, ${stuksVoorraad} op voorraad` : 'geen artikelen met aantallen ingevoerd: deze inkoop telt nog nergens mee'
+      rekening: gb, naam: namen[gb] || gb, soort: 'voorraad', ingekocht, aftrekbaar: kosten + directKosten, voorraad,
+      teVerdelen: ingekocht - kosten - directKosten - voorraad,
+      opmerking: [eigen.length ? `${stuksVerkocht} stuks verkocht, ${stuksVoorraad} op voorraad`
+        : (direct.heleRekening.includes(gb) ? '' : 'geen artikelen met aantallen ingevoerd: deze inkoop telt nog nergens mee'), dTekst].filter(Boolean).join(' · ')
     });
   }
 
@@ -1162,14 +1230,16 @@ export function aangifteModel(jaar = gekozenJaar()) {
   const kmBedrag = kmAftrek(jaar) || 0;
   // Afschrijving op bedrijfsmiddelen: zonder enig activum is dit gewoon 0.
   const activaBedrag = totaalAfschrijvingVanJaar(jaar);
-  const inkoopwaarde = cogs + hnviInkoop;
+  // "Handelsvoorraad: Nee": inkoop telt meteen als kosten in het jaar van betalen.
+  const directeInkoop = directeInkoopVan(directeVoorraadInkoop([...state.HIST_TX, ...state.TX], state.COVERS), jaar);
+  const inkoopwaarde = cogs + hnviInkoop + directeInkoop;
   const overigeKosten = kostenOverig + handmatig.reduce((s, k) => s + (Number(k.bedrag) || 0), 0) + kmBedrag + activaBedrag;
   const winst = omzet - inkoopwaarde - overigeKosten;
   const ibd = ibDetail(winst, jaar, { metMkb: inkomenssoort() !== 'overig' });
   const mkb = ibd.mkb;
   const belastbaar = ibd.belastbaar;
 
-  const velden = aangifteVelden(belTX, { cogs, hnviInkoop, handmatig, kmBedrag, activaBedrag });
+  const velden = aangifteVelden(belTX, { cogs, hnviInkoop, directeInkoop, handmatig, kmBedrag, activaBedrag });
   const omzetSplit = nettoOmzet(belTX);
 
   // Het document als blokken, niet als kant-en-klare tekst. Zo kunnen het
@@ -1187,6 +1257,7 @@ export function aangifteModel(jaar = gekozenJaar()) {
       { type: 'kop', tekst: 'Inkoopwaarde van de omzet' },
       { type: 'regel', label: 'Verkochte voorraad', bedrag: cogs },
       { type: 'regel', label: 'Verkochte HNVI-loten', bedrag: hnviInkoop },
+      ...(Math.abs(directeInkoop) > 0.005 ? [{ type: 'regel', label: 'Inkoop direct als kosten (geen handelsvoorraad)', bedrag: directeInkoop }] : []),
       { type: 'regel', label: 'Totaal inkoopwaarde', bedrag: inkoopwaarde, totaal: true },
 
       { type: 'kop', tekst: 'Overige bedrijfskosten' },

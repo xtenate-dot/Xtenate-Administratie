@@ -1,23 +1,23 @@
 // voorraad.js — Voorraad: kerncijfers, groepen per tab en voorraad per jaar.
 
-import { inkoopTotalen, esc, fmt, gbCode } from './helpers.js?v=20261212f';
-import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261212f';
+import { inkoopTotalen, esc, fmt, gbCode } from './helpers.js?v=20261212g';
+import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261212g';
 import {
   standaardMinVoorraad, groepId, groepNaam, saveCoversData, saveGroepen, standaardGroep, state,
   grootboekNamen
-} from './storage.js?v=20261212f';
-import { maakSorteerbaar } from './tables.js?v=20261212f';
-import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad, inkoopprijzenUitBank } from './belasting.js?v=20261212f';
+} from './storage.js?v=20261212g';
+import { maakSorteerbaar } from './tables.js?v=20261212g';
+import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad, inkoopprijzenUitBank } from './belasting.js?v=20261212g';
 import {
   bankPrijzenNu, inkoopprijsVan as _inkoopprijsVan, verkoopprijsVan,
   inkoopwaardeVan as _inkoopwaardeVan, verkoopwaardeVan as _verkoopwaardeVan,
   margeVan as _margeVan, omzetVan as _omzetVan, totalenVan
-} from './voorraadwaarde.js?v=20261212f';
-import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261212f';
-import { downloadModelPdf } from './pdf.js?v=20261212f';
-import { lopendJaar } from './jaren.js?v=20261212f';
-import { losseInkoopBetalingen, koppelInkoopAanArtikel, inkopenVan } from './artikelregels.js?v=20261212f';
-import { meld } from './dialoog.js?v=20261212f';
+} from './voorraadwaarde.js?v=20261212g';
+import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261212g';
+import { downloadModelPdf } from './pdf.js?v=20261212g';
+import { lopendJaar } from './jaren.js?v=20261212g';
+import { losseInkoopBetalingen, koppelInkoopAanArtikel, inkopenVan } from './artikelregels.js?v=20261212g';
+import { meld } from './dialoog.js?v=20261212g';
 
 const el = id => document.getElementById(id);
 
@@ -1144,7 +1144,9 @@ function bankPrijsUitleg({ handelsvoorraad, inkoopGb, jaren, inkoopprijs, artike
   if (handelsvoorraad === false) {
     return {
       kleur: 'var(--semantic-warning-bright)',
-      tekst: 'Geen bankprijs: "Telt mee als handelsvoorraad" staat op Nee. De inkoop is dan meteen kosten, dus er wordt geen voorraadwaarde per stuk berekend. Zet dit op Ja voor een prijs uit de bank.'
+      tekst: '"Telt mee als handelsvoorraad" staat op Nee: de inkoop telt meteen als kosten in het jaar van betalen, zonder voorraadwaarde. '
+        + 'Koppel de betaling aan dit artikel (Inkoop verwerken) zodat de app weet welk bedrag erbij hoort. Staan er ook artikelen op Ja, '
+        + 'dan blijft ongekoppelde inkoop op 7000 in de prijs van de handelsvoorraad; boek zulke spullen anders op een kostenrekening (bijv. 7100).'
     };
   }
   const gb = String(inkoopGb || '7000');

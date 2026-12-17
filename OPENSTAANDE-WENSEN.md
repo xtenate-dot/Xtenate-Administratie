@@ -429,3 +429,10 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Export bewust NIET aangepast: 1910-boekingen staan op de bankbladen mét kolom Rekening, en de import zet ze terug in 1910 (naar "Creditkaart Prive" verplaatsen zou ze bij herimport privé-storting op 1030 maken).
 - Bestaande cijfers veranderen pas als je een retour koppelt (oude handmatige inkoopregels hebben altijd aantal > 0).
 - Test: `/home/claude/test/stap2-test.mjs`.
+
+## v20261212g — Stap 3 van 4: "Handelsvoorraad: Nee" telt echt als directe kosten (Opus)
+- Bug: inkoop op 7000 van een artikel op "Nee" telde nergens (alleen verkochte handelsvoorraad maakte kosten). Staan alle artikelen op Nee, dan verdween het hele 7000-bedrag uit de aangifte.
+- `belasting.js` `directeVoorraadInkoop(alleTX, covers)` + `directeInkoopVan(direct, jaar, gb)`: (1) gekoppelde inkoop/retour van een Nee-artikel = directe kosten in het jaar van betalen; (2) staan álle artikelen van 7000 op Nee, dan is al het netto geld op 7000 directe kosten. Ongekoppelde inkoop bij een mix Ja/Nee blijft in de prijs van de handelsvoorraad (niet te bepalen wat bij Nee hoort) — uitleg in Voorraad zegt dit en raadt 7100 aan voor verpakking e.d.
+- Gebruikt in: pot van `inkoopprijzenUitBank` (eruit), `aangifteModel` (inkoopwaarde + regel "Inkoop direct als kosten"), `aangifteVelden` (veld Inkoop), Belasting-pagina (rij + aandachtspunt), `inkoopOverzicht` (aftrekbaar). Daardoor ook Periode, Jaarafsluiting, Boekhouder-pakket, Dashboard.
+- `inkoopOverzicht`: voorraadrij rekent nu met netto ingekocht (min terugbetalingen op 7000); voorheen bleef een retour altijd als "nog te verdelen" staan.
+- Alles op Ja: cijfers ongewijzigd (getest). Test: `/home/claude/test/stap3-test.mjs`.
