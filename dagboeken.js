@@ -8,12 +8,12 @@
 import {
   state, saveHistTxData, saveTxData, saveRekeningen, saveGrootboek, jaarIsVergrendeld, blokkeerVergrendeld,
   grootboekNamen, grootboekOptgroepen, rekeningenLijst
-} from './storage.js?v=20261212d';
-import { addToPendingQueue, syncPendingQueue, isSupabaseReady } from './supabase-client-v2.js?v=20261212d';
-import { esc, fmt, isInkomst, maandLabel } from './helpers.js?v=20261212d';
-import { lopendJaar, txVanJaar, banksaldoTot, vandaagIso } from './jaren.js?v=20261212d';
-import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261212d';
-import { telInbox } from './bankinbox.js?v=20261212d';
+} from './storage.js?v=20261212e';
+import { addToPendingQueue, syncPendingQueue, isSupabaseReady } from './supabase-client-v2.js?v=20261212e';
+import { esc, fmt, isInkomst, maandLabel } from './helpers.js?v=20261212e';
+import { lopendJaar, txVanJaar, banksaldoTot, vandaagIso } from './jaren.js?v=20261212e';
+import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261212e';
+import { telInbox } from './bankinbox.js?v=20261212e';
 
 const el = id => document.getElementById(id);
 export const VRAAGPOST_GB = '9999';
@@ -127,13 +127,33 @@ export function vinkDagboekAlles(aan) {
   renderDagboeken(true);
 }
 
+/**
+ * Past een boeking bij de zoekterm? Zoekt in naam, omschrijving en grootboek, en op bedrag in elke schrijfwijze:
+ * 20,59 · 20.59 · € 20,59 · 1.234,56 · 1234.56 (een min-teken telt niet mee). Alleen voor de weergave.
+ */
+export function dagboekZoekMatch(t, zoekterm) {
+  const z = String(zoekterm || '').trim().toLowerCase();
+  if (!z) return true;
+  if (`${t.naam || ''} ${t.omschr || ''} ${t.gb || ''}`.toLowerCase().includes(z)) return true;
+  const q = z.replace(/[€\s\u2212-]/g, '');
+  if (!/^[\d.,]+$/.test(q)) return false;
+  const b = Number(t.bedrag);
+  if (!Number.isFinite(b)) return false;
+  const raw = Math.abs(b).toFixed(2);
+  const komma = raw.replace('.', ',');
+  const duizend = komma.replace(/^(\d+),/, (_, h) => h.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',');
+  const varianten = [raw, komma, duizend, String(t.bedrag)];
+  const vragen = [q, q.replace(',', '.'), q.replace('.', ',')];
+  return vragen.some(v => v && varianten.some(x => x.includes(v)));
+}
+
 function lijstRijen() {
   const jaar = jaarKeuze || String(lopendJaar());
   const g = periodeGrenzen(jaar);
   let l = (periode === 'eigen' ? txVanJaar('all') : txVanJaar(jaar)).filter(t => inPeriode(t, g));
   if (gekozen === 'vraagposten') l = l.filter(isVraagpost);
   else l = l.filter(t => String(t.rek) === String(gekozen));
-  if (zoek) l = l.filter(t => `${t.naam || ''} ${t.omschr || ''} ${t.gb} ${t.bedrag}`.toLowerCase().includes(zoek));
+  if (zoek) l = l.filter(t => dagboekZoekMatch(t, zoek));
   return l.sort((a, b) => String(b.datum).localeCompare(String(a.datum)) || String(b.id).localeCompare(String(a.id)));
 }
 

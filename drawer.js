@@ -1,8 +1,8 @@
 // drawer.js — detailpaneel rechts met alle gegevens van één boeking.
 
-import { esc, fmt, isInkomst, rekBadge, weergaveNaam } from './helpers.js?v=20261212d';
-import { state, grootboekNamen, rekeningNamen } from './storage.js?v=20261212d';
-import { bonnetjesRegelHtml } from './bonnetjes.js?v=20261212d';
+import { esc, fmt, isInkomst, rekBadge, weergaveNaam } from './helpers.js?v=20261212e';
+import { state, grootboekNamen, rekeningNamen } from './storage.js?v=20261212e';
+import { bonnetjesRegelHtml } from './bonnetjes.js?v=20261212e';
 
 const TYPE_LABEL = {
   inkomst: 'Inkomst',

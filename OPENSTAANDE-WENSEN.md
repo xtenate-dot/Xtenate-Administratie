@@ -415,3 +415,8 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 ## v20261212d — SQL getest op Postgres 16 + expliciete service_role-rechten
 - `toegang_aanvragen.sql` en `bezoekers.sql` zijn in een wegwerpdatabase (Postgres 16, met nagemaakte rollen anon/authenticated/service_role) uitgevoerd en gedrag-getest: ontdubbelen per dag, bovengrens, wissen van hashes ouder dan 2 dagen met behoud van de dagtotalen, anon/authenticated geweigerd, service_role mag de hash-tabel niet rechtstreeks lezen, statuscontrole. Beide bestanden zijn opnieuw uitvoerbaar.
 - Toegevoegd: `grant ... to service_role` (aanvragen: select/insert/update; bezoeken_dag: select), zodat de functie niet afhangt van Supabase-standaardrechten. **Als `bezoekers.sql` al is uitgevoerd: opnieuw uitvoeren mag; het geeft de extra rechten.** Idem `toegang_aanvragen.sql`.
+
+## v20261212e — Dagboeken: zoeken op bedrag (Stap 1 van 4, nieuwe wensen 17-12)
+- `dagboekZoekMatch` in `dagboeken.js`: zoekt in naam/omschrijving/grootboek én op bedrag in elke schrijfwijze (20,59 · 20.59 · € 20,59 · 1.234,56). Alleen weergave.
+- Afgesproken plan: Stap 2 = privé-creditcard (dagboek Creditcard 1910, uitgave op 7000) + retouren negatief koppelbaar + bestaande privé-stortingen op 7000 koppelbaar (Opus). Stap 3 = vinkje handelsvoorraad "Nee" repareren: inkoop telt dan echt meteen als kosten in het jaar van aankoop (nu verdwijnt die uit de aangifte; Opus). Stap 4 = overzicht "Niet te koppelen betalingen" met reden (Sonnet).
+- Facturen: niets extra's bouwen (besloten).

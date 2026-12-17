@@ -4,11 +4,11 @@
 // en stelt een artikel voor. Je ziet eerst een voorbeeld; pas na "Verwerk" ontstaan de inkoopregels, op precies
 // dezelfde manier als bij "Inkoop verwerken" (txId, bedrag uit de bank). Er verandert niets aan de bank zelf.
 
-import { state } from './storage.js?v=20261212d';
-import { esc, fmt } from './helpers.js?v=20261212d';
-import { lopendJaar } from './jaren.js?v=20261212d';
-import { saveArtikelRegels } from './storage.js?v=20261212d';
-import { inkoopBetalingen, toonVenster, regelsVanTx, verwerkVoorraadVerschil, naInkoopWijziging, nieuwId, artikelVan, r2, artikelRegelsLijst } from './artikelregels.js?v=20261212d';
+import { state } from './storage.js?v=20261212e';
+import { esc, fmt } from './helpers.js?v=20261212e';
+import { lopendJaar } from './jaren.js?v=20261212e';
+import { saveArtikelRegels } from './storage.js?v=20261212e';
+import { inkoopBetalingen, toonVenster, regelsVanTx, verwerkVoorraadVerschil, naInkoopWijziging, nieuwId, artikelVan, r2, artikelRegelsLijst } from './artikelregels.js?v=20261212e';
 
 const MAP_KEY = 'xtenate_bestel_artikel';
 const DAG = 86400000;

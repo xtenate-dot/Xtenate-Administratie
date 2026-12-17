@@ -5,12 +5,12 @@
 // en zet daar de opbrengst per kanaal (Bol.com, Marktplaats, overig) naast.
 // De voorraadtelling zelf (aantal stuks) wordt hier NIET door aangepast; de regels geven alleen prijzen.
 
-import { state, saveArtikelRegels, saveCoversData } from './storage.js?v=20261212d';
-import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212d';
-import { legVast } from './voorraadlog.js?v=20261212d';
-import { esc, fmt } from './helpers.js?v=20261212d';
-import { lopendJaar, vandaagIso } from './jaren.js?v=20261212d';
-import { leesBestellingen } from './bol.js?v=20261212d';
+import { state, saveArtikelRegels, saveCoversData } from './storage.js?v=20261212e';
+import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212e';
+import { legVast } from './voorraadlog.js?v=20261212e';
+import { esc, fmt } from './helpers.js?v=20261212e';
+import { lopendJaar, vandaagIso } from './jaren.js?v=20261212e';
+import { leesBestellingen } from './bol.js?v=20261212e';
 
 export const KANALEN = ['Bol.com', 'Marktplaats', 'Overig'];
 const el = id => document.getElementById(id);
