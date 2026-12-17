@@ -1,18 +1,18 @@
 // bank.js — Bank: alle mutaties per rekening, inclusief transactie-modal.
 
-import {
+import { isInkoopRetour, isKoppelbareInkoop,
   bedragUit, ddmm, esc, fmt, isInkomst, isUitgave, leegVlak, maandLabel, MND_KORT, rekBadge,
   typeBadge, vulMaandSelect, weergaveNaam
-} from './helpers.js?v=20261212e';
+} from './helpers.js?v=20261212f';
 import {
   MAAND_SALDOS, saveHistTxData, saveTxData, state, isBtwPlichtig, zetKostenplaats, kostenplaatsVan, kostenplaatsNamen,
   grootboekNamen, rekeningNamen, grootboekOptgroepen, rekeningenLijst
-, jaarIsVergrendeld, blokkeerVergrendeld, zetBtwVerlegd, btwVerlegdVan} from './storage.js?v=20261212e';
-import { maakSorteerbaar } from './tables.js?v=20261212e';
-import { EERSTE_TX_JAAR, isTxJaar, lopendJaar, txVanJaar, banksaldoTot, jaarVan } from './jaren.js?v=20261212e';
-import { heeftBonnetje, startModalBonnetjes, sluitModalBonnetjes, bewaarWachtende } from './bonnetjes.js?v=20261212e';
-import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261212e';
-import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking } from './facturen.js?v=20261212e';
+, jaarIsVergrendeld, blokkeerVergrendeld, zetBtwVerlegd, btwVerlegdVan} from './storage.js?v=20261212f';
+import { maakSorteerbaar } from './tables.js?v=20261212f';
+import { EERSTE_TX_JAAR, isTxJaar, lopendJaar, txVanJaar, banksaldoTot, jaarVan } from './jaren.js?v=20261212f';
+import { heeftBonnetje, startModalBonnetjes, sluitModalBonnetjes, bewaarWachtende } from './bonnetjes.js?v=20261212f';
+import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261212f';
+import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking } from './facturen.js?v=20261212f';
 
 // Fase 3A: Supabase pending queue
 import {
@@ -20,7 +20,7 @@ import {
   syncPendingQueue,
   pendingQueue,
   isSupabaseReady
-} from './supabase-client-v2.js?v=20261212e';
+} from './supabase-client-v2.js?v=20261212f';
 
 const el = id => document.getElementById(id);
 
@@ -272,9 +272,10 @@ function vindTx(id) {
 
 /** Knopje "Inkoop" bij uitgaven op 7000: artikelen en aantallen bij deze betaling invullen. */
 function inkoopKnop(t) {
-  if (String(t.gb) !== '7000' || t.type !== 'uitgave') return '';
+  if (!isKoppelbareInkoop(t)) return '';
   const klaar = (state.ARTIKELREGELS?.inkopen || []).some(r => String(r.txId) === String(t.id));
-  return ` <button type="button" class="btn-details" style="margin-left:6px;padding:1px 8px;font-size:12px" title="Artikelen en aantallen bij deze inkoop invullen" onclick="openInkoopVerwerken('${esc(String(t.id))}')">${klaar ? 'Inkoop \u2713' : 'Inkoop'}</button>`;
+  const woord = isInkoopRetour(t) ? 'Retour' : 'Inkoop';
+  return ` <button type="button" class="btn-details" style="margin-left:6px;padding:1px 8px;font-size:12px" title="Artikelen en aantallen bij deze ${woord.toLowerCase()} invullen" onclick="openInkoopVerwerken('${esc(String(t.id))}')">${klaar ? woord + ' \u2713' : woord}</button>`;
 }
 
 /**

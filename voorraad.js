@@ -1,23 +1,23 @@
 // voorraad.js — Voorraad: kerncijfers, groepen per tab en voorraad per jaar.
 
-import { esc, fmt, gbCode } from './helpers.js?v=20261212e';
-import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261212e';
+import { inkoopTotalen, esc, fmt, gbCode } from './helpers.js?v=20261212f';
+import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261212f';
 import {
   standaardMinVoorraad, groepId, groepNaam, saveCoversData, saveGroepen, standaardGroep, state,
   grootboekNamen
-} from './storage.js?v=20261212e';
-import { maakSorteerbaar } from './tables.js?v=20261212e';
-import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad, inkoopprijzenUitBank } from './belasting.js?v=20261212e';
+} from './storage.js?v=20261212f';
+import { maakSorteerbaar } from './tables.js?v=20261212f';
+import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad, inkoopprijzenUitBank } from './belasting.js?v=20261212f';
 import {
   bankPrijzenNu, inkoopprijsVan as _inkoopprijsVan, verkoopprijsVan,
   inkoopwaardeVan as _inkoopwaardeVan, verkoopwaardeVan as _verkoopwaardeVan,
   margeVan as _margeVan, omzetVan as _omzetVan, totalenVan
-} from './voorraadwaarde.js?v=20261212e';
-import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261212e';
-import { downloadModelPdf } from './pdf.js?v=20261212e';
-import { lopendJaar } from './jaren.js?v=20261212e';
-import { losseInkoopBetalingen, koppelInkoopAanArtikel, inkopenVan } from './artikelregels.js?v=20261212e';
-import { meld } from './dialoog.js?v=20261212e';
+} from './voorraadwaarde.js?v=20261212f';
+import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261212f';
+import { downloadModelPdf } from './pdf.js?v=20261212f';
+import { lopendJaar } from './jaren.js?v=20261212f';
+import { losseInkoopBetalingen, koppelInkoopAanArtikel, inkopenVan } from './artikelregels.js?v=20261212f';
+import { meld } from './dialoog.js?v=20261212f';
 
 const el = id => document.getElementById(id);
 
@@ -1131,12 +1131,8 @@ export function openCoverModal() {
 function bankPrijsUitleg({ handelsvoorraad, inkoopGb, jaren, inkoopprijs, artikelId }) {
   // Gekoppelde inkoopbetalingen (Inkoop verwerken) gaan in de belasting vóór alles; zie prijsPerStuk.
   if (artikelId != null && handelsvoorraad !== false) {
-    let n = 0, bedrag = 0;
-    for (const r of inkopenVan(artikelId)) {
-      const a = Number(r.aantal), b = Number(r.bedrag);
-      if (a > 0 && Number.isFinite(b) && b > 0) { n += a; bedrag += b; }
-    }
-    if (n > 0) {
+    const { n, bedrag, prijs } = inkoopTotalen(inkopenVan(artikelId));   // retouren tellen mee
+    if (prijs != null) {
       return { kleur: 'var(--semantic-success-bright)',
         tekst: `Uit gekoppelde inkoop: ${fmt(bedrag / n)} per stuk (${fmt(bedrag)} voor ${n} stuks). Deze prijs telt in de belasting bij elk verkocht stuk.` };
     }

@@ -8,12 +8,12 @@
 import {
   state, saveHistTxData, saveTxData, saveRekeningen, saveGrootboek, jaarIsVergrendeld, blokkeerVergrendeld,
   grootboekNamen, grootboekOptgroepen, rekeningenLijst
-} from './storage.js?v=20261212e';
-import { addToPendingQueue, syncPendingQueue, isSupabaseReady } from './supabase-client-v2.js?v=20261212e';
-import { esc, fmt, isInkomst, maandLabel } from './helpers.js?v=20261212e';
-import { lopendJaar, txVanJaar, banksaldoTot, vandaagIso } from './jaren.js?v=20261212e';
-import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261212e';
-import { telInbox } from './bankinbox.js?v=20261212e';
+} from './storage.js?v=20261212f';
+import { addToPendingQueue, syncPendingQueue, isSupabaseReady } from './supabase-client-v2.js?v=20261212f';
+import { esc, fmt, isInkomst, maandLabel, isInkoopRetour, isKoppelbareInkoop } from './helpers.js?v=20261212f';
+import { lopendJaar, txVanJaar, banksaldoTot, vandaagIso } from './jaren.js?v=20261212f';
+import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261212f';
+import { telInbox } from './bankinbox.js?v=20261212f';
 
 const el = id => document.getElementById(id);
 export const VRAAGPOST_GB = '9999';
@@ -212,8 +212,8 @@ export function renderDagboeken(behoudFocus = false, behoudScroll = false) {
     <td>${isVraagpost(t) ? `<span class="badge badge-amber">vraagpost</span> ` : ''}${esc(GB[t.gb] || t.gb || '—')} <span class="muted">${esc(t.gb || '')}</span></td>
     ${gekozen === 'vraagposten' ? `<td class="muted">${esc(dagboekVan(t.rek)?.naam || t.rek || '—')}</td>` : ''}
     <td class="dg-bedragcel">${bedragHtml(t)}</td>
-    <td style="text-align:right;white-space:nowrap">${String(t.gb) === '7000' && t.type === 'uitgave'
-      ? `<button type="button" class="btn-details" title="Artikelen en aantallen bij deze inkoop invullen" onclick="openInkoopVerwerken('${esc(String(t.id))}')">${(state.ARTIKELREGELS?.inkopen || []).some(r => String(r.txId) === String(t.id)) ? 'Inkoop \u2713' : 'Inkoop'}</button> ` : ''}<button type="button" class="btn-details" onclick="bewerkBoeking('${esc(String(t.id))}')">Bewerk</button></td></tr>`;
+    <td style="text-align:right;white-space:nowrap">${isKoppelbareInkoop(t)
+      ? `<button type="button" class="btn-details" title="Artikelen en aantallen bij deze ${isInkoopRetour(t) ? 'retour' : 'inkoop'} invullen" onclick="openInkoopVerwerken('${esc(String(t.id))}')">${isInkoopRetour(t) ? 'Retour' : 'Inkoop'}${(state.ARTIKELREGELS?.inkopen || []).some(r => String(r.txId) === String(t.id)) ? ' \u2713' : ''}</button> ` : ''}<button type="button" class="btn-details" onclick="bewerkBoeking('${esc(String(t.id))}')">Bewerk</button></td></tr>`;
   }
 
   const actief = document.activeElement?.id;

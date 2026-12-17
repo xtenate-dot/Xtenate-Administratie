@@ -79,6 +79,46 @@ export const isPriveBetaaldeKost = t =>
 export const isKostenTerugbetaling = t =>
   t.type === 'inkomst' && Number(gbCode(t.gb)) >= 4000 && !isOmzet(t.gb);
 
+// ─── Inkoop koppelen aan artikelen ─────────────────────────────────────────
+
+/** Een betaling voor handelsvoorraad (7000): een uitgave, of een privé betaalde inkoop (bijv. creditkaart). */
+export const isInkoopBetaling = t => gbCode(t?.gb) === '7000' && (t.type === 'uitgave' || isPriveBetaaldeKost(t));
+
+/** Geld terug op 7000 (retour of terugbetaling van de leverancier). */
+export const isInkoopRetour = t => gbCode(t?.gb) === '7000' && t.type === 'inkomst';
+
+/** Kan aan artikelen gekoppeld worden (Inkoop of Retour verwerken). */
+export const isKoppelbareInkoop = t => isInkoopBetaling(t) || isInkoopRetour(t);
+
+/** Een retourregel bij een artikel: bedrag negatief, aantal 0 of negatief. */
+export const isRetourRegel = r => Number(r?.bedrag) < 0;
+
+const isGewoneInkoopRegel = r => Number(r?.aantal) > 0 && Number(r?.bedrag) > 0;
+
+/**
+ * Telt een retourregel mee in de kostprijs? Alleen als hetzelfde artikel een gekoppelde inkoop heeft
+ * van op of vóór de retourdatum. Anders blijft het teruggekregen geld in de algemene inkoopprijs
+ * van de bank (belasting.js), zodat het nooit dubbel of helemaal niet meetelt.
+ */
+export function retourTeltMee(r, regelsVanArtikel) {
+  if (!isRetourRegel(r) || !(Number(r.aantal) <= 0)) return false;
+  return (regelsVanArtikel || []).some(x => isGewoneInkoopRegel(x) && String(x.datum || '') <= String(r.datum || ''));
+}
+
+/**
+ * Stuks en bedrag uit de inkoopregels van één artikel (optioneel t/m een datum), retouren meegeteld.
+ * prijs = gewogen gemiddelde per stuk, of null als er (netto) geen bruikbare inkoop is.
+ */
+export function inkoopTotalen(regelsVanArtikel, totDatum = null) {
+  let n = 0, bedrag = 0;
+  for (const r of regelsVanArtikel || []) {
+    if (totDatum && r.datum && r.datum > totDatum) continue;
+    if (isGewoneInkoopRegel(r)) { n += Number(r.aantal); bedrag += Number(r.bedrag); }
+    else if (retourTeltMee(r, regelsVanArtikel)) { n += Number(r.aantal); bedrag += Number(r.bedrag); }
+  }
+  return { n, bedrag, prijs: n > 0 && bedrag > 0 ? bedrag / n : null };
+}
+
 /** Een uitgave of een privé betaalde kost: alles wat als kosten kan tellen. */
 export const isKostenBoeking = t => isUitgave(t) || isPriveBetaaldeKost(t);
 

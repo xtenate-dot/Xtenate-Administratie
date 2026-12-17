@@ -1,14 +1,14 @@
 // belasting.js — Belasting-pagina (indicatieve IB-berekening).
 
-import { splitsLoten } from './hnvilot.js?v=20261212e';
-import { tarievenVoor, ibDetail, pct, zelfstandigenaftrekAan, zetZelfstandigenaftrek, bewaarTarieven, herstelStandaardTarieven } from './tarieven.js?v=20261212e';
-import { lopendJaar, txVanJaar } from './jaren.js?v=20261212e';
-import { charts, dc, kleurVoorGb } from './charts.js?v=20261212e';
-import { ddmm, fmt, gbCode, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isPriveBetaaldeKost, isUitgave } from './helpers.js?v=20261212e';
-import { downloadModelPdf } from './pdf.js?v=20261212e';
-import { state, grootboekNamen } from './storage.js?v=20261212e';
-import { kmAftrek, kmTarief, totaalKmVanJaar } from './km.js?v=20261212e';
-import { totaalAfschrijvingVanJaar } from './activa.js?v=20261212e';
+import { splitsLoten } from './hnvilot.js?v=20261212f';
+import { tarievenVoor, ibDetail, pct, zelfstandigenaftrekAan, zetZelfstandigenaftrek, bewaarTarieven, herstelStandaardTarieven } from './tarieven.js?v=20261212f';
+import { lopendJaar, txVanJaar } from './jaren.js?v=20261212f';
+import { charts, dc, kleurVoorGb } from './charts.js?v=20261212f';
+import { ddmm, fmt, gbCode, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isPriveBetaaldeKost, isUitgave, inkoopTotalen, isRetourRegel, retourTeltMee } from './helpers.js?v=20261212f';
+import { downloadModelPdf } from './pdf.js?v=20261212f';
+import { state, grootboekNamen } from './storage.js?v=20261212f';
+import { kmAftrek, kmTarief, totaalKmVanJaar } from './km.js?v=20261212f';
+import { totaalAfschrijvingVanJaar } from './activa.js?v=20261212f';
 
 
 /** Sleutel waaronder de handmatige posten van één jaar staan opgeslagen. */
@@ -213,13 +213,7 @@ export function kostenTerugbetalingen(belTX) {
 function regelPrijs(art, jaar) {
   const lijst = (state.ARTIKELREGELS?.inkopen || []).filter(r => String(r.artikelId) === String(art?.id));
   const tot = jaar && jaar !== 'all' ? `${jaar}-12-31` : null;
-  let n = 0, bedrag = 0;
-  for (const r of lijst) {
-    if (tot && r.datum && r.datum > tot) continue;
-    const a = Number(r.aantal), b = Number(r.bedrag);
-    if (a > 0 && Number.isFinite(b) && b > 0) { n += a; bedrag += b; }
-  }
-  return n > 0 ? bedrag / n : null;
+  return inkoopTotalen(lijst, tot).prijs;   // retouren tellen mee (zie helpers.js retourTeltMee)
 }
 /**
  * De jaren waarin een artikel eigen inkoopregels heeft (met aantal en bedrag). Alleen in die jaren gaat het
@@ -324,8 +318,11 @@ export function inkoopprijzenUitBank(alleTX, covers) {
     if (!isHandelsvoorraad(art) || heeftHandmatigePrijs(art)) continue;
     const gb = inkoopRekeningVan(art);
     if (!gewogen[gb]) gewogen[gb] = {};
-    for (const r of state.ARTIKELREGELS?.inkopen || []) {
-      if (String(r.artikelId) !== String(art.id) || !r.txId) continue;
+    const vanArt = (state.ARTIKELREGELS?.inkopen || []).filter(r => String(r.artikelId) === String(art.id));
+    for (const r of vanArt) {
+      if (!r.txId) continue;
+      // Een retour die (nog) niet in de kostprijs van het artikel telt, blijft in de algemene pot.
+      if (isRetourRegel(r) && !retourTeltMee(r, vanArt)) continue;
       const tx = txVan.get(String(r.txId));
       if (!tx || gbCode(tx.gb) !== gb) continue;
       const jr = String(tx.datum || '').slice(0, 4);

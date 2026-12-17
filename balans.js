@@ -10,13 +10,13 @@
 // Het eigen vermogen is de sluitpost: bezittingen min schulden. Het is dus het
 // totaal van wat jij in het bedrijf hebt zitten, inclusief privé-opnames en -stortingen.
 
-import { state, BTW_INSTELLINGEN, saveBtwInstellingen } from './storage.js?v=20261212e';
-import { esc, fmt, isInkomst, isUitgave } from './helpers.js?v=20261212e';
-import { lopendJaar, vandaagIso, isTxJaar, banksaldoTot, txVanJaar } from './jaren.js?v=20261212e';
-import { prijsPerStuk, isHandelsvoorraad } from './belasting.js?v=20261212e';
-import { bankPrijzenNu } from './voorraadwaarde.js?v=20261212e';
-import { activaLijst, boekwaardeEindJaar } from './activa.js?v=20261212e';
-import { facturenVan, restBedrag } from './facturen.js?v=20261212e';
+import { state, BTW_INSTELLINGEN, saveBtwInstellingen } from './storage.js?v=20261212f';
+import { esc, fmt, isInkomst, isUitgave } from './helpers.js?v=20261212f';
+import { lopendJaar, vandaagIso, isTxJaar, banksaldoTot, txVanJaar } from './jaren.js?v=20261212f';
+import { prijsPerStuk, isHandelsvoorraad } from './belasting.js?v=20261212f';
+import { bankPrijzenNu } from './voorraadwaarde.js?v=20261212f';
+import { activaLijst, boekwaardeEindJaar } from './activa.js?v=20261212f';
+import { facturenVan, restBedrag } from './facturen.js?v=20261212f';
 
 const el = id => document.getElementById(id);
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;

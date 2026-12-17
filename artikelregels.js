@@ -5,12 +5,12 @@
 // en zet daar de opbrengst per kanaal (Bol.com, Marktplaats, overig) naast.
 // De voorraadtelling zelf (aantal stuks) wordt hier NIET door aangepast; de regels geven alleen prijzen.
 
-import { state, saveArtikelRegels, saveCoversData } from './storage.js?v=20261212e';
-import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212e';
-import { legVast } from './voorraadlog.js?v=20261212e';
-import { esc, fmt } from './helpers.js?v=20261212e';
-import { lopendJaar, vandaagIso } from './jaren.js?v=20261212e';
-import { leesBestellingen } from './bol.js?v=20261212e';
+import { state, saveArtikelRegels, saveCoversData } from './storage.js?v=20261212f';
+import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212f';
+import { legVast } from './voorraadlog.js?v=20261212f';
+import { esc, fmt, isInkoopBetaling, isInkoopRetour, isRetourRegel, retourTeltMee, inkoopTotalen } from './helpers.js?v=20261212f';
+import { lopendJaar, vandaagIso } from './jaren.js?v=20261212f';
+import { leesBestellingen } from './bol.js?v=20261212f';
 
 export const KANALEN = ['Bol.com', 'Marktplaats', 'Overig'];
 const el = id => document.getElementById(id);
@@ -30,13 +30,7 @@ export const verkopenVan = id => regels().verkopen.filter(r => String(r.artikelI
  * null als er nog geen bruikbare regel is.
  */
 export function gemKostprijs(artikelId, totDatum = null) {
-  let n = 0, bedrag = 0;
-  for (const r of inkopenVan(artikelId)) {
-    if (totDatum && r.datum && r.datum > totDatum) continue;
-    const a = Number(r.aantal), b = Number(r.bedrag);
-    if (a > 0 && Number.isFinite(b) && b > 0) { n += a; bedrag += b; }
-  }
-  return n > 0 ? bedrag / n : null;
+  return inkoopTotalen(inkopenVan(artikelId), totDatum).prijs;   // retouren tellen mee (helpers.js)
 }
 
 /** Cijfers van één artikel voor een jaar. */
@@ -60,7 +54,7 @@ export function rendementVan(c, jaar) {
     gemVerkoop: stuks ? opbrengst / stuks : null,
     voorraadWaarde: kost != null ? Math.max(0, Number(c.voorraad) || 0) * kost : null,
     afwijking: j && ver.length ? stuks - voorraadVerkocht : null,
-    ontbreekt: ink.some(r => !(Number(r.bedrag) > 0)) || ver.some(r => !Number.isFinite(Number(r.bedrag)))
+    ontbreekt: ink.some(r => !(Number(r.bedrag) > 0) && !isRetourRegel(r)) || ver.some(r => !Number.isFinite(Number(r.bedrag)))
   };
 }
 
@@ -177,7 +171,7 @@ export function openArtikelRegels(artikelId) {
     <td style="text-align:right">${Number.isFinite(Number(r.bedrag)) && r.bedrag !== '' && r.bedrag != null ? fmt(r.bedrag) : '<span class="muted">mist</span>'}</td>
     <td style="text-align:right">${Number(r.aantal) && Number.isFinite(Number(r.bedrag)) && r.bedrag !== '' && r.bedrag != null ? fmt(r.bedrag / r.aantal) : '—'}</td>
     ${soort === 'verkoop' ? `<td>${esc(r.kanaal || '—')}</td><td style="text-align:right">${r.kosten ? fmt(r.kosten) : '—'}</td>` : ''}
-    <td class="muted" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.omschr || '')}">${esc(r.omschr || '')}${r.txId ? ' 🔗' : ''}</td>
+    <td class="muted" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.omschr || '')}">${soort === 'inkoop' && isRetourRegel(r) ? '<span class="badge badge-amber">retour</span> ' : ''}${esc(r.omschr || '')}${r.txId ? ' 🔗' : ''}</td>
     <td style="text-align:right;white-space:nowrap">
       <button type="button" class="pm-mini" onclick="openRegelFormulier('${soort}','${esc(String(c.id))}','${esc(r.id)}')">Bewerk</button>
       <button type="button" class="pm-mini pm-mini-rood" onclick="verwijderRegel('${soort}','${esc(r.id)}','${esc(String(c.id))}')">Verwijder</button></td></tr>`;
@@ -370,9 +364,11 @@ export function exporteerRendement() {
 // Je kiest bij een betaling welke artikelen erin zaten en hoeveel. Uit het bedrag volgt de prijs per
 // stuk; die gaat mee in de gemiddelde kostprijs. Bij verkoop telt de aangifte dan automatisch die kostprijs.
 
-const INKOOP_GB = '7000';
-const inkoopBetaling = t => String(t.gb) === INKOOP_GB && t.type === 'uitgave';
-export const inkoopBetalingen = () => [...state.HIST_TX, ...state.TX].filter(inkoopBetaling)
+// Koppelbaar: uitgaven op 7000 (ook in het dagboek Creditcard), privé betaalde inkoop op 7000
+// (zoals de oude creditkaartregels) en geld terug op 7000 (retour, zie "Retour verwerken").
+export const inkoopBetalingen = () => [...state.HIST_TX, ...state.TX].filter(isInkoopBetaling)
+  .sort((a, b) => String(b.datum).localeCompare(String(a.datum)));
+export const retourBetalingen = () => [...state.HIST_TX, ...state.TX].filter(isInkoopRetour)
   .sort((a, b) => String(b.datum).localeCompare(String(a.datum)));
 const regelsVanTx = txId => regels().inkopen.filter(r => String(r.txId) === String(txId));
 
@@ -400,7 +396,7 @@ export function koppelInkoopAanArtikel(artikelId, txId, aantal) {
   return true;
 }
 
-let ivTx = null, ivRijen = [];
+let ivTx = null, ivRijen = [], ivRetour = false;
 const ivOpties = sel => [...state.COVERS].sort((a, b) => String(a.artikel).localeCompare(String(b.artikel), 'nl'))
   .map(c => `<option value="${esc(String(c.id))}"${String(c.id) === String(sel) ? ' selected' : ''}>${esc(c.artikel)}</option>`).join('');
 
@@ -422,7 +418,8 @@ function ivLees() {
 function ivBereken() {
   const totaal = Number(ivTx.bedrag) || 0;
   const rijen = ivRijen.map(r => ({ ...r, n: getal(r.aantal), p: String(r.prijs).trim() === '' ? null : getal(r.prijs) }));
-  const geldig = r => r.artikelId && Number.isInteger(r.n) && r.n > 0;
+  // Bij een retour mag het aantal 0 zijn: alleen geld terug, de artikelen gehouden.
+  const geldig = r => r.artikelId && Number.isInteger(r.n) && (ivRetour ? r.n >= 0 : r.n > 0);
   const vast = rijen.filter(r => geldig(r) && r.p != null && Number.isFinite(r.p) && r.p > 0);
   const rest = rijen.filter(r => geldig(r) && !vast.includes(r));
   const vastBedrag = vast.reduce((s, r) => s + r.p * r.n, 0);
@@ -431,7 +428,8 @@ function ivBereken() {
   vast.forEach(r => { r.bedrag = r2(r.p * r.n); });
   let verdeeld = 0;
   rest.forEach((r, k) => {
-    r.bedrag = k === rest.length - 1 ? r2(restBedrag - verdeeld) : r2(restBedrag * r.n / Math.max(1, restStuks));
+    const deel = restStuks > 0 ? r.n / restStuks : 1 / rest.length;   // 0 stuks (alleen retour): gelijk per regel
+    r.bedrag = k === rest.length - 1 ? r2(restBedrag - verdeeld) : r2(restBedrag * deel);
     verdeeld += r.bedrag;
   });
   const som = r2(rijen.reduce((s, r) => s + (geldig(r) ? (r.bedrag || 0) : 0), 0));
@@ -454,7 +452,7 @@ function ivNogTeVerdelen(artikelId) {
 /** Artikel gekozen: het aantal wordt alvast ingevuld met wat er volgens je voorraad nog te verdelen is. */
 export function ivKies(i) {
   const a = el(`iv-a-${i}`)?.value, n = el(`iv-n-${i}`);
-  const t = a ? ivNogTeVerdelen(a) : null;
+  const t = a && !ivRetour ? ivNogTeVerdelen(a) : null;
   if (n && t && String(n.value).trim() === '' && t.open > 0) n.value = String(t.open);
   ivRekenen();
 }
@@ -462,8 +460,13 @@ export function ivKies(i) {
 export function ivRekenen() {
   ivLees();
   ivRijen.forEach((r, i) => {
-    const t = r.artikelId ? ivNogTeVerdelen(r.artikelId) : null;
     const h = el(`iv-h-${i}`);
+    if (ivRetour) {
+      if (h) h.textContent = r.artikelId && !retourTeltMee({ aantal: 0, bedrag: -1, datum: ivTx.datum }, inkopenVan(r.artikelId).filter(x => String(x.txId) !== String(ivTx.id)))
+        ? 'nog geen gekoppelde inkoop vóór deze datum: het bedrag gaat van de algemene inkoopprijs af' : '';
+      return;
+    }
+    const t = r.artikelId ? ivNogTeVerdelen(r.artikelId) : null;
     if (h) h.textContent = t ? `voorraad: ${t.ingekocht} ingekocht dit jaar, nog te verdelen ${t.open}` : '';
   });
   const b = ivBereken();
@@ -489,26 +492,29 @@ export function openInkoopVerwerken(txId) {
   const t = [...state.HIST_TX, ...state.TX].find(x => String(x.id) === String(txId));
   if (!t) return;
   ivTx = t;
+  ivRetour = isInkoopRetour(t);
+  const R = ivRetour;
   const bestaand = regelsVanTx(t.id);
   ivRijen = bestaand.length
-    ? bestaand.map(r => ({ artikelId: String(r.artikelId), aantal: String(r.aantal), prijs: '' }))
+    ? bestaand.map(r => ({ artikelId: String(r.artikelId), aantal: String(Math.abs(Number(r.aantal) || 0)), prijs: '' }))
     : [{ artikelId: '', aantal: '', prijs: '' }];
   toonVenster(`
-    <div class="pm-kop"><div><h3 style="margin:0">Inkoop verwerken</h3>
-      <div class="pm-sub">${esc(t.datum)} · ${esc(t.naam || '—')} · <b>${fmt(t.bedrag)}</b>${t.omschr ? ' · ' + esc(String(t.omschr).slice(0, 50)) : ''}</div></div>
+    <div class="pm-kop"><div><h3 style="margin:0">${R ? 'Retour verwerken' : 'Inkoop verwerken'}</h3>
+      <div class="pm-sub">${R ? 'Geld terug · ' : ''}${esc(t.datum)} · ${esc(t.naam || '—')} · <b>${fmt(t.bedrag)}</b>${t.omschr ? ' · ' + esc(String(t.omschr).slice(0, 50)) : ''}</div></div>
       <button type="button" class="pm-kruis" data-ar-sluit aria-label="Sluiten">×</button></div>
     <div class="pm-inhoud">
-      <p class="muted" style="font-size:14px;margin:0 0 10px">Welke artikelen zaten in deze betaling en hoeveel stuks? Laat de prijs leeg: dan wordt het bedrag gelijk over de stuks verdeeld. Weet je de prijs van een artikel wel, vul die dan in; de rest wordt verdeeld over wat overblijft.</p>
-      <table class="pm-tabel"><thead><tr><th>Artikel</th><th style="text-align:right">Aantal</th><th style="text-align:right">Prijs p/s</th><th style="text-align:right">Bedrag</th><th style="text-align:right">Per stuk</th><th></th></tr></thead>
+      <p class="muted" style="font-size:14px;margin:0 0 10px">${R ? 'Voor welke artikelen kreeg je dit geld terug, en hoeveel stuks heb je teruggestuurd? Vul 0 in als je alleen geld terugkreeg en de artikelen hebt gehouden. Laat de prijs leeg: dan wordt het bedrag verdeeld over de stuks (bij 0 stuks gelijk per regel).' : `Welke artikelen zaten in deze betaling en hoeveel stuks? Laat de prijs leeg: dan wordt het bedrag gelijk over de stuks verdeeld. Weet je de prijs van een artikel wel, vul die dan in; de rest wordt verdeeld over wat overblijft.`}</p>
+      <table class="pm-tabel"><thead><tr><th>Artikel</th><th style="text-align:right">${R ? 'Teruggestuurd' : 'Aantal'}</th><th style="text-align:right">Prijs p/s</th><th style="text-align:right">Bedrag</th><th style="text-align:right">Per stuk</th><th></th></tr></thead>
         <tbody id="iv-rijen">${ivRijenHtml()}</tbody></table>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
         <button type="button" class="btn btn-sm" onclick="ivRijToevoegen()">+ Artikel</button>
         <div id="iv-samen" style="font-size:14px"></div></div>
       ${String(t.datum).slice(0, 4) === String(lopendJaar()) ? `<label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:12px 0 0">
         <input type="checkbox" id="iv-voorraad" ${bestaand.some(r => r.opVoorraad) ? 'checked' : ''} style="margin-top:3px">
-        <span>Ook bij de voorraad optellen <span class="muted">(Ingekocht in ${esc(String(t.datum).slice(0, 4))} en Huidige voorraad gaan met deze aantallen omhoog). Laat uit als je de stuks al bij Voorraad hebt ingevuld.</span></span></label>`
+        <span>${R ? `Ook van de voorraad afhalen <span class="muted">(Ingekocht in ${esc(String(t.datum).slice(0, 4))} en Huidige voorraad gaan met de teruggestuurde stuks omlaag). Laat uit als je de voorraad al zelf hebt aangepast.</span>`
+          : `Ook bij de voorraad optellen <span class="muted">(Ingekocht in ${esc(String(t.datum).slice(0, 4))} en Huidige voorraad gaan met deze aantallen omhoog). Laat uit als je de stuks al bij Voorraad hebt ingevuld.</span>`}</span></label>`
         : `<p class="muted" style="font-size:13px;margin:10px 0 0">Deze betaling valt in een eerder jaar; de voorraadaantallen pas je daar zelf aan.</p>`}
-      <p class="muted" style="font-size:13px;margin:10px 0 0">Dit bepaalt wat een stuk gekost heeft. Verkoop je later stuks (Verkocht bij Voorraad), dan telt de belasting die prijs als inkoopkosten.</p>
+      ${R ? `<p class="muted" style="font-size:13px;margin:10px 0 0">Het teruggekregen bedrag gaat van de gemiddelde kostprijs van deze artikelen af. Heeft een artikel nog geen gekoppelde inkoop van vóór deze datum, dan gaat het bedrag van de algemene inkoopprijs uit de bank af.</p>` : `<p class="muted" style="font-size:13px;margin:10px 0 0">Dit bepaalt wat een stuk gekost heeft. Verkoop je later stuks (Verkocht bij Voorraad), dan telt de belasting die prijs als inkoopkosten.</p>`}
     </div>
     <div class="pm-voet"><button type="button" class="btn" data-ar-sluit>Annuleren</button>
       ${bestaand.length ? '<button type="button" class="btn" style="margin-right:auto" onclick="ivVerwijderAlles()">Koppeling weghalen</button>' : ''}
@@ -550,7 +556,7 @@ function opgeteldPerArtikel(txId) {
 async function verwerkVoorraadVerschil(oud, nieuw, tx) {
   const jaar = String(tx.datum).slice(0, 4);
   if (jaar !== String(lopendJaar())) return;   // alleen het lopende jaar: daar hoort de huidige voorraad bij
-  const notitie = `Bankbetaling ${String(tx.datum).split('-').reverse().join('-')} ${String(tx.naam || '').slice(0, 40)}`;
+  const notitie = `${isInkoopRetour(tx) ? 'Retour' : 'Bankbetaling'} ${String(tx.datum).split('-').reverse().join('-')} ${String(tx.naam || '').slice(0, 40)}`;
   for (const id of new Set([...oud.keys(), ...nieuw.keys()])) {
     const delta = (nieuw.get(id) || 0) - (oud.get(id) || 0);
     if (delta) await pasVoorraadAan(id, jaar, delta, notitie);
@@ -567,7 +573,7 @@ function naInkoopWijziging() {
 export async function ivVerwijderAlles() {
   if (!ivTx) return;
   const oud = opgeteldPerArtikel(ivTx.id);
-  if (!confirm(oud.size ? 'De artikelen bij deze betaling weghalen? De stuks die hiermee bij de voorraad waren opgeteld, gaan er weer af.' : 'De artikelen bij deze betaling weghalen?')) return;
+  if (!confirm(oud.size ? 'De artikelen bij deze betaling weghalen? De voorraadaantallen die hiermee waren aangepast, worden teruggedraaid.' : 'De artikelen bij deze betaling weghalen?')) return;
   const tx = ivTx;
   regels().inkopen = regels().inkopen.filter(r => String(r.txId) !== String(tx.id));
   await verwerkVoorraadVerschil(oud, new Map(), tx);
@@ -579,8 +585,9 @@ export async function ivBewaar() {
   ivLees();
   const b = ivBereken();
   const goed = b.rijen.filter(b.geldig);
-  if (!goed.length) { alert('Kies minstens één artikel met een aantal (een heel getal boven 0).'); return; }
-  if (b.rijen.some(r => (r.artikelId || String(r.aantal).trim() !== '') && !b.geldig(r))) { alert('Een regel is niet compleet: kies een artikel en vul een heel aantal in, of haal de regel weg.'); return; }
+  if (!goed.length) { alert(ivRetour ? 'Kies minstens één artikel met een aantal teruggestuurde stuks (0 of meer).' : 'Kies minstens één artikel met een aantal (een heel getal boven 0).'); return; }
+  if (b.rijen.some(r => (r.artikelId || String(r.aantal).trim() !== '') && !b.geldig(r))) { alert(`Een regel is niet compleet: kies een artikel en vul een heel aantal in${ivRetour ? ' (0 mag)' : ''}, of haal de regel weg.`); return; }
+  if (ivRetour && goed.some(r => !(r.bedrag > 0))) { alert('Elke regel moet een deel van het teruggekregen bedrag krijgen. Pas een prijs aan of haal de regel weg.'); return; }
   if (b.restNegatief) { alert('De vaste prijzen zijn samen hoger dan het bedrag van de betaling. Pas een prijs of aantal aan.'); return; }
   if (!b.heeftRest && Math.abs(b.verschil) > 0.005 && !confirm(`De regels komen samen op ${fmt(b.som)}, de betaling is ${fmt(ivTx.bedrag)}. Toch opslaan?`)) return;
   const tx = ivTx;
@@ -589,9 +596,12 @@ export async function ivBewaar() {
   const nieuw = new Map();
   regels().inkopen = regels().inkopen.filter(r => String(r.txId) !== String(tx.id));
   for (const r of goed) {
-    regels().inkopen.push({ id: nieuwId('i'), artikelId: r.artikelId, datum: tx.datum, aantal: r.n, bedrag: r2(r.bedrag),
-      omschr: String(tx.naam || '').slice(0, 60), txId: String(tx.id), ...(opVoorraad ? { opVoorraad: true } : {}) });
-    if (opVoorraad) nieuw.set(String(r.artikelId), (nieuw.get(String(r.artikelId)) || 0) + r.n);
+    // Retour: aantal en bedrag negatief, zodat ze van de inkoop van het artikel afgaan.
+    const aantal = ivRetour ? (r.n ? -r.n : 0) : r.n;
+    const bedrag = ivRetour ? -Math.abs(r2(r.bedrag)) : r2(r.bedrag);
+    regels().inkopen.push({ id: nieuwId('i'), artikelId: r.artikelId, datum: tx.datum, aantal, bedrag,
+      omschr: String(tx.naam || '').slice(0, 60), txId: String(tx.id), ...(ivRetour ? { retour: true } : {}), ...(opVoorraad ? { opVoorraad: true } : {}) });
+    if (opVoorraad && aantal) nieuw.set(String(r.artikelId), (nieuw.get(String(r.artikelId)) || 0) + aantal);
   }
   await verwerkVoorraadVerschil(oud, nieuw, tx);
   naInkoopWijziging();
@@ -602,15 +612,16 @@ let ilJaar = null, ilAlleenOpen = true;
 export function zetInkoopLijst(jaar, open) { if (jaar != null) ilJaar = jaar; if (open != null) ilAlleenOpen = !!open; openInkoopLijst(); }
 export function openInkoopLijst() {
   const jaar = ilJaar || String(state.huidigJaar || lopendJaar());
-  const alle = inkoopBetalingen();
+  const alle = [...inkoopBetalingen(), ...retourBetalingen()].sort((a, b) => String(b.datum).localeCompare(String(a.datum)));
   const jaren = [...new Set([...alle.map(t => String(t.datum).slice(0, 4)), jaar])].sort().reverse();
   const van = alle.filter(t => String(t.datum).startsWith(jaar));
   const open = van.filter(t => !regelsVanTx(t.id).length);
+  const openRetour = open.filter(isInkoopRetour).length;
   const toon = ilAlleenOpen ? open : van;
   const naam = id => artikelVan(id)?.artikel || id;
   toonVenster(`
     <div class="pm-kop"><div><h3 style="margin:0">Inkoop verwerken</h3>
-      <div class="pm-sub">${open.length} van ${van.length} betalingen in ${esc(jaar)} nog zonder artikelen · ${fmt(open.reduce((s, t) => s + (Number(t.bedrag) || 0), 0))}</div></div>
+      <div class="pm-sub">${open.length} van ${van.length} betalingen in ${esc(jaar)} nog zonder artikelen · ${fmt(open.filter(t => !isInkoopRetour(t)).reduce((s, t) => s + (Number(t.bedrag) || 0), 0))}${openRetour ? ` · waarvan ${openRetour} retour` : ''}</div></div>
       <button type="button" class="pm-kruis" data-ar-sluit aria-label="Sluiten">×</button></div>
     <div class="pm-inhoud">
       <div style="display:flex;gap:12px;align-items:center;margin-bottom:10px">
@@ -620,8 +631,8 @@ export function openInkoopLijst() {
       <table class="pm-tabel"><thead><tr><th>Datum</th><th>Leverancier</th><th style="text-align:right">Bedrag</th><th>Artikelen</th><th></th></tr></thead><tbody>
       ${toon.map(t => { const rg = regelsVanTx(t.id); return `<tr><td>${esc(String(t.datum).slice(8, 10) + '-' + String(t.datum).slice(5, 7))}</td>
         <td>${esc(t.naam || '—')}<div class="muted" style="font-size:12px">${esc(String(t.omschr || '').slice(0, 40))}</div></td>
-        <td style="text-align:right">${fmt(t.bedrag)}</td>
-        <td style="font-size:13px">${rg.length ? esc(rg.map(r => `${r.aantal}× ${naam(r.artikelId)}`).join(', ')) : '<span class="muted">nog niet verwerkt</span>'}</td>
+        <td style="text-align:right">${isInkoopRetour(t) ? '<span class="badge badge-amber">retour</span> +' : ''}${fmt(t.bedrag)}</td>
+        <td style="font-size:13px">${rg.length ? esc(rg.map(r => `${Math.abs(Number(r.aantal) || 0)}× ${naam(r.artikelId)}`).join(', ')) : '<span class="muted">nog niet verwerkt</span>'}</td>
         <td style="text-align:right"><button type="button" class="btn-details" onclick="openInkoopVerwerken('${esc(String(t.id))}')">${rg.length ? 'Wijzig' : 'Verwerk'}</button></td></tr>`; }).join('') || '<tr><td colspan="5" class="muted" style="padding:14px">Alles is verwerkt.</td></tr>'}
       </tbody></table></div>`, true);
 }

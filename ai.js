@@ -12,10 +12,10 @@
 //   2. Lokale sleutel in deze browser (xtenate_apikey), zoals bij de HNVI-facturen. Terugval als de proxy niet
 //      bestaat of (nog) niet is ingesteld, en te kiezen als vaste weg per apparaat (Beheer).
 
-import { esc } from './helpers.js?v=20261212e';
-import { bevestig } from './dialoog.js?v=20261212e';
-import { getClient } from './supabase.js?v=20261212e';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, isGeconfigureerd } from './config.js?v=20261212e';
+import { esc } from './helpers.js?v=20261212f';
+import { bevestig } from './dialoog.js?v=20261212f';
+import { getClient } from './supabase.js?v=20261212f';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, isGeconfigureerd } from './config.js?v=20261212f';
 
 const SLEUTEL = 'xtenate_apikey';
 const AAN = 'xtenate_ai_aan';

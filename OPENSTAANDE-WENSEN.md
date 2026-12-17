@@ -420,3 +420,12 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - `dagboekZoekMatch` in `dagboeken.js`: zoekt in naam/omschrijving/grootboek én op bedrag in elke schrijfwijze (20,59 · 20.59 · € 20,59 · 1.234,56). Alleen weergave.
 - Afgesproken plan: Stap 2 = privé-creditcard (dagboek Creditcard 1910, uitgave op 7000) + retouren negatief koppelbaar + bestaande privé-stortingen op 7000 koppelbaar (Opus). Stap 3 = vinkje handelsvoorraad "Nee" repareren: inkoop telt dan echt meteen als kosten in het jaar van aankoop (nu verdwijnt die uit de aangifte; Opus). Stap 4 = overzicht "Niet te koppelen betalingen" met reden (Sonnet).
 - Facturen: niets extra's bouwen (besloten).
+
+## v20261212f — Stap 2 van 4: creditcard, privé betaalde inkoop en retouren koppelbaar (Opus)
+- `helpers.js`: `isInkoopBetaling` (7000 + uitgave óf privé betaalde kost), `isInkoopRetour` (7000 + inkomst), `isKoppelbareInkoop`, `isRetourRegel`, `retourTeltMee`, `inkoopTotalen`.
+- Knop "Inkoop"/"Retour" in Bank, Dagboeken en detailpaneel; inkooplijst toont retouren (badge). Bestellingen-import ziet nu ook privé betaalde inkoop op 7000.
+- "Retour verwerken": aantal teruggestuurd (0 = alleen geld terug), regel opgeslagen met aantal −n en bedrag −x (`retour: true`); optioneel voorraad omlaag.
+- Kostprijs (belasting `regelPrijs`, `gemKostprijs`, uitleg in Voorraad) telt een retour alleen mee als het artikel een gekoppelde inkoop op/vóór de retourdatum heeft; anders blijft het geld in de algemene bankpot (`inkoopprijzenUitBank` slaat die retour dan over). Getest: totaal toegewezen = netto uitgegeven.
+- Export bewust NIET aangepast: 1910-boekingen staan op de bankbladen mét kolom Rekening, en de import zet ze terug in 1910 (naar "Creditkaart Prive" verplaatsen zou ze bij herimport privé-storting op 1030 maken).
+- Bestaande cijfers veranderen pas als je een retour koppelt (oude handmatige inkoopregels hebben altijd aantal > 0).
+- Test: `/home/claude/test/stap2-test.mjs`.

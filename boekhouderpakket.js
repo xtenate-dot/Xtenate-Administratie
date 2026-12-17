@@ -9,17 +9,17 @@
 // Alleen lezen: er wordt niets in de administratie aangepast. De samenvatting gebruikt dezelfde modellen als de
 // pdf's van BTW en aangifte (btwModel, aangifteModel), dus nergens een tweede berekening.
 
-import { state, BEDRIJFSGEGEVENS } from './storage.js?v=20261212e';
-import { esc, fmt, weergaveNaam, isUitgave } from './helpers.js?v=20261212e';
-import { lopendJaar, txVanJaar, banksaldoTot } from './jaren.js?v=20261212e';
-import { bouwWerkboek } from './export.js?v=20261212e';
-import { btwModel } from './btw.js?v=20261212e';
-import { aangifteModel, inkoopOverzicht, ibOver } from './belasting.js?v=20261212e';
-import { draaiControles } from './controle.js?v=20261212e';
-import { facturenVan, restBedrag } from './facturen.js?v=20261212e';
-import { bijlagenVan, bijlageBlob, heeftBonnetje } from './bonnetjes.js?v=20261212e';
-import { noteerBackupGedownload } from './backupstatus.js?v=20261212e';
-import { veiligeNaam } from './bonnetjespad.js?v=20261212e';
+import { state, BEDRIJFSGEGEVENS } from './storage.js?v=20261212f';
+import { esc, fmt, weergaveNaam, isUitgave } from './helpers.js?v=20261212f';
+import { lopendJaar, txVanJaar, banksaldoTot } from './jaren.js?v=20261212f';
+import { bouwWerkboek } from './export.js?v=20261212f';
+import { btwModel } from './btw.js?v=20261212f';
+import { aangifteModel, inkoopOverzicht, ibOver } from './belasting.js?v=20261212f';
+import { draaiControles } from './controle.js?v=20261212f';
+import { facturenVan, restBedrag } from './facturen.js?v=20261212f';
+import { bijlagenVan, bijlageBlob, heeftBonnetje } from './bonnetjes.js?v=20261212f';
+import { noteerBackupGedownload } from './backupstatus.js?v=20261212f';
+import { veiligeNaam } from './bonnetjespad.js?v=20261212f';
 
 const JSZIP = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
 let zipBelofte = null;

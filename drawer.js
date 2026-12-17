@@ -1,8 +1,8 @@
 // drawer.js — detailpaneel rechts met alle gegevens van één boeking.
 
-import { esc, fmt, isInkomst, rekBadge, weergaveNaam } from './helpers.js?v=20261212e';
-import { state, grootboekNamen, rekeningNamen } from './storage.js?v=20261212e';
-import { bonnetjesRegelHtml } from './bonnetjes.js?v=20261212e';
+import { isInkoopRetour, isKoppelbareInkoop, esc, fmt, isInkomst, rekBadge, weergaveNaam } from './helpers.js?v=20261212f';
+import { state, grootboekNamen, rekeningNamen } from './storage.js?v=20261212f';
+import { bonnetjesRegelHtml } from './bonnetjes.js?v=20261212f';
 
 const TYPE_LABEL = {
   inkomst: 'Inkomst',
@@ -25,12 +25,13 @@ function langeDatum(d) {
 
 /** Bij een uitgave op 7000: welke artikelen erin zaten, met een knop om ze in te vullen. */
 function inkoopBlok(t) {
-  if (String(t.gb) !== '7000' || t.type !== 'uitgave') return '';
+  if (!isKoppelbareInkoop(t)) return '';
   const rg = (state.ARTIKELREGELS?.inkopen || []).filter(r => String(r.txId) === String(t.id));
+  const w = isInkoopRetour(t) ? 'retour' : 'inkoop';
   const naam = id => state.COVERS.find(c => String(c.id) === String(id))?.artikel || id;
-  return `<div class="dl-row"><span class="dl-key">Artikelen</span><span class="dl-val">${rg.length ? esc(rg.map(r => `${r.aantal}\u00d7 ${naam(r.artikelId)}`).join(', ')) : 'nog niet verwerkt'}</span></div>
+  return `<div class="dl-row"><span class="dl-key">Artikelen</span><span class="dl-val">${rg.length ? esc(rg.map(r => `${Math.abs(Number(r.aantal) || 0)}\u00d7 ${naam(r.artikelId)}`).join(', ')) : 'nog niet verwerkt'}</span></div>
     <button type="button" class="btn" style="width:100%;justify-content:center;margin-top:var(--spacing-5)"
-            onclick="sluitDrawer();openInkoopVerwerken('${esc(String(t.id))}')">${rg.length ? 'Artikelen bij deze inkoop wijzigen' : 'Artikelen bij deze inkoop invullen'}</button>`;
+            onclick="sluitDrawer();openInkoopVerwerken('${esc(String(t.id))}')">${rg.length ? `Artikelen bij deze ${w} wijzigen` : `Artikelen bij deze ${w} invullen`}</button>`;
 }
 
 export function openBoeking(id) {
