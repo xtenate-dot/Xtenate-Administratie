@@ -4,7 +4,7 @@
 // verwijzen zonder dat we losse globale variabelen nodig hebben.
 
 // Fase 3A: Import Supabase client v2 (pending queue + RLS)
-import { logInstelling } from './logboek.js?v=20261212o';
+import { logInstelling } from './logboek.js?v=20261212p';
 import {
   loadBoekingenFromSupabase,
   loadHnviFromSupabase,
@@ -20,7 +20,7 @@ import {
   saveAppData,
   loadAppData,
   laatsteAppDataFout
-} from './supabase-client-v2.js?v=20261212o';
+} from './supabase-client-v2.js?v=20261212p';
 
 /**
  * Stuurt een los lijstje (groepen, facturen, tellers) naar de cloud zonder
@@ -137,6 +137,7 @@ function appDataWaarde(sleutel) {
   if (sleutel === 'activa') return { lijst: state.ACTIVA, volgende: state.nxtActivum };
   if (sleutel === 'veiling') return state.VEILING;
   if (sleutel === 'filament') return state.FILAMENT || undefined;
+  if (sleutel === 'kanalen') return state.KANALEN || undefined;
   if (sleutel === 'hnvi_datums') return state.HNVI_DATUMS;
   if (sleutel === 'hnvi_extra') return state.HNVI_EXTRA;
   if (sleutel === 'relatie_extra') return state.RELATIE_EXTRA;
@@ -900,6 +901,16 @@ export function saveVeiling() {
   duwAppData('veiling', state.VEILING);
 }
 
+// ─── KANALEN (instellingen voor de kanaal-vergelijker) ─────────────────────
+// Alleen twee kleine lijstjes: welke omzetrekening bij welk verkoopkanaal hoort en welke
+// kostenboekingen (op naam) bij welk kanaal horen. Leest en schrijft verder niets in je boekingen.
+state.KANALEN = load('xtenate_kanalen', null);
+
+export function saveKanalen() {
+  save('xtenate_kanalen', state.KANALEN);
+  duwAppData('kanalen', state.KANALEN);
+}
+
 // ─── FILAMENT (grondstof op rekening 7030) ─────────────────────────────────
 // Een eigen lijst los van de gewone artikelen: soorten, rollen op voorraad, welke
 // 7030-betalingen bij welke soort horen, en een logboek. Alleen een overzicht;
@@ -1196,6 +1207,10 @@ export async function loadDataHybrid() {
         if (Array.isArray(extra.vergrendeld)) {
           state.VERGRENDELD = [...new Set([...extra.vergrendeld, ...(state.VERGRENDELD || [])])].sort();
           save('xtenate_vergrendeld', state.VERGRENDELD);
+        }
+        if (extra.kanalen && typeof extra.kanalen === 'object') {
+          state.KANALEN = extra.kanalen;
+          save('xtenate_kanalen', state.KANALEN);
         }
         // Filament: de cloudversie is leidend zodra die er is; wijkt de lokale versie af, dan bewaren we die nog één keer apart.
         if (extra.filament && typeof extra.filament === 'object' && Array.isArray(extra.filament.items)) {

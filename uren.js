@@ -5,8 +5,8 @@
 // 1.225 uur per jaar (en meer dan de helft van je werktijd). Deze pagina houdt
 // alleen de uren bij; ze raken de boekingen en de belastingberekening niet.
 
-import { state, saveUren } from './storage.js?v=20261212o';
-import { vandaagIso } from './jaren.js?v=20261212o';
+import { state, saveUren } from './storage.js?v=20261212p';
+import { vandaagIso } from './jaren.js?v=20261212p';
 
 export const URENCRITERIUM = 1225;
 

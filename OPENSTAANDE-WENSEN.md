@@ -488,3 +488,11 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Tip voor 2027: download het pakket regelmatig (en na afloop van het jaar) als reservekopie van de Bol-historie; die tabel zit niet in de cloud-back-up en wordt gewist door "Alles wissen".
 - Test: pakket-test.mjs uitgebreid.
 - STAND: reeks 18-12 volledig af (Home-melding Bol, responsive, Bol-koppeling in bulk, Filament 7030, Verkocht corrigeren, Filament in Marge, Bol-CSV). Wacht op belastingcontrole januari (Opus).
+
+## v20261212p — Kanaal-vergelijker (Stap 1 Fase B)
+- Nieuwe pagina Kanalen (Handel en voorraad): omzet, platformkosten, "Na platformkosten" (vóór inkoop) en aandeel per kanaal: Bol.com, Eigen webshop, Veilingen, Marktplaats / Overig.
+- Alleen een overzicht: geen wijziging in boekingen, aangifte of KOR-meter.
+- Bol telt bruto (excl. btw) uit de Bol-facturen met commissie+overig als kosten; zonder facturen de bankuitbetaling met opmerking.
+- Instellingen in app_data `kanalen`: omzetrekening → kanaal (standaard 8000/8020 webshop, 8010 Bol), kostenregels (kanaal + zoektekst op naam/omschrijving; een uitgave telt één keer bij de eerste passende regel). Veilingen = HNVI-loten buiten de bank.
+- Beperking: één omzetrekening hoort bij één kanaal; fijnere splitsing vraagt aparte omzetrekeningen. Inkoopwaarde per kanaal nog niet.
+- Volgende: Stap 2 (Hardlopers, winkeldochters & besteladvies) na check gebruiker. Stap 3–5 na belastingcontrole januari (Opus).

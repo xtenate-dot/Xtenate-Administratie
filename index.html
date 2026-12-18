@@ -29,15 +29,15 @@
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="theme.css?v=20261212o">
-<link rel="stylesheet" href="layout.css?v=20261212o">
-<link rel="stylesheet" href="components.css?v=20261212o">
-<link rel="stylesheet" href="systeem.css?v=20261212o">
-<link rel="stylesheet" href="glass.css?v=20261212o">
-<link rel="stylesheet" href="stijlen.css?v=20261212o">
-<link rel="stylesheet" href="polish.css?v=20261212o">
-<link rel="stylesheet" href="marge.css?v=20261212o">
-<link rel="stylesheet" href="responsive.css?v=20261212o">
+<link rel="stylesheet" href="theme.css?v=20261212p">
+<link rel="stylesheet" href="layout.css?v=20261212p">
+<link rel="stylesheet" href="components.css?v=20261212p">
+<link rel="stylesheet" href="systeem.css?v=20261212p">
+<link rel="stylesheet" href="glass.css?v=20261212p">
+<link rel="stylesheet" href="stijlen.css?v=20261212p">
+<link rel="stylesheet" href="polish.css?v=20261212p">
+<link rel="stylesheet" href="marge.css?v=20261212p">
+<link rel="stylesheet" href="responsive.css?v=20261212p">
 </head>
 <body>
 
@@ -225,6 +225,10 @@
   <div class="nav-item" data-page="rendement" onclick="nav('rendement',this)" title="Inkoop en verkoop per artikel" style="display:none">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
     <span class="nav-label">Winst per artikel</span>
+  </div>
+  <div class="nav-item" data-page="kanalen" onclick="nav('kanalen',this)" title="Omzet, platformkosten en wat er overblijft per verkoopkanaal">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
+    <span class="nav-label">Kanalen</span>
   </div>
   <div class="nav-subkop">Specialistisch</div>
   <div class="nav-item" data-page="filament" onclick="nav('filament',this)" title="Filament (grondstof op rekening 7030): rollen op voorraad en wat je per soort betaalde">
@@ -838,6 +842,17 @@
     </div>
   </div>
   <div id="jaarafsluiting-inhoud"></div>
+</div>
+
+<!-- KANALEN -->
+<div id="p-kanalen" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Kanalen</div>
+      <div class="page-sub">Omzet, platformkosten en wat er overblijft per verkoopkanaal, naast elkaar.</div>
+    </div>
+  </div>
+  <div id="kanalen-inhoud"></div>
 </div>
 
 <!-- FILAMENT -->
@@ -1612,6 +1627,6 @@
 </div>
 </div>
 
-<script type="module" src="app.js?v=20261212o"></script>
+<script type="module" src="app.js?v=20261212p"></script>
 </body>
 </html>
