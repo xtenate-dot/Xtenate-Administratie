@@ -5,9 +5,9 @@
 // plus opgeld en btw. Kosten buiten het lot (vervoer, verzending) vul je zelf in per
 // veiling; die staan los opgeslagen en tellen alleen hier mee.
 
-import { state, zetVeilingKosten } from './storage.js?v=20261212r';
-import { esc, fmt } from './helpers.js?v=20261212r';
-import { splitsLoten, lotAantal } from './hnvilot.js?v=20261212r';
+import { state, zetVeilingKosten } from './storage.js?v=20261212s';
+import { esc, fmt } from './helpers.js?v=20261212s';
+import { splitsLoten, lotAantal } from './hnvilot.js?v=20261212s';
 
 const el = id => document.getElementById(id);
 const rond = n => Math.round(n * 100) / 100;

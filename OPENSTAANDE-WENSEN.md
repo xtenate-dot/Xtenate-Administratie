@@ -512,3 +512,10 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Het venster kent alleen een aantal nieuwe stuks: genomen worden de nieuwste orders van het artikel (met melding als er minder terug te vinden zijn).
 - Niets opgeslagen of gewijzigd; 2026-cijfers ongewijzigd. Bestaande verkoopregels uit "Bol-verkopen ophalen" tellen de commissie nog zonder 1,21 (bewust ongemoeid).
 - Volgende: Stap B (kolom Winst per verkoopregel in Winst per artikel + Bol-verkopen per order) na check gebruiker.
+
+## v20261212s — Winst per verkoopregel en per Bol-order (Stap B)
+- Winst per artikel → Regels: nieuwe kolom Winst per verkoopregel (ontvangen − kosten − aantal × gem. kostprijs; rood bij verlies). Bij regels uit "Bol-verkopen ophalen" (bolId) is de commissie × 1,21 gerekend; toelichting noemt het verschil met de totalen. Totalen van Winst per artikel (rendementVan) ONGEWIJZIGD.
+- Bol-pagina → Bestellingen: nieuwe kolom Winst per order (bedrag − commissie × 1,21 − inkoop gekoppelde artikelen; geen winst met reden als koppeling/inkoopprijs/commissie ontbreekt; geannuleerd naar rato). Kolom Commissie blijft excl. btw zoals Bol.
+- bolwinst.js: `orderResultaat`, `regelWinst`, `btwOpBolKosten`. bol-ui.js: `bolTestHaak` voor tests.
+- Vóór verzend- en verpakkingskosten, zonder retouren. Alleen weergave; niets opgeslagen.
+- Reeks (Kanalen, Hardlopers, Bol-winst Stap A+B) hiermee af. Stap 3–5 na belastingcontrole januari (Opus).

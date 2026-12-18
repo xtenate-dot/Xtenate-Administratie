@@ -2,12 +2,15 @@
 // verkocht per artikel, en een vergelijking met wat Bol op je bankrekening heeft gestort.
 // Alleen kijken: er wordt niets geboekt en de voorraad verandert niet.
 
-import { esc, fmt, ddmm } from './helpers.js?v=20261212r';
-import { bolArtikelenHtml } from './bolartikelen.js?v=20261212r';
-import { lopendJaar } from './jaren.js?v=20261212r';
-import { state } from './storage.js?v=20261212r';
-import { leesBolFacturen, perMaand, aantalBolFacturen } from './bol-facturen.js?v=20261212r';
-import { haalFacturenBijBol, leesFacturenOverzicht, leesBestellingen, leesRetouren, retourSamenvatting, haalBijBol, samenvatting, bolUitbetalingen, standaardPeriodes, leesBolAccounts } from './bol.js?v=20261212r';
+import { esc, fmt, ddmm } from './helpers.js?v=20261212s';
+import { bolArtikelenHtml } from './bolartikelen.js?v=20261212s';
+import { lopendJaar } from './jaren.js?v=20261212s';
+import { state } from './storage.js?v=20261212s';
+import { leesBolFacturen, perMaand, aantalBolFacturen } from './bol-facturen.js?v=20261212s';
+import { haalFacturenBijBol, leesFacturenOverzicht, leesBestellingen, leesRetouren, retourSamenvatting, haalBijBol, samenvatting, bolUitbetalingen, standaardPeriodes, leesBolAccounts } from './bol.js?v=20261212s';
+import { orderResultaat } from './bolwinst.js?v=20261212s';
+import { bankPrijzenNu, inkoopprijsVan } from './voorraadwaarde.js?v=20261212s';
+import { eansVan } from './bolartikelen.js?v=20261212s';
 
 const el = id => document.getElementById(id);
 const MAAND = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
@@ -39,6 +42,9 @@ function maandBereik(jm) {
   return [`${jm}-01`, `${jm}-${String(laatste).padStart(2, '0')}`, `${MAAND[m - 1]} ${j}`];
 }
 
+/** Test-haak: levert bestellingen aan zonder Supabase. */
+export const bolTestHaak = { bestellingen: undefined };
+
 export async function renderBol() {
   const doel = el('bol-inhoud');
   if (!doel) return;
@@ -46,6 +52,7 @@ export async function renderBol() {
   const hj = String(state.huidigJaar || lopendJaar());
   if (gevolgdJaar !== null && gevolgdJaar !== hj) periode = 'jaar:' + hj;
   gevolgdJaar = hj;
+  if (bolTestHaak.bestellingen !== undefined) { bestellingen = bolTestHaak.bestellingen; retouren = null; teken(); return; }
   if (bestellingen === null && !laadFout) {
     doel.innerHTML = '<div class="card"><p class="muted">Laden…</p></div>';
     try { bestellingen = await leesBestellingen(); retouren = await leesRetouren(); }
@@ -174,14 +181,20 @@ function teken() {
         <tr><td><b>Verschil</b></td><td style="text-align:right"><b>${fmt(verschil)}</b></td></tr></tbody></table>
       <p class="muted" style="font-size:13px;margin-top:6px">Een verschil is normaal: Bol betaalt uit na de levering, trekt ook verzendkosten af, en een storting kan in een andere maand vallen dan de verkoop. De eerste weken na het begin van de gegevens liggen de stortingen hoger, omdat ze nog bij oudere bestellingen horen. Over een langere periode horen de twee dicht bij elkaar te liggen.</p></div>`;
 
+  const eigenaarPerEan = new Map();
+  for (const a of state.COVERS || []) for (const e of eansVan(a)) eigenaarPerEan.set(e, a);
+  const bankPr = lijst.length ? bankPrijzenNu() : null;
+  const inkoopVan = (ean, jaar) => { const a = eigenaarPerEan.get(ean); return a ? inkoopprijsVan(a, bankPr, jaar) : null; };
   const orders = lijst.map(b => {
+    const res = orderResultaat(b, inkoopVan);
     const regels = (b.items || []).filter(i => (i.aantal - (i.geannuleerd || 0)) > 0 || i.geannuleerd);
     const effect = (b.items || []).reduce((t, i) => t + Math.max(0, i.aantal - (i.geannuleerd || 0)) * (i.prijs || 0), 0);
     const comm = (b.items || []).reduce((t, i) => t + (Math.max(0, i.aantal - (i.geannuleerd || 0)) ? (i.commissie || 0) * (Math.max(0, i.aantal - (i.geannuleerd || 0)) / Math.max(1, i.aantal)) : 0), 0);
     const alleGeannuleerd = !regels.some(i => (i.aantal - (i.geannuleerd || 0)) > 0);
     return `<tr${alleGeannuleerd ? ' style="opacity:.5"' : ''}><td>${esc(ddmm(b.datum))}</td><td>${esc(b.order_id)}${meer ? `<div class="muted" style="font-size:12px">${esc(accountNaam(b.account || '1'))}</div>` : ''}</td>
       <td>${(b.items || []).map(i => `${esc(i.titel || i.ean)} <span class="muted">×${i.aantal - (i.geannuleerd || 0)}${i.geannuleerd ? ' (geannuleerd: ' + i.geannuleerd + ')' : ''}</span>`).join('<br>')}</td>
-      <td style="text-align:right">${fmt(effect)}</td><td style="text-align:right">${fmt(comm)}</td></tr>`;
+      <td style="text-align:right">${fmt(effect)}</td><td style="text-align:right">${fmt(comm)}</td>
+      <td style="text-align:right;white-space:nowrap">${!res ? '<span class="muted">—</span>' : res.winst == null ? `<span class="muted" title="Winst kan niet worden berekend">— (${esc(res.reden)})</span>` : `<span class="${res.winst < 0 ? 'neg' : 'pos'}"><b>${fmt(res.winst)}</b></span>`}</td></tr>`;
   }).join('');
 
   const artikelen = s.perArtikel.map(a => `<tr><td>${esc(a.titel)}</td><td style="text-align:right">${a.stuks}</td>
@@ -211,9 +224,10 @@ function teken() {
         <td>${r.afgehandeld ? (r.geaccepteerd ? 'Geaccepteerd' : r.afgewezen ? 'Afgewezen' : 'Afgehandeld') : 'In behandeling'}</td><td style="text-align:right">${fmt(r.terug)}</td></tr>`).join('')}</tbody></table></div></div>` : ''}
     <div class="section-head"><div class="section-titel">Bestellingen (${lijst.length})</div></div>
     <div class="card card-flush"><div class="table-wrap"><table class="tbl-compact">
-      <thead><tr><th>Datum</th><th>Bestelnr</th><th>Artikelen</th><th style="text-align:right">Bedrag</th><th style="text-align:right">Commissie</th></tr></thead>
-      <tbody>${orders || '<tr><td colspan="5" class="muted">Geen bestellingen in deze periode.</td></tr>'}</tbody></table></div></div>
-    <p class="muted" style="font-size:13px;margin-top:8px">Bol bewaart zelf maar ongeveer 3 maanden aan bestellingen; wat hier staat blijft bewaard. Eerste bestelling in deze lijst: ${esc(eerste ? ddmm(eerste) + '-' + eerste.slice(0, 4) : '—')}. Oudere bestellingen zie je in het Bol Partner Platform.</p>`;
+      <thead><tr><th>Datum</th><th>Bestelnr</th><th>Artikelen</th><th style="text-align:right">Bedrag</th><th style="text-align:right">Commissie</th><th style="text-align:right" title="Bedrag − commissie × 1,21 − inkoop van de gekoppelde artikelen, vóór verzend- en verpakkingskosten">Winst</th></tr></thead>
+      <tbody>${orders || '<tr><td colspan="6" class="muted">Geen bestellingen in deze periode.</td></tr>'}</tbody></table></div></div>
+    <p class="muted" style="font-size:13px;margin-top:8px">Bol bewaart zelf maar ongeveer 3 maanden aan bestellingen; wat hier staat blijft bewaard. Eerste bestelling in deze lijst: ${esc(eerste ? ddmm(eerste) + '-' + eerste.slice(0, 4) : '—')}. Oudere bestellingen zie je in het Bol Partner Platform.</p>
+    <p class="muted" style="font-size:13px;margin-top:4px">Winst per bestelling = bedrag − commissie × 1,21 (de btw op de commissie draag je zelf) − de gemiddelde inkoopprijs van de gekoppelde artikelen, vóór verzend- en verpakkingskosten en zonder retouren. De kolom Commissie toont het bedrag excl. btw zoals Bol het geeft. Is een artikel niet gekoppeld of de inkoopprijs onbekend, dan staat er geen winst. Alleen weergave.</p>`;
 }
 const r2 = n => Math.round(n * 100) / 100;
 

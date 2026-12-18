@@ -5,14 +5,15 @@
 // en zet daar de opbrengst per kanaal (Bol.com, Marktplaats, overig) naast.
 // De voorraadtelling zelf (aantal stuks) wordt hier NIET door aangepast; de regels geven alleen prijzen.
 
-import { state, saveArtikelRegels, saveCoversData } from './storage.js?v=20261212r';
-import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212r';
-import { legVast } from './voorraadlog.js?v=20261212r';
-import { filamentProblemen } from './filament.js?v=20261212r';
-import { FILAMENT_REKENING } from './helpers.js?v=20261212r';
-import { esc, fmt, gbCode, isKoppelbareInkoop, isInkoopBetaling, isInkoopRetour, isRetourRegel, retourTeltMee, inkoopTotalen } from './helpers.js?v=20261212r';
-import { lopendJaar, vandaagIso } from './jaren.js?v=20261212r';
-import { leesBestellingen } from './bol.js?v=20261212r';
+import { state, saveArtikelRegels, saveCoversData } from './storage.js?v=20261212s';
+import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212s';
+import { legVast } from './voorraadlog.js?v=20261212s';
+import { filamentProblemen } from './filament.js?v=20261212s';
+import { FILAMENT_REKENING } from './helpers.js?v=20261212s';
+import { esc, fmt, gbCode, isKoppelbareInkoop, isInkoopBetaling, isInkoopRetour, isRetourRegel, retourTeltMee, inkoopTotalen } from './helpers.js?v=20261212s';
+import { lopendJaar, vandaagIso } from './jaren.js?v=20261212s';
+import { leesBestellingen } from './bol.js?v=20261212s';
+import { regelWinst, btwOpBolKosten } from './bolwinst.js?v=20261212s';
 
 export const KANALEN = ['Bol.com', 'Marktplaats', 'Overig'];
 const el = id => document.getElementById(id);
@@ -161,6 +162,12 @@ export const sluitArtikelVenster = () => sluitHuidige?.();
 
 const artikelVan = id => state.COVERS.find(c => String(c.id) === String(id));
 
+/** Toelichting onder de verkopenlijst: wat "Winst" meetelt en waarom het kan afwijken van de totalen. */
+function verkoopNoot(ver, kost) {
+  const btw = btwOpBolKosten(ver);
+  return `<p class="muted" style="font-size:12px;margin:6px 0 0">Winst per regel = ontvangen − kosten − aantal × gem. kostprijs${kost == null ? ' (kostprijs nog onbekend, daarom geen winst)' : ''}, vóór verzend- en verpakkingskosten.${btw ? ` Bij Bol-regels uit "Bol-verkopen ophalen" is de commissie × 1,21 gerekend (zoals Marge); de totalen in Winst per artikel tellen die btw (${fmt(btw)}) niet mee, dus daar kan het totaal iets hoger uitkomen.` : ''}</p>`;
+}
+
 /** Overzicht van alle regels van één artikel met knoppen om toe te voegen, te wijzigen of te verwijderen. */
 export function openArtikelRegels(artikelId) {
   const c = artikelVan(artikelId);
@@ -169,11 +176,11 @@ export function openArtikelRegels(artikelId) {
   const ver = [...verkopenVan(c.id)].sort((a, b) => String(b.datum || '').localeCompare(String(a.datum || '')));
   const kost = gemKostprijs(c.id);
   const tr = (r, soort) => `<tr>
-    <td>${esc(r.datum || '—')}</td>
+    <td style="white-space:nowrap">${esc(r.datum || '—')}</td>
     <td style="text-align:right">${esc(r.aantal)}</td>
     <td style="text-align:right">${Number.isFinite(Number(r.bedrag)) && r.bedrag !== '' && r.bedrag != null ? fmt(r.bedrag) : '<span class="muted">mist</span>'}</td>
     <td style="text-align:right">${Number(r.aantal) && Number.isFinite(Number(r.bedrag)) && r.bedrag !== '' && r.bedrag != null ? fmt(r.bedrag / r.aantal) : '—'}</td>
-    ${soort === 'verkoop' ? `<td>${esc(r.kanaal || '—')}</td><td style="text-align:right">${r.kosten ? fmt(r.kosten) : '—'}</td>` : ''}
+    ${soort === 'verkoop' ? `<td>${esc(r.kanaal || '—')}</td><td style="text-align:right">${r.kosten ? fmt(r.kosten) : '—'}</td>${(() => { const w = regelWinst(r, kost); return `<td style="text-align:right;white-space:nowrap" class="${w == null ? '' : w < 0 ? 'neg' : 'pos'}" title="Ontvangen − kosten − aantal × gem. kostprijs${r.bolId ? ' (commissie × 1,21)' : ''}">${w == null ? '<span class="muted">—</span>' : fmt(w)}</td>`; })()}` : ''}
     <td class="muted" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.omschr || '')}">${soort === 'inkoop' && isRetourRegel(r) ? '<span class="badge badge-amber">retour</span> ' : ''}${esc(r.omschr || '')}${r.txId ? ' 🔗' : ''}</td>
     <td style="text-align:right;white-space:nowrap">
       <button type="button" class="pm-mini" onclick="openRegelFormulier('${soort}','${esc(String(c.id))}','${esc(r.id)}')">Bewerk</button>
@@ -188,7 +195,7 @@ export function openArtikelRegels(artikelId) {
       ${ink.length ? `<table class="pm-tabel"><thead><tr><th>Datum</th><th style="text-align:right">Aantal</th><th style="text-align:right">Totaal</th><th style="text-align:right">Per stuk</th><th>Opmerking</th><th></th></tr></thead><tbody>${ink.map(r => tr(r, 'inkoop')).join('')}</tbody></table>` : '<p class="muted" style="font-size:14px">Nog geen inkopen.</p>'}
       <div style="display:flex;justify-content:space-between;align-items:center;margin:18px 0 6px"><h4 style="margin:0">Verkopen en retouren</h4>
         <button type="button" class="btn btn-sm" onclick="openRegelFormulier('verkoop','${esc(String(c.id))}')">+ Verkoop</button></div>
-      ${ver.length ? `<table class="pm-tabel"><thead><tr><th>Datum</th><th style="text-align:right">Aantal</th><th style="text-align:right">Ontvangen</th><th style="text-align:right">Per stuk</th><th>Kanaal</th><th style="text-align:right">Kosten</th><th>Opmerking</th><th></th></tr></thead><tbody>${ver.map(r => tr(r, 'verkoop')).join('')}</tbody></table>` : '<p class="muted" style="font-size:14px">Nog geen verkopen.</p>'}
+      ${ver.length ? `<table class="pm-tabel"><thead><tr><th>Datum</th><th style="text-align:right">Aantal</th><th style="text-align:right">Ontvangen</th><th style="text-align:right">Per stuk</th><th>Kanaal</th><th style="text-align:right">Kosten</th><th style="text-align:right">Winst</th><th>Opmerking</th><th></th></tr></thead><tbody>${ver.map(r => tr(r, 'verkoop')).join('')}</tbody></table>${verkoopNoot(ver, kost)}` : '<p class="muted" style="font-size:14px">Nog geen verkopen.</p>'}
     </div>`, true);
 }
 

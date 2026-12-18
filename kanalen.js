@@ -8,12 +8,12 @@
 // kanalen zoek je met een naam (bijv. "Shopify" of "Mollie") in je kostenboekingen.
 // "Na platformkosten" is vóór inkoop: de inkoopwaarde per kanaal staat nog niet in dit overzicht.
 
-import { state, saveKanalen } from './storage.js?v=20261212r';
-import { esc, fmt, gbCode, isOmzet, isInkomst, isUitgave } from './helpers.js?v=20261212r';
-import { grootboekNamen } from './storage.js?v=20261212r';
-import { lopendJaar, txVanJaar } from './jaren.js?v=20261212r';
-import { isKostenpost, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261212r';
-import { leesBolFacturen } from './bol-facturen.js?v=20261212r';
+import { state, saveKanalen } from './storage.js?v=20261212s';
+import { esc, fmt, gbCode, isOmzet, isInkomst, isUitgave } from './helpers.js?v=20261212s';
+import { grootboekNamen } from './storage.js?v=20261212s';
+import { lopendJaar, txVanJaar } from './jaren.js?v=20261212s';
+import { isKostenpost, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261212s';
+import { leesBolFacturen } from './bol-facturen.js?v=20261212s';
 
 export const KANALEN = ['Bol.com', 'Eigen webshop', 'Veilingen', 'Marktplaats / Overig'];
 export const STANDAARD_OMZETKANAAL = { '8000': 'Eigen webshop', '8010': 'Bol.com', '8020': 'Eigen webshop' };

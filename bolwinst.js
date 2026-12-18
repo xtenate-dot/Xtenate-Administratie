@@ -4,7 +4,7 @@
 // Het is PUUR WEERGAVE: dit schrijft niets weg. De winst is vóór verzend- en verpakkingskosten,
 // want die staan niet per order in de Bol-data. Retouren zijn niet verrekend.
 
-import { BOL_BTW } from './marge.js?v=20261212r';
+import { BOL_BTW } from './marge.js?v=20261212s';
 
 const eansVan = a => (Array.isArray(a.ean) ? a.ean : a.ean ? [a.ean] : []).map(String);
 
@@ -64,4 +64,49 @@ export function bolVerkoopResultaat(artikel, delta, bestellingen, jaar, inkooppr
 export function voorraadNaVerwerken(huidig, delta) {
   const wordt = (Number(huidig) || 0) - (Number(delta) || 0);
   return { wordt, status: wordt < 0 ? 'min' : wordt === 0 ? 'nul' : 'ok' };
+}
+
+/**
+ * Resultaat van één Bol-order: omzet − commissie (× BOL_BTW) − inkoop van de gekoppelde artikelen.
+ * inkoopVan(ean, jaar) geeft de gemiddelde inkoopprijs per stuk van het gekoppelde artikel, of null.
+ * Winst is alleen berekend als elke actieve orderregel prijs, commissie én inkoopprijs heeft.
+ * Geeft null terug als de hele order is geannuleerd.
+ */
+export function orderResultaat(order, inkoopVan) {
+  const jaar = String(order?.datum || '').slice(0, 4);
+  let omzet = 0, commissie = 0, inkoop = 0, stuks = 0, reden = null;
+  for (const it of order?.items || []) {
+    const aantal = Number(it.aantal) || 0;
+    const n = Math.max(0, aantal - (Number(it.geannuleerd) || 0));
+    if (!n) continue;
+    stuks += n;
+    omzet += n * (Number(it.prijs) || 0);
+    commissie += (Number(it.commissie) || 0) * (n / Math.max(1, aantal)) * BOL_BTW;
+    if (!(Number(it.prijs) > 0)) reden = reden || 'prijs onbekend';
+    if (!(Number(it.commissie) > 0)) reden = reden || 'commissie onbekend';
+    const p = inkoopVan(String(it.ean || '').trim(), jaar);
+    if (p == null || !(Number(p) > 0)) reden = reden || 'inkoopprijs of koppeling onbekend';
+    else inkoop += n * Number(p);
+  }
+  if (!stuks) return null;
+  const winst = reden ? null : r2(omzet - commissie - inkoop);
+  return { stuks, omzet: r2(omzet), commissie: r2(commissie), inkoop: reden ? null : r2(inkoop), winst, reden };
+}
+
+/**
+ * Winst van één verkoopregel in Winst per artikel: ontvangen − kosten − aantal × gemiddelde kostprijs.
+ * Regels die uit Bol-orders zijn opgehaald (bolId) hebben commissie excl. btw: daar komt × BOL_BTW bij,
+ * zodat het klopt met Marge. Andere regels: kosten zoals ingevuld. null als iets ontbreekt.
+ */
+export function regelWinst(regel, kostprijs) {
+  const bedrag = regel?.bedrag, aantal = Number(regel?.aantal);
+  if (bedrag === '' || bedrag == null || !Number.isFinite(Number(bedrag)) || !Number.isFinite(aantal)) return null;
+  if (!Number.isFinite(Number(kostprijs)) || kostprijs == null) return null;
+  const btwOpKosten = regel.bolId ? (Number(regel.kosten) || 0) * (BOL_BTW - 1) : 0;
+  return r2(Number(bedrag) - (Number(regel.kosten) || 0) - btwOpKosten - aantal * Number(kostprijs));
+}
+
+/** Het verschil met de totalen van Winst per artikel: de btw op de commissie van Bol-regels, die daar niet is meegeteld. */
+export function btwOpBolKosten(regels) {
+  return r2((regels || []).filter(r => r.bolId).reduce((s, r) => s + (Number(r.kosten) || 0) * (BOL_BTW - 1), 0));
 }
