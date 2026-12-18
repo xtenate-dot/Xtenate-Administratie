@@ -2,16 +2,16 @@
 // attributen in index.html blijven werken, regelt de globale interacties
 // (detailpaneel, zoeken, sneltoetsen) en start de app op.
 
-import { state } from './storage.js?v=20261212q';
-import { nav, gaNaar, hertekenHuidigePagina, paginaUitHash } from './ui.js?v=20261212q';
-import { initBonnetjes } from './bonnetjes.js?v=20261212q';
-import './bonnetscan.js?v=20261212q';
-import './ai.js?v=20261212q';
-import './aiscan.js?v=20261212q';
-import './boekhouderpakket.js?v=20261212q';
-import { startAutosync, syncNu } from './autosync.js?v=20261212q';
-import { wisselJaar, renderHome } from './dashboard.js?v=20261212q';
-import { exporteerBankLijst, renderBank, kiesBankMaand, toonAlleBankBoekingen, openTxModal, closeTx, saveTx, syncTxGrootboek, syncTxBtw, bewerkBoeking, deleteTx } from './bank.js?v=20261212q';
+import { state } from './storage.js?v=20261212r';
+import { nav, gaNaar, hertekenHuidigePagina, paginaUitHash } from './ui.js?v=20261212r';
+import { initBonnetjes } from './bonnetjes.js?v=20261212r';
+import './bonnetscan.js?v=20261212r';
+import './ai.js?v=20261212r';
+import './aiscan.js?v=20261212r';
+import './boekhouderpakket.js?v=20261212r';
+import { startAutosync, syncNu } from './autosync.js?v=20261212r';
+import { wisselJaar, renderHome } from './dashboard.js?v=20261212r';
+import { exporteerBankLijst, renderBank, kiesBankMaand, toonAlleBankBoekingen, openTxModal, closeTx, saveTx, syncTxGrootboek, syncTxBtw, bewerkBoeking, deleteTx } from './bank.js?v=20261212r';
 import {
   renderFacturen, kiesFactuurTab,
   openFactuurModal, sluitFactuurModal, syncFactuurVervaldatum, factVervaldatumHandmatig,
@@ -20,45 +20,45 @@ import {
   zoekFactuurRelatie, sluitFactuurRelatieSuggesties,
   openRelatiesBeheerModal, sluitRelatiesBeheerModal, voegNieuweRelatieToe, bewaarRelatiesBeheer,
   kenRelatienummersToe, kiesFactuurBijlage, kiesFactuurUpload, kiesMeerdereFacturen, overslaanFactuur, rondFactuurAfUi, maakAfrondingOngedaanUi
-} from './facturen-ui.js?v=20261212q';
-import { exporteerDagboekLijst, kiesDagboek, zetDagboekJaar, zetDagboekPeriode, zetDagboekVanTot, nieuweBoekingInDagboek, zetDagboekZoek, vinkDagboekRij, vinkDagboekAlles, bulkGrootboek, bulkDagboek, bulkVraagpost, openNieuwDagboek, bewaarNieuwDagboek, openMemoriaalBoeking, mmVoorbeeld, bewaarMemoriaal } from './dagboeken.js?v=20261212q';
-import { openBestellingenImport, biControleer, biZet, biVerwerk } from './bestellingen.js?v=20261212q';
-import { zetRendementJaar, zetRendementZoek, zetRendementFilter, openArtikelRegels, openInkoopVerwerken, openInkoopLijst, zetInkoopLijst, openKoppelControle, zetKoppelControleJaar, sluitArtikelVenster, ivRekenen, ivKies, ivRijToevoegen, ivVerwijderRij, ivVerwijderAlles, ivBewaar, openRegelFormulier, zoekRegelBank, bewaarRegel, verwijderRegel, haalBolVerkopen, exporteerRendement } from './artikelregels.js?v=20261212q';
-import { verbergTerugkerend, herstelTerugkerend, zetToonVerborgenTerugkerend, neemTerugkerendOver } from './terugkerend.js?v=20261212q';
-import { startLogboekCloud } from './logboek-cloud.js?v=20261212q';
-import { zetVeilingExtraKosten, exporteerVeilingen } from './hnvi-veilingen.js?v=20261212q';
-import { margeVeld, margeKlap, margeVoegProductToe, margeVerwijderProduct, margeVoegRegelToe, margeVerwijderRegel, margeVoegKostenToe, margeVerwijderKosten, margeVoegStaffelToe, margeVerwijderStaffel, margeVoegProductRijToe, margeVerwijderProductRij } from './marge-ui.js?v=20261212q';
-import { koppelBolEan, ontkoppelBolEan, verwerkBolVerkopen, koppelBolSelectie, zetBolKeuze, vraagBolAiVoorstel } from './bolartikelen.js?v=20261212q';
-import { openIbanClusterScherm } from './boekingen-relaties-ui.js?v=20261212q';
-import './uren-ui.js?v=20261212q';
-import { verwerkBankTerugkeer } from './bankkoppelen.js?v=20261212q';
-import { renderKm, openRitModal, sluitRitModal, saveRit, verwijderRitUi, verwijderRitUitModal } from './km-ui.js?v=20261212q';
-import { kiesRevolutBestand, leesRevolutBestand, zetBankimportKeuze, importeerRevolut, verwijderBankimportRegel, zetBankimportFilter, selecteerAlleBankimport, verwijderGeselecteerdeBankimport } from './bankimport.js?v=20261212q';
-import { wisselVergrendeling, legEindvoorraadVast } from './jaarafsluiting.js?v=20261212q';
-import { zetHerstelpuntTerug } from './herstelpunt.js?v=20261212q';
-import { kiesPeriodeSoort, kiesPeriodeJaar, kiesPeriodeWeergave, downloadPeriodeExcel } from './periode.js?v=20261212q';
-import { kiesVeilingBestand, importeerVeiling } from './veiling-ui.js?v=20261212q';
-import { hardloperZet } from './hardlopers.js?v=20261212q';
-import { zetKanaalJaar, kanaalRegelToevoegen, kanaalRegelWeg, kanaalOmzetZet } from './kanalen.js?v=20261212q';
-import { openVerkochtCorrectie, vcInvoer, vcZoek, vcOpslaan } from './verkochtcorrectie.js?v=20261212q';
-import { openFilamentSoort, bewaarFilamentSoort, verwijderFilament, zetFilamentVoorraad, rolOp, openFilamentHistorie, openFilamentVerdelen, fvRekenen, fvKies, fvRijToevoegen, fvVerwijderRij, fvBewaar, fvWeghalen, sluitFilamentVenster, zetFilamentJaar } from './filament.js?v=20261212q';
-import { renderBalans, balansZetVoorraad, balansWisVoorraad } from './balans.js?v=20261212q';
-import { renderActiva, openActivumModal, sluitActivumModal, saveActivum, verwijderActivumUi, verwijderActivumUitModal } from './activa-ui.js?v=20261212q';
-import { renderBeheer, bewaarMinVoorraad, bewaarReferentiePriveSt2022, herprobeerSynchronisatie, bewaarBtwVanaf, bewaarBedrijfsgegevens, bewaarKmTarief, bewaarFactuurInstellingen, bewaarBankKoppelingRek } from './beheer.js?v=20261212q';
-import { renderPortaal } from './home.js?v=20261212q';
+} from './facturen-ui.js?v=20261212r';
+import { exporteerDagboekLijst, kiesDagboek, zetDagboekJaar, zetDagboekPeriode, zetDagboekVanTot, nieuweBoekingInDagboek, zetDagboekZoek, vinkDagboekRij, vinkDagboekAlles, bulkGrootboek, bulkDagboek, bulkVraagpost, openNieuwDagboek, bewaarNieuwDagboek, openMemoriaalBoeking, mmVoorbeeld, bewaarMemoriaal } from './dagboeken.js?v=20261212r';
+import { openBestellingenImport, biControleer, biZet, biVerwerk } from './bestellingen.js?v=20261212r';
+import { zetRendementJaar, zetRendementZoek, zetRendementFilter, openArtikelRegels, openInkoopVerwerken, openInkoopLijst, zetInkoopLijst, openKoppelControle, zetKoppelControleJaar, sluitArtikelVenster, ivRekenen, ivKies, ivRijToevoegen, ivVerwijderRij, ivVerwijderAlles, ivBewaar, openRegelFormulier, zoekRegelBank, bewaarRegel, verwijderRegel, haalBolVerkopen, exporteerRendement } from './artikelregels.js?v=20261212r';
+import { verbergTerugkerend, herstelTerugkerend, zetToonVerborgenTerugkerend, neemTerugkerendOver } from './terugkerend.js?v=20261212r';
+import { startLogboekCloud } from './logboek-cloud.js?v=20261212r';
+import { zetVeilingExtraKosten, exporteerVeilingen } from './hnvi-veilingen.js?v=20261212r';
+import { margeVeld, margeKlap, margeVoegProductToe, margeVerwijderProduct, margeVoegRegelToe, margeVerwijderRegel, margeVoegKostenToe, margeVerwijderKosten, margeVoegStaffelToe, margeVerwijderStaffel, margeVoegProductRijToe, margeVerwijderProductRij } from './marge-ui.js?v=20261212r';
+import { koppelBolEan, ontkoppelBolEan, verwerkBolVerkopen, koppelBolSelectie, zetBolKeuze, vraagBolAiVoorstel } from './bolartikelen.js?v=20261212r';
+import { openIbanClusterScherm } from './boekingen-relaties-ui.js?v=20261212r';
+import './uren-ui.js?v=20261212r';
+import { verwerkBankTerugkeer } from './bankkoppelen.js?v=20261212r';
+import { renderKm, openRitModal, sluitRitModal, saveRit, verwijderRitUi, verwijderRitUitModal } from './km-ui.js?v=20261212r';
+import { kiesRevolutBestand, leesRevolutBestand, zetBankimportKeuze, importeerRevolut, verwijderBankimportRegel, zetBankimportFilter, selecteerAlleBankimport, verwijderGeselecteerdeBankimport } from './bankimport.js?v=20261212r';
+import { wisselVergrendeling, legEindvoorraadVast } from './jaarafsluiting.js?v=20261212r';
+import { zetHerstelpuntTerug } from './herstelpunt.js?v=20261212r';
+import { kiesPeriodeSoort, kiesPeriodeJaar, kiesPeriodeWeergave, downloadPeriodeExcel } from './periode.js?v=20261212r';
+import { kiesVeilingBestand, importeerVeiling } from './veiling-ui.js?v=20261212r';
+import { hardloperZet } from './hardlopers.js?v=20261212r';
+import { zetKanaalJaar, kanaalRegelToevoegen, kanaalRegelWeg, kanaalOmzetZet } from './kanalen.js?v=20261212r';
+import { openVerkochtCorrectie, vcInvoer, vcZoek, vcOpslaan } from './verkochtcorrectie.js?v=20261212r';
+import { openFilamentSoort, bewaarFilamentSoort, verwijderFilament, zetFilamentVoorraad, rolOp, openFilamentHistorie, openFilamentVerdelen, fvRekenen, fvKies, fvRijToevoegen, fvVerwijderRij, fvBewaar, fvWeghalen, sluitFilamentVenster, zetFilamentJaar } from './filament.js?v=20261212r';
+import { renderBalans, balansZetVoorraad, balansWisVoorraad } from './balans.js?v=20261212r';
+import { renderActiva, openActivumModal, sluitActivumModal, saveActivum, verwijderActivumUi, verwijderActivumUitModal } from './activa-ui.js?v=20261212r';
+import { renderBeheer, bewaarMinVoorraad, bewaarReferentiePriveSt2022, herprobeerSynchronisatie, bewaarBtwVanaf, bewaarBedrijfsgegevens, bewaarKmTarief, bewaarFactuurInstellingen, bewaarBankKoppelingRek } from './beheer.js?v=20261212r';
+import { renderPortaal } from './home.js?v=20261212r';
 import {
   renderGrootboek, wisFiltersGrootboek, openGrootboekRekening, sluitGrootboekRekening,
   openGrootboekBeheerModal, sluitGrootboekBeheerModal, voegGrootboekToe, verwijderGrootboek,
   voegRekeningToe, verwijderRekening, bewaarGrootboekBeheer
-} from './grootboek.js?v=20261212q';
-import { renderBelasting, openTarieven, openExtraKosten, openPercentages, openInkomenssoort, controlereBelasting, openControleDialog, kopieerAangifte, downloadAangifte, downloadAangiftePdf } from './belasting.js?v=20261212q';
-import { wisselBtwKwartaal, downloadBtwPdf, btwWisselSlot, btwZetKor, btwVoegInvoerrechtenToe } from './btw.js?v=20261212q';
-import { renderCrediteuren, wisselJaarCrediteuren } from './crediteuren.js?v=20261212q';
-import { renderDebiteuren, wisselJaarDebiteuren } from './debiteuren.js?v=20261212q';
+} from './grootboek.js?v=20261212r';
+import { renderBelasting, openTarieven, openExtraKosten, openPercentages, openInkomenssoort, controlereBelasting, openControleDialog, kopieerAangifte, downloadAangifte, downloadAangiftePdf } from './belasting.js?v=20261212r';
+import { wisselBtwKwartaal, downloadBtwPdf, btwWisselSlot, btwZetKor, btwVoegInvoerrechtenToe } from './btw.js?v=20261212r';
+import { renderCrediteuren, wisselJaarCrediteuren } from './crediteuren.js?v=20261212r';
+import { renderDebiteuren, wisselJaarDebiteuren } from './debiteuren.js?v=20261212r';
 import {
   renderControle, klapControleUit, toonAlleControleRegels, verbergControleMelding,
   zetControleUitVanaf, herstelControleMelding, herstelControleReeks, herstelAlleMeldingen
-} from './controle.js?v=20261212q';
+} from './controle.js?v=20261212r';
 import {
   renderCovers, openCoverModal, openCoverEdit, closeCoverModal, saveCover, kiesVoorraadTab,
   wisselVoorraadDetails, wisselDetailKolommen, filterVoorraadStatus, toonVoorraadStatus,
@@ -68,40 +68,40 @@ import {
   draaiActieTerug, openGroepenModal, sluitGroepenModal, voegGroepToe, verwijderGroep, bewaarGroepen,
   kiesVoorraadJaar, legVoorraadVast, verwijderArtikel, verwijderVoorraadSelectie,
   openImportModalVoorraad, sluitImportModal, handleImportVoorraad, exporteerVoorraadPdf
-} from './voorraad.js?v=20261212q';
+} from './voorraad.js?v=20261212r';
 import {
   renderHNVI, berekenHNVIInkoop, openHNVIModal, openHNVISell, closeHNVIModal, saveHNVI,
   wisHNVIVerkoop, verwijderHNVIItem, toggleAllHNVI, updateHNVIDeleteBtn, verwijderGeselecteerdeHNVI,
   importHNVIFactuur, bevestigHNVIImport, exporteerHnviPdf
-} from './hnvi.js?v=20261212q';
+} from './hnvi.js?v=20261212r';
 import {
   importExcel, openWisModal, doWis, doWisAlles, toonWisPreview, openSyncModal, saveSyncUrl, syncUpload, syncDownload,
   openApiKeyModal, saveApiKey, bevestigImport, annuleerImport
-} from './modals.js?v=20261212q';
-import { initStijl, wisselStijl } from './stijlen.js?v=20261212q';
-import { initUiVoorkeuren, wisselThema, wisselMenu, wisselMobielMenu, sluitMobielMenu } from './theme.js?v=20261212q';
-import { wisselNavGroep, initNavGroepen } from './navgroepen.js?v=20261212q';
-import { initNavPil } from './navpil.js?v=20261212q';
-import { initZoek, focusZoek, sluitZoek } from './search.js?v=20261212q';
-import { openExportModal, sluitExportModal, toonExportSamenvatting, doeExport } from './excel-ui.js?v=20261212q';
-import { openZelftestModal, sluitZelftestModal, startZelftest } from './zelftest-ui.js?v=20261212q';
+} from './modals.js?v=20261212r';
+import { initStijl, wisselStijl } from './stijlen.js?v=20261212r';
+import { initUiVoorkeuren, wisselThema, wisselMenu, wisselMobielMenu, sluitMobielMenu } from './theme.js?v=20261212r';
+import { wisselNavGroep, initNavGroepen } from './navgroepen.js?v=20261212r';
+import { initNavPil } from './navpil.js?v=20261212r';
+import { initZoek, focusZoek, sluitZoek } from './search.js?v=20261212r';
+import { openExportModal, sluitExportModal, toonExportSamenvatting, doeExport } from './excel-ui.js?v=20261212r';
+import { openZelftestModal, sluitZelftestModal, startZelftest } from './zelftest-ui.js?v=20261212r';
 import {
   openOpslagDiagnose, sluitOpslagDiagnose, voerOpslagDiagnoseUit, kopieerOpslagDiagnose,
   maakOpslagSnapshot, toonOverrides, toonNegeerlijst, downloadBackup, downloadNegeerBestanden
-} from './opslagdiagnose-ui.js?v=20261212q';
+} from './opslagdiagnose-ui.js?v=20261212r';
 import {
   openGegevenscontrole, sluitGegevenscontrole, herlaadGegevenscontrole,
   kiesGc, annuleerGc, bevestigGc, maakKeuzeOngedaan,
   exporteerGcMeldingen, controleerGcSchrijfacties
-} from './gegevenscontrole-ui.js?v=20261212q';
+} from './gegevenscontrole-ui.js?v=20261212r';
 import {
   openUitvoeren, sluitUitvoeren, doeStapBackup, zetBegrepen, doeStapUitvoeren
-} from './uitvoeren-ui.js?v=20261212q';
-import { vertraag } from './helpers.js?v=20261212q';
-import { toonBoeking, sluitDrawer, openBoeking } from './drawer.js?v=20261212q';
-import { splitsBoeking, openSplitsen } from './splitsen.js?v=20261212q';
-import './toegangbeheer.js?v=20261212q';
-import { start as startAuth, login, uitloggen, opnieuwVerbinden, toonToegangAanvragen, stuurToegangAanvraag, toonInloggen } from './auth.js?v=20261212q';
+} from './uitvoeren-ui.js?v=20261212r';
+import { vertraag } from './helpers.js?v=20261212r';
+import { toonBoeking, sluitDrawer, openBoeking } from './drawer.js?v=20261212r';
+import { splitsBoeking, openSplitsen } from './splitsen.js?v=20261212r';
+import './toegangbeheer.js?v=20261212r';
+import { start as startAuth, login, uitloggen, opnieuwVerbinden, toonToegangAanvragen, stuurToegangAanvraag, toonInloggen } from './auth.js?v=20261212r';
 
 // Zoeken tijdens typen wacht kort: anders wordt bij elke aanslag de hele
 // tabel opnieuw opgebouwd, wat bij honderden regels merkbaar hapert.

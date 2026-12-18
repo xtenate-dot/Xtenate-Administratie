@@ -504,3 +504,11 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Besteladvies: levertijd (30) en extra dagen (30) alleen in het scherm (niet bewaard). Nu bestellen als voorraad ≤ levertijd reikt, Binnenkort tot levertijd+extra; aantal = ceil(tempo×(levertijd+extra)) − voorraad.
 - Beperking: webshop/veiling/Marktplaats zonder datum tellen niet mee in tempo.
 - Volgende: wachten op check; Stap 3–5 na belastingcontrole januari (Opus).
+
+## v20261212r — Winst/verlies en voorraadwaarschuwing bij nieuwe Bol-verkopen (Stap A)
+- Venster "Nieuwe Bol-verkopen, nog niet in je voorraad" (Bol-pagina): per artikel prijs per stuk, omzet, commissie, inkoop en winst/verlies (totaal en per stuk), plus totaalregel en melding "Verlies bij".
+- Voorraadwaarschuwing zichtbaar in de tabel: "op na verwerken" (0) of "onder nul" (rode regel + melding boven de tabel). De bevestigingstekst bij Verwerk bleef.
+- Rekenregel (bolwinst.js, alleen weergave): omzet uit de order − commissie uit de order × BOL_BTW 1,21 (zoals Marge) − gemiddelde inkoopprijs (zelfde bron als Voorraad: `inkoopprijsVan`). Vóór verzend- en verpakkingskosten, zonder retouren. Geen winst als prijs, commissie of inkoopprijs onbekend is.
+- Het venster kent alleen een aantal nieuwe stuks: genomen worden de nieuwste orders van het artikel (met melding als er minder terug te vinden zijn).
+- Niets opgeslagen of gewijzigd; 2026-cijfers ongewijzigd. Bestaande verkoopregels uit "Bol-verkopen ophalen" tellen de commissie nog zonder 1,21 (bewust ongemoeid).
+- Volgende: Stap B (kolom Winst per verkoopregel in Winst per artikel + Bol-verkopen per order) na check gebruiker.

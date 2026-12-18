@@ -3,13 +3,16 @@
 // heeft verkocht, naast wat jij als verkocht hebt vastgelegd. Zo zie je eerst of de cijfers kloppen
 // voordat iets automatisch wordt bijgewerkt.
 
-import { state, saveCoversData } from './storage.js?v=20261212q';
-import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212q';
-import { legVast } from './voorraadlog.js?v=20261212q';
-import { leesBestellingen } from './bol.js?v=20261212q';
-import { esc } from './helpers.js?v=20261212q';
-import { lopendJaar } from './jaren.js?v=20261212q';
-import { vraagAi, leesJson, zorgVoorAi, AiFout } from './ai.js?v=20261212q';
+import { state, saveCoversData } from './storage.js?v=20261212r';
+import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212r';
+import { legVast } from './voorraadlog.js?v=20261212r';
+import { leesBestellingen } from './bol.js?v=20261212r';
+import { esc } from './helpers.js?v=20261212r';
+import { lopendJaar } from './jaren.js?v=20261212r';
+import { vraagAi, leesJson, zorgVoorAi, AiFout } from './ai.js?v=20261212r';
+import { bolVerkoopResultaat, voorraadNaVerwerken } from './bolwinst.js?v=20261212r';
+import { bankPrijzenNu, inkoopprijsVan } from './voorraadwaarde.js?v=20261212r';
+import { fmt } from './helpers.js?v=20261212r';
 
 export const eansVan = a => (Array.isArray(a.ean) ? a.ean : a.ean ? [a.ean] : []).map(String);
 
@@ -260,10 +263,31 @@ export function bolArtikelenHtml(bestellingen) {
   }).join('');
 
   const nieuw = nogTeVerwerken(bestellingen);
+  const bankPr = nieuw.length ? bankPrijzenNu() : null;
+  const kolom = nieuw.map(n => ({ n, ...voorraadNaVerwerken(n.artikel.voorraad, n.delta), res: bolVerkoopResultaat(n.artikel, n.delta, bestellingen, n.jaar, inkoopprijsVan(n.artikel, bankPr, n.jaar)) }));
+  const kleur = w => (w == null ? '' : w < 0 ? 'neg' : 'pos');
+  const winstCel = k => {
+    const r = k.res;
+    if (r.winst != null) return `<span class="${kleur(r.winst)}"><b>${fmt(r.winst)}</b></span><div class="muted" style="font-size:12px">${fmt(r.perStuk)} per stuk</div>`;
+    const reden = r.zonderCommissie ? 'commissie onbekend' : r.zonderPrijs ? 'prijs onbekend' : !r.inkoopBekend ? 'inkoopprijs onbekend' : 'geen orders gevonden';
+    return `<span class="muted" title="Winst kan niet worden berekend">— (${reden})</span>`;
+  };
+  const prijsCel = r => r.prijsMin == null ? '—' : r.prijsMin === r.prijsMax ? fmt(r.prijsMin) : `${fmt(r.prijsMin)} – ${fmt(r.prijsMax)}`;
+  const naCel = k => k.status === 'min' ? `<span class="neg"><b>${k.wordt}</b></span><div style="font-size:12px" class="neg">onder nul</div>`
+    : k.status === 'nul' ? `<b>0</b><div style="font-size:12px" class="neg">op na verwerken</div>` : String(k.wordt);
+  const probleem = kolom.filter(k => k.status !== 'ok');
+  const verlies = kolom.filter(k => k.res.winst != null && k.res.winst < 0);
+  const meldingen = (probleem.length ? `<div class="card" style="margin-bottom:var(--spacing-3);padding:var(--spacing-3) var(--spacing-4);border-color:var(--semantic-danger)"><b>Let op voorraad:</b> ${probleem.map(k => `${esc(k.n.artikel.artikel)} komt ${k.status === 'min' ? `onder nul (${k.wordt})` : 'op 0'}`).join('; ')}. Controleer eerst of er een inkoop of telling is blijven liggen.</div>` : '')
+    + (verlies.length ? `<div class="card" style="margin-bottom:var(--spacing-3);padding:var(--spacing-3) var(--spacing-4);border-color:var(--semantic-warning)"><b>Verlies bij:</b> ${verlies.map(k => `${esc(k.n.artikel.artikel)} (${fmt(k.res.winst)})`).join('; ')}.</div>` : '');
+  const tot = kolom.filter(k => k.res.winst != null).reduce((t, k) => t + k.res.winst, 0);
   const verwerk = nieuw.length ? `<div class="section-head"><div class="section-titel">Nieuwe Bol-verkopen, nog niet in je voorraad</div></div>
+    ${meldingen}
     <div class="card card-flush" style="margin-bottom:var(--spacing-4)"><div class="table-wrap"><table class="tbl-compact">
-      <thead><tr><th>Artikel</th><th style="text-align:right">Verkocht erbij</th><th style="text-align:right">Voorraad nu</th><th style="text-align:right">Wordt</th></tr></thead>
-      <tbody>${nieuw.map(n => `<tr><td>${esc(n.artikel.artikel)}</td><td style="text-align:right">${n.delta > 0 ? '+' : ''}${n.delta}</td><td style="text-align:right">${Number(n.artikel.voorraad) || 0}</td><td style="text-align:right">${(Number(n.artikel.voorraad) || 0) - n.delta}</td></tr>`).join('')}</tbody></table></div></div>
+      <thead><tr><th>Artikel</th><th style="text-align:right">Verkocht erbij</th><th style="text-align:right">Voorraad nu</th><th style="text-align:right">Wordt</th><th style="text-align:right">Prijs per stuk</th><th style="text-align:right">Omzet</th><th style="text-align:right" title="Commissie uit de Bol-order, excl. btw, × 1,21 (de btw draag je zelf onder de KOR)">Commissie</th><th style="text-align:right">Inkoop</th><th style="text-align:right">Winst / verlies</th></tr></thead>
+      <tbody>${kolom.map(k => `<tr${k.status !== 'ok' ? ' style="background:var(--semantic-danger-bg, rgba(220,60,60,.10))"' : ''}><td>${esc(k.n.artikel.artikel)}${k.res.minder ? `<div class="muted" style="font-size:12px">slechts ${k.res.gevonden} van ${k.n.delta} stuks terug te vinden in de orders</div>` : ''}</td><td style="text-align:right">${k.n.delta > 0 ? '+' : ''}${k.n.delta}</td><td style="text-align:right">${Number(k.n.artikel.voorraad) || 0}</td><td style="text-align:right">${naCel(k)}</td>
+        <td style="text-align:right">${prijsCel(k.res)}</td><td style="text-align:right">${k.res.stuks ? fmt(k.res.omzet) : '—'}</td><td style="text-align:right">${k.res.stuks && !k.res.zonderCommissie ? fmt(k.res.commissie) : '—'}</td><td style="text-align:right">${k.res.inkoop != null ? fmt(k.res.inkoop) : '—'}</td><td style="text-align:right">${winstCel(k)}</td></tr>`).join('')}
+        <tr style="font-weight:700"><td colspan="8">Totaal winst / verlies (alleen waar alles bekend is)</td><td style="text-align:right" class="${kleur(tot)}">${fmt(tot)}</td></tr></tbody></table></div></div>
+    <p class="muted" style="font-size:13px;margin-bottom:var(--spacing-3)">De winst is <b>vóór verzend- en verpakkingskosten</b> en zonder retouren: omzet uit de order, min de ingehouden commissie (× 1,21), min je gemiddelde inkoopprijs. Het venster kent alleen het aantal nieuwe stuks; daarom zijn de nieuwste orders van het artikel genomen. Dit is alleen weergave.</p>
     <div style="margin-bottom:var(--spacing-4)"><button class="btn btn-primary" onclick="verwerkBolVerkopen()">Verwerk in voorraad</button>
     <span class="muted" style="font-size:13px;margin-left:8px">Verhoogt "verkocht" en verlaagt de voorraad en de eindstand van dit jaar; staat in het logboek. Inkoop en retour blijf je zelf bijwerken.</span></div>` : '';
 
