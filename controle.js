@@ -8,15 +8,15 @@
 //   'gb:<nr>'  -> die grootboekrekening
 //   'pagina:<naam>' -> die pagina
 
-import { BEGINSALDO_2026, esc, fmt, isPriveBetaaldeKost, teltBij, weergaveNaam } from './helpers.js?v=20261212m';
-import { txVanJaar, isTxJaar, banksaldoTot, lopendJaar } from './jaren.js?v=20261212m';
-import { MAAND_SALDOS, state, grootboekNamen, rekeningNamen } from './storage.js?v=20261212m';
-import { renderAiControle } from './aicontrole.js?v=20261212m';
-import { DREMPEL, vindDuplicaten } from './duplicaten.js?v=20261212m';
+import { BEGINSALDO_2026, esc, fmt, isPriveBetaaldeKost, teltBij, weergaveNaam } from './helpers.js?v=20261212n';
+import { txVanJaar, isTxJaar, banksaldoTot, lopendJaar } from './jaren.js?v=20261212n';
+import { MAAND_SALDOS, state, grootboekNamen, rekeningNamen } from './storage.js?v=20261212n';
+import { renderAiControle } from './aicontrole.js?v=20261212n';
+import { DREMPEL, vindDuplicaten } from './duplicaten.js?v=20261212n';
 import {
   REDEN_LABEL, aantalVerborgen, herstelAlles, herstelControle, herstelMelding,
   isControleUit, isVerborgen, verbergMelding, verborgenOverzicht, zetControleUit
-} from './negeren.js?v=20261212m';
+} from './negeren.js?v=20261212n';
 
 const el = id => document.getElementById(id);
 const HOOFDREKENING = '1010';

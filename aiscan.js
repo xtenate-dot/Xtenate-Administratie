@@ -8,12 +8,12 @@
 //   3. De uitkomst komt als voorstel in het boekingsformulier, gemarkeerd als "door AI ingevuld". Er wordt niets
 //      opgeslagen; Opslaan is jouw klik, en een vergrendelde periode blijft geblokkeerd.
 
-import { state, btwVerlegdVan, vergrendeldePeriode, periodeLabel, isBtwPlichtig } from './storage.js?v=20261212m';
-import { esc, fmt, isUitgave } from './helpers.js?v=20261212m';
-import { vraagAi, leesJson, bestandBlok, zorgVoorAi, AiFout } from './ai.js?v=20261212m';
-import { voegWachtendToe } from './bonnetjes.js?v=20261212m';
-import { openTxModal, bewerkBoeking, syncTxBtw } from './bank.js?v=20261212m';
-import { VRAAGPOST_GB } from './dagboeken.js?v=20261212m';
+import { state, btwVerlegdVan, vergrendeldePeriode, periodeLabel, isBtwPlichtig } from './storage.js?v=20261212n';
+import { esc, fmt, isUitgave } from './helpers.js?v=20261212n';
+import { vraagAi, leesJson, bestandBlok, zorgVoorAi, AiFout } from './ai.js?v=20261212n';
+import { voegWachtendToe } from './bonnetjes.js?v=20261212n';
+import { openTxModal, bewerkBoeking, syncTxBtw } from './bank.js?v=20261212n';
+import { VRAAGPOST_GB } from './dagboeken.js?v=20261212n';
 
 const EU = new Set(['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE']);
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;

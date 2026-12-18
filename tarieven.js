@@ -9,7 +9,7 @@
 // (algemene heffingskorting, arbeidskorting) en je andere inkomsten zitten er
 // niet in.
 
-import { lopendJaar } from './jaren.js?v=20261212m';
+import { lopendJaar } from './jaren.js?v=20261212n';
 
 const KEY = 'xtenate_tarieven';
 const ZA_KEY = 'xtenate_zelfstandigenaftrek';

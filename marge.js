@@ -3,9 +3,12 @@
 // Een rekenhulp om ongeveer te zien wat je per verkoop overhoudt. Los van de
 // voorraad en de boekhouding: er wordt niets geboekt en niets uit de voorraad
 // gelezen, zodat een gewijzigde inkoopprijs hier nooit de cijfers elders raakt.
+// Enige uitzondering: kies je bij een artikel een filamentsoort, dan wordt de gemiddelde rolprijs
+// van die soort (pagina Filament) alleen gelezen als schatting. Er wordt niets teruggeschreven.
 // De opzet en de formules komen uit het bestand "Winst / kostprijsberekening".
 
-import { state, bewaarMarge } from './storage.js?v=20261212m';
+import { state, bewaarMarge } from './storage.js?v=20261212n';
+import { filamentPrijsPerGram } from './filament.js?v=20261212n';
 
 export const KANALEN = {
   nl:  { naam: 'Bol.com Nederland',        kort: 'Bol NL',  soort: 'bol' },
@@ -163,12 +166,15 @@ export function productieDelen(kosten, p) {
   const stuks = Math.max(1, nr(p.stuks));
   const afval = 1 + nr(p.afvalPct) / 100;
   const extraFilament = (p.filamenten || []).reduce((s, f) => {
-    const perGram = nr(f.rolGram) > 0 ? nr(f.rolPrijs) / nr(f.rolGram) : 0;
+    const soort = filamentPrijsPerGram(f.filamentId);
+    const perGram = soort ? soort.perGram : nr(f.rolGram) > 0 ? nr(f.rolPrijs) / nr(f.rolGram) : 0;
     return s + nr(f.gram) * perGram;
   }, 0);
   // Eigen rolprijs bij dit artikel (leeg = de prijs uit Vaste kosten)
   const eigenRol = nr(p.rolPrijs) > 0 ? nr(p.rolPrijs) / (nr(p.rolGram) > 0 ? nr(p.rolGram) : nr(kosten.print?.rolGram) || 1000) : null;
-  const filament = (nr(p.gram) * (eigenRol ?? printKostenPerGram(kosten)) + extraFilament) * stuks * afval;
+  // Een gekozen filamentsoort (met bekende gemiddelde rolprijs) gaat voor de eigen rolprijs en de prijs uit Vaste kosten.
+  const hoofdSoort = filamentPrijsPerGram(p.filamentId);
+  const filament = (nr(p.gram) * (hoofdSoort ? hoofdSoort.perGram : (eigenRol ?? printKostenPerGram(kosten))) + extraFilament) * stuks * afval;
   const printtijd = nr(p.uur) * stuks * machineKostenPerUur(kosten);
   const materiaal = (p.materiaal || []).reduce((s, m) => s + nr(m.bedrag), 0) * stuks;
   const uurloon = nr(kosten.print?.uurloon) / 60;

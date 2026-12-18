@@ -3,9 +3,9 @@
 // balans en niet in de handelsvoorraad. Deze module is alleen een overzicht (rollen op
 // voorraad, wat je per soort betaalde) en verandert niets aan bankregels of berekeningen.
 
-import { state, saveFilament } from './storage.js?v=20261212m';
-import { esc, fmt, isFilamentRetour, isKoppelbaarFilament, FILAMENT_REKENING } from './helpers.js?v=20261212m';
-import { lopendJaar } from './jaren.js?v=20261212m';
+import { state, saveFilament } from './storage.js?v=20261212n';
+import { esc, fmt, isFilamentRetour, isKoppelbaarFilament, FILAMENT_REKENING } from './helpers.js?v=20261212n';
+import { lopendJaar } from './jaren.js?v=20261212n';
 
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
 const el = id => document.getElementById(id);
@@ -104,6 +104,19 @@ export function filamentTotalen(id) {
   const aankopen = rg.filter(r => Number(r.bedrag) > 0).sort((a, b) => String(b.datum).localeCompare(String(a.datum)));
   const laatst = aankopen[0] ? { datum: aankopen[0].datum, leverancier: aankopen[0].leverancier || '' } : null;
   return { rollen, betaald, prijsPerRol: rollen > 0 ? r2(betaald / rollen) : null, laatst };
+}
+
+/**
+ * Gemiddelde prijs van een filamentsoort voor de rekenhulp Marge: { perRol, perGram, gewicht }, of null zolang er geen
+ * ingekochte rollen aan gekoppeld zijn of het rolgewicht ontbreekt. Alleen lezen; verandert niets.
+ */
+export function filamentPrijsPerGram(id) {
+  const i = id ? filamentVan(id) : null;
+  if (!i) return null;
+  const t = filamentTotalen(i.id);
+  const gewicht = Number(i.gewicht) || 0;
+  if (!(t.prijsPerRol > 0) || !(gewicht > 0)) return null;
+  return { perRol: t.prijsPerRol, perGram: t.prijsPerRol / gewicht, gewicht };
 }
 
 /** Soorten op of onder het minimum. */

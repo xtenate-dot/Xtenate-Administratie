@@ -2,14 +2,14 @@
 // in één keer recht te trekken (bijv. oudere Bol-orders die de Bol-API niet meer teruggeeft).
 // Er verandert niets zonder jouw bevestiging, en alleen de artikelen die je aanpast.
 
-import { state, saveCoversData } from './storage.js?v=20261212m';
-import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212m';
-import { legVast } from './voorraadlog.js?v=20261212m';
-import { leesBestellingen } from './bol.js?v=20261212m';
-import { bolPerEan, eansVan } from './bolartikelen.js?v=20261212m';
-import { esc } from './helpers.js?v=20261212m';
-import { lopendJaar } from './jaren.js?v=20261212m';
-import { toonVenster, sluitArtikelVenster } from './artikelregels.js?v=20261212m';
+import { state, saveCoversData } from './storage.js?v=20261212n';
+import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212n';
+import { legVast } from './voorraadlog.js?v=20261212n';
+import { leesBestellingen } from './bol.js?v=20261212n';
+import { bolPerEan, eansVan } from './bolartikelen.js?v=20261212n';
+import { esc } from './helpers.js?v=20261212n';
+import { lopendJaar } from './jaren.js?v=20261212n';
+import { toonVenster, sluitArtikelVenster } from './artikelregels.js?v=20261212n';
 
 const el = id => document.getElementById(id);
 const heel = v => { const s = String(v ?? '').trim(); if (s === '') return null; const n = Number(s.replace(',', '.')); return Number.isInteger(n) && n >= 0 ? n : NaN; };
@@ -81,12 +81,20 @@ export async function openVerkochtCorrectie() {
   teken();
 }
 
+/** Eén regel over wat er van Bol is opgeslagen: aantal orders dit jaar en de oudste datum. */
+export function bolOpslagTekst(best, jaar = String(lopendJaar())) {
+  if (!best) return 'Bol-gegevens zijn nu niet beschikbaar.';
+  const dit = best.filter(o => String(o.datum || '').startsWith(jaar)).sort((a, b) => String(a.datum).localeCompare(String(b.datum)));
+  if (!dit.length) return `Er zijn nog geen Bol-orders van ${jaar} opgeslagen.`;
+  const dm = d => String(d).split('-').reverse().join('-');
+  return `Opgeslagen Bol-orders van ${jaar}: ${dit.length}, vanaf ${dm(dit[0].datum)}. Wat daarvoor verkocht is, moet je zelf meetellen.`;
+}
+
 function rijen() {
   const jaar = String(lopendJaar());
-  const bol = bestellingen ? bolStuksPerArtikel(state.COVERS || [], bestellingen, jaar) : new Map();
   const q = zoek.trim().toLowerCase();
   return [...(state.COVERS || [])].filter(a => !q || String(a.artikel).toLowerCase().includes(q))
-    .sort((a, b) => String(a.artikel).localeCompare(String(b.artikel), 'nl')).map(a => ({ a, nu: verkochtNu(a, jaar), bol: bol.get(String(a.id)) }));
+    .sort((a, b) => String(a.artikel).localeCompare(String(b.artikel), 'nl')).map(a => ({ a, nu: verkochtNu(a, jaar) }));
 }
 
 function teken() {
@@ -99,12 +107,11 @@ function teken() {
     <div class="pm-inhoud" style="padding:14px 20px">
       <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
         <input type="search" id="vc-zoek" placeholder="Zoek artikel" value="${esc(zoek)}" oninput="vcZoek(this.value)" style="min-width:180px">
-        <span class="muted" style="font-size:13px">${bestellingen ? 'Bol = wat Bol de laatste 3 maanden laat zien (alleen gekoppelde artikelen).' : 'Bol-gegevens zijn nu niet beschikbaar.'}</span></div>
-      <table class="pm-tabel"><thead><tr><th>Artikel</th><th style="text-align:right">Nu</th><th style="text-align:right">Bol</th><th style="text-align:right">Nieuw totaal</th><th style="text-align:right">Verschil</th></tr></thead>
-        <tbody id="vc-rijen">${lijst.map(({ a, nu, bol }) => `<tr data-id="${esc(String(a.id))}"><td>${esc(a.artikel)}</td><td style="text-align:right">${nu}</td>
-          <td style="text-align:right" class="muted">${bol == null ? '—' : bol}</td>
+        <span class="muted" style="font-size:13px">${esc(bolOpslagTekst(bestellingen, jaar))}</span></div>
+      <table class="pm-tabel"><thead><tr><th>Artikel</th><th style="text-align:right">Nu</th><th style="text-align:right">Nieuw totaal</th><th style="text-align:right">Verschil</th></tr></thead>
+        <tbody id="vc-rijen">${lijst.map(({ a, nu }) => `<tr data-id="${esc(String(a.id))}"><td>${esc(a.artikel)}</td><td style="text-align:right">${nu}</td>
           <td style="text-align:right"><input type="text" inputmode="numeric" data-vc="${esc(String(a.id))}" value="${esc(invoer.get(String(a.id)) ?? '')}" placeholder="${nu}" oninput="vcInvoer(this)" style="width:72px;text-align:right"></td>
-          <td style="text-align:right" id="vc-v-${esc(String(a.id))}"></td></tr>`).join('') || '<tr><td colspan="5" class="muted" style="padding:14px">Geen artikelen gevonden.</td></tr>'}</tbody></table>
+          <td style="text-align:right" id="vc-v-${esc(String(a.id))}"></td></tr>`).join('') || '<tr><td colspan="4" class="muted" style="padding:14px">Geen artikelen gevonden.</td></tr>'}</tbody></table>
       <label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:12px 0 0"><input type="checkbox" id="vc-voorraad" style="margin-top:3px">
         <span>Ook de huidige voorraad aanpassen <span class="muted">(met het verschil; staat dan in het logboek). Laat uit als je de voorraad al hebt geteld.</span></span></label>
       <p class="muted" style="font-size:13px;margin:10px 0 0">De eindstand van ${esc(jaar)} schuift mee als die was vastgelegd. Bij Bol-gekoppelde artikelen tellen de Bol-verkopen daarna als verwerkt, zodat ze niet nog een keer worden opgeteld.</p>

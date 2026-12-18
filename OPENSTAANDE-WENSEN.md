@@ -475,3 +475,10 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Verandert: verkocht van het jaar (+ veld verkoop/omzet2026), eindstand van dat jaar schuift mee als die was vastgelegd. Huidige voorraad alleen met het vinkje (dan via logboek, reden Correctie). Bij Bol-gekoppelde artikelen gelden Bol-stuks als verwerkt tot het nieuwe aantal, zodat "Nieuwe Bol-verkopen" niet dubbel telt.
 - Geen logboekregel voor alleen een verkocht-wijziging (het logboek kent alleen voorraadstanden); de bevestiging toont de lijst.
 - Test: verkocht-test.mjs. Nog open: Filament in Marge (alleen schatting, NIET in Winst per artikel) of laten liggen tot januari.
+
+## v20261212n — Filament als schatting in Marge + Verkocht-venster aangepast
+- Marge per artikel: bij 3D-print een keuze "Filamentsoort" (en bij Extra filament een kolom "Soort (Filament)"). Gekozen soort met bekende gemiddelde rolprijs (Filament-pagina: betaald / rollen, gedeeld door gewicht per rol) gaat voor de eigen rolprijs en de prijs uit Vaste kosten. Zonder prijs of bij verwijderd filament: oude rekenwijze. `filamentPrijsPerGram` in filament.js (alleen lezen).
+- Alleen een schatting in Marge: productieDelen wordt nergens anders gebruikt (niet in Winst per artikel, belasting of boekhouding). Nieuw veld `filamentId` in de Marge-gegevens (app_data 'marge'); geen databasewijziging.
+- Verkocht corrigeren: Bol-kolom weg; in plaats daarvan één regel met aantal opgeslagen Bol-orders van het jaar en de oudste datum.
+- Bol-orders: tabel bol_bestellingen, upsert op (user_id, account, order_id); niets wordt verwijderd door het ophalen (alleen door "Alles wissen"). Staan NIET in de cloud-back-up (cloud_backup.sql noemt bol_ niet). Orders buiten het 3-maandsvenster worden niet meer bijgewerkt (een annulering daarna komt dus niet binnen).
+- Test: margefilament-test.mjs.
