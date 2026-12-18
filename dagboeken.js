@@ -8,13 +8,13 @@
 import {
   state, saveHistTxData, saveTxData, saveRekeningen, saveGrootboek, jaarIsVergrendeld, blokkeerVergrendeld,
   grootboekNamen, grootboekOptgroepen, rekeningenLijst
-} from './storage.js?v=20261212s';
-import { addToPendingQueue, syncPendingQueue, isSupabaseReady } from './supabase-client-v2.js?v=20261212s';
-import { esc, fmt, isInkomst, maandLabel, isInkoopRetour, isKoppelbareInkoop } from './helpers.js?v=20261212s';
-import { filamentKnopHtml } from './filament.js?v=20261212s';
-import { lopendJaar, txVanJaar, banksaldoTot, vandaagIso } from './jaren.js?v=20261212s';
-import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261212s';
-import { telInbox } from './bankinbox.js?v=20261212s';
+} from './storage.js?v=20261212t';
+import { addToPendingQueue, syncPendingQueue, isSupabaseReady } from './supabase-client-v2.js?v=20261212t';
+import { esc, fmt, isInkomst, maandLabel, isInkoopRetour, isKoppelbareInkoop } from './helpers.js?v=20261212t';
+import { filamentKnopHtml } from './filament.js?v=20261212t';
+import { lopendJaar, txVanJaar, banksaldoTot, vandaagIso } from './jaren.js?v=20261212t';
+import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261212t';
+import { telInbox } from './bankinbox.js?v=20261212t';
 
 const el = id => document.getElementById(id);
 export const VRAAGPOST_GB = '9999';

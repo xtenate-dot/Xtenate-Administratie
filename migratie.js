@@ -9,13 +9,13 @@
 
 import {
   BEGINSALDO_2026, calcIB, isInkomst, isOmzet, isUitgave, teltBij
-} from './helpers.js?v=20261212s';
+} from './helpers.js?v=20261212t';
 import {
   HIST_TX_DEFAULT, HOME_TOTALS, HOME_TOTALS_DEFAULT, MAAND_SALDOS, state,
   grootboekNamen, rekeningNamen
-} from './storage.js?v=20261212s';
-import { verborgenOverzicht } from './negeren.js?v=20261212s';
-import { getClient, leesbareFout } from './supabase.js?v=20261212s';
+} from './storage.js?v=20261212t';
+import { verborgenOverzicht } from './negeren.js?v=20261212t';
+import { getClient, leesbareFout } from './supabase.js?v=20261212t';
 
 const HOOFDREKENING = '1010';
 

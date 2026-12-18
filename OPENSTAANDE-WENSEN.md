@@ -519,3 +519,12 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - bolwinst.js: `orderResultaat`, `regelWinst`, `btwOpBolKosten`. bol-ui.js: `bolTestHaak` voor tests.
 - Vóór verzend- en verpakkingskosten, zonder retouren. Alleen weergave; niets opgeslagen.
 - Reeks (Kanalen, Hardlopers, Bol-winst Stap A+B) hiermee af. Stap 3–5 na belastingcontrole januari (Opus).
+
+## v20261212t — Artikeloverzicht, Stap 1: hoofdtabel per artikel
+- Nieuwe pagina Artikeloverzicht (Handel en voorraad), alleen weergave: Ingekocht (totaal, stuks + inkoopbedrag) → Voorraad nu (stuks + waarde) → Verkocht (jaarkeuze/Alle jaren: stuks, omzet, commissie, overig, netto) → Resultaat (winst, per stuk) → Verwacht (voorraad × gem. netto per verkocht stuk).
+- Bol uit de Bol-FACTUREN (bol-facturen.js regels: soort, bedrag, btw, bestelnr, EAN). Kosten incl. btw (bedrag + btw; ×1,21 als een COMMISSION-regel geen btw heeft). Kosten zonder EAN worden via bestelnr over de artikelen van die bestelling verdeeld (naar omzet); anders "Niet toe te wijzen". TURNOVER met negatief bedrag = retour/creditering: stuks en omzet worden afgetrokken, retour staat rood bij Verkocht.
+- Bol-orders die op geen enkele factuur staan (bestelnr) tellen als schatting (~, commissie uit de order × 1,21). Orders op een factuur tellen nooit dubbel.
+- Andere kanalen: verkoopregels per artikel (bolId-regels nooit; Bol.com-regels alleen bij artikelen zonder Bol-data). Kosten van regels tellen onder Commissie.
+- Inkoop: inkoopregels (retouren meegeteld); zonder regels stuks (jaren.inkoop) × inkoopprijs, gemarkeerd ~.
+- Niets opgeslagen of gewijzigd. Tests: artikeloverzicht-test.mjs. Test-haak: overzichtTestHaak.
+- Volgende: Stap 2 = uitklappen per artikel (verkooplijst per factuur/bestelnr, retour/creditering rood, afgetrokken van netto) na check gebruiker.

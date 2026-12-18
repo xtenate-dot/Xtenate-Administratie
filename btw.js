@@ -10,12 +10,12 @@
 // (een privé-boeking die per ongeluk toch een btw_bedrag zou dragen) hier
 // zonder gevolg.
 
-import { isInkomst, isUitgave, fmt, esc } from './helpers.js?v=20261212s';
-import { state, BTW_INSTELLINGEN, saveBtwInstellingen, saveGrootboek, zetPeriodeVergrendeld, periodeLabel, korActief, btwVerlegdVan } from './storage.js?v=20261212s';
-import { bevestig } from './dialoog.js?v=20261212s';
-import { downloadModelPdf } from './pdf.js?v=20261212s';
-import { korStatus, KOR_GRENS } from './kor.js?v=20261212s';
-import { lopendJaar } from './jaren.js?v=20261212s';
+import { isInkomst, isUitgave, fmt, esc } from './helpers.js?v=20261212t';
+import { state, BTW_INSTELLINGEN, saveBtwInstellingen, saveGrootboek, zetPeriodeVergrendeld, periodeLabel, korActief, btwVerlegdVan } from './storage.js?v=20261212t';
+import { bevestig } from './dialoog.js?v=20261212t';
+import { downloadModelPdf } from './pdf.js?v=20261212t';
+import { korStatus, KOR_GRENS } from './kor.js?v=20261212t';
+import { lopendJaar } from './jaren.js?v=20261212t';
 
 const el = id => document.getElementById(id);
 

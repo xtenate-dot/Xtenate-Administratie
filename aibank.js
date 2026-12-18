@@ -7,9 +7,9 @@
 // precies klopt, 4a of 4b volgt uit het land. Bestaande keuzes (vaste regels, eerder zo geboekt, wat jij zelf
 // koos) worden nooit overschreven. Niets wordt geboekt; dat blijft jouw klik op Importeer.
 
-import { state } from './storage.js?v=20261212s';
-import { vraagAi, leesJson, AiFout } from './ai.js?v=20261212s';
-import { schemaTekst, leveranciersHistorie, zelfdeNaam, landRubriek } from './aiscan.js?v=20261212s';
+import { state } from './storage.js?v=20261212t';
+import { vraagAi, leesJson, AiFout } from './ai.js?v=20261212t';
+import { schemaTekst, leveranciersHistorie, zelfdeNaam, landRubriek } from './aiscan.js?v=20261212t';
 
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
 export const BATCH = 40;
