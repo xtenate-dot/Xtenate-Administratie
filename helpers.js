@@ -90,6 +90,17 @@ export const isInkoopRetour = t => gbCode(t?.gb) === '7000' && t.type === 'inkom
 /** Kan aan artikelen gekoppeld worden (Inkoop of Retour verwerken). */
 export const isKoppelbareInkoop = t => isInkoopBetaling(t) || isInkoopRetour(t);
 
+// ─── Filament (grondstof, rekening 7030) ───────────────────────────────────
+// Directe kosten in het jaar van betalen; los van de handelsvoorraad. De koppeling
+// aan filamentsoorten is alleen een overzicht en verandert niets aan de berekeningen.
+
+export const FILAMENT_REKENING = '7030';
+/** Een betaling voor filament: een uitgave op 7030, of privé betaald (creditkaart). */
+export const isFilamentBetaling = t => gbCode(t?.gb) === FILAMENT_REKENING && (t.type === 'uitgave' || isPriveBetaaldeKost(t));
+/** Geld terug op 7030. */
+export const isFilamentRetour = t => gbCode(t?.gb) === FILAMENT_REKENING && t.type === 'inkomst';
+export const isKoppelbaarFilament = t => isFilamentBetaling(t) || isFilamentRetour(t);
+
 /** Een retourregel bij een artikel: bedrag negatief, aantal 0 of negatief. */
 export const isRetourRegel = r => Number(r?.bedrag) < 0;
 

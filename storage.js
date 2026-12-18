@@ -4,7 +4,7 @@
 // verwijzen zonder dat we losse globale variabelen nodig hebben.
 
 // Fase 3A: Import Supabase client v2 (pending queue + RLS)
-import { logInstelling } from './logboek.js?v=20261212k';
+import { logInstelling } from './logboek.js?v=20261212l';
 import {
   loadBoekingenFromSupabase,
   loadHnviFromSupabase,
@@ -20,7 +20,7 @@ import {
   saveAppData,
   loadAppData,
   laatsteAppDataFout
-} from './supabase-client-v2.js?v=20261212k';
+} from './supabase-client-v2.js?v=20261212l';
 
 /**
  * Stuurt een los lijstje (groepen, facturen, tellers) naar de cloud zonder
@@ -136,6 +136,7 @@ function appDataWaarde(sleutel) {
   if (sleutel === 'uren') return { lijst: state.UREN, volgende: state.nxtUur };
   if (sleutel === 'activa') return { lijst: state.ACTIVA, volgende: state.nxtActivum };
   if (sleutel === 'veiling') return state.VEILING;
+  if (sleutel === 'filament') return state.FILAMENT || undefined;
   if (sleutel === 'hnvi_datums') return state.HNVI_DATUMS;
   if (sleutel === 'hnvi_extra') return state.HNVI_EXTRA;
   if (sleutel === 'relatie_extra') return state.RELATIE_EXTRA;
@@ -899,6 +900,17 @@ export function saveVeiling() {
   duwAppData('veiling', state.VEILING);
 }
 
+// ─── FILAMENT (grondstof op rekening 7030) ─────────────────────────────────
+// Een eigen lijst los van de gewone artikelen: soorten, rollen op voorraad, welke
+// 7030-betalingen bij welke soort horen, en een logboek. Alleen een overzicht;
+// de kosten lopen gewoon via de bank (7030 = kosten in het jaar van betalen).
+state.FILAMENT = load('xtenate_filament', null);
+
+export function saveFilament() {
+  save('xtenate_filament', state.FILAMENT);
+  duwAppData('filament', state.FILAMENT);
+}
+
 // ─── BANKKOPPELINGEN (Enable Banking, fase 4b-1) ───────────────────────────
 // Géén app_data meer (dat was de opzet in fase 4a, nu herzien): session_id/
 // account_uid/geldig_tot geven tot 90 dagen toegang tot echte bankgegevens
@@ -1184,6 +1196,14 @@ export async function loadDataHybrid() {
         if (Array.isArray(extra.vergrendeld)) {
           state.VERGRENDELD = [...new Set([...extra.vergrendeld, ...(state.VERGRENDELD || [])])].sort();
           save('xtenate_vergrendeld', state.VERGRENDELD);
+        }
+        // Filament: de cloudversie is leidend zodra die er is; wijkt de lokale versie af, dan bewaren we die nog één keer apart.
+        if (extra.filament && typeof extra.filament === 'object' && Array.isArray(extra.filament.items)) {
+          if (state.FILAMENT && JSON.stringify(state.FILAMENT) !== JSON.stringify(extra.filament)) save('xtenate_filament_voor_cloud', state.FILAMENT);
+          state.FILAMENT = extra.filament;
+          save('xtenate_filament', state.FILAMENT);
+        } else if (state.FILAMENT && state.FILAMENT.items?.length) {
+          duwAppData('filament', state.FILAMENT);   // nog niets in de cloud: wat hier staat gaat er eenmalig naartoe
         }
         if (extra.veiling && typeof extra.veiling === 'object') {
           state.VEILING = extra.veiling;

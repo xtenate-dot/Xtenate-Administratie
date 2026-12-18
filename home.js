@@ -8,22 +8,23 @@
 // nodig is. Alle gebruikte functies zijn alleen-lezend; deze module wijzigt
 // nooit data.
 
-import { draaiControles } from './controle.js?v=20261212k';
-import { factuurSamenvatting } from './facturen.js?v=20261212k';
-import { esc, fmt } from './helpers.js?v=20261212k';
-import { standaardMinVoorraad, state } from './storage.js?v=20261212k';
-import { telInbox } from './bankinbox.js?v=20261212k';
-import { onverwerkteInkoop } from './artikelregels.js?v=20261212k';
-import { nogTeVerwerken } from './bolartikelen.js?v=20261212k';
-import { leesBestellingen } from './bol.js?v=20261212k';
-import { berekenJaarMetrics, berekenBanksaldo, vorigJaarMetrics, berekenVoorraad, kpi, kpiTrend } from './dashboard.js?v=20261212k';
-import { txVanJaar, lopendJaar } from './jaren.js?v=20261212k';
-import { charts, cssVar, dc, baseOpts, lijn } from './charts.js?v=20261212k';
-import { korStatus } from './kor.js?v=20261212k';
-import { leesBolFacturen, perMaand } from './bol-facturen.js?v=20261212k';
-import { backupHerinnering, verbergBackupHerinnering } from './backupstatus.js?v=20261212k';
-import { totaalBonnetjes } from './bonnetjes.js?v=20261212k';
-import { fmtKort, isInkomst, isOmzet, ddmm, weergaveNaam } from './helpers.js?v=20261212k';
+import { draaiControles } from './controle.js?v=20261212l';
+import { factuurSamenvatting } from './facturen.js?v=20261212l';
+import { esc, fmt } from './helpers.js?v=20261212l';
+import { filamentOnderMinimum } from './filament.js?v=20261212l';
+import { standaardMinVoorraad, state } from './storage.js?v=20261212l';
+import { telInbox } from './bankinbox.js?v=20261212l';
+import { onverwerkteInkoop } from './artikelregels.js?v=20261212l';
+import { nogTeVerwerken } from './bolartikelen.js?v=20261212l';
+import { leesBestellingen } from './bol.js?v=20261212l';
+import { berekenJaarMetrics, berekenBanksaldo, vorigJaarMetrics, berekenVoorraad, kpi, kpiTrend } from './dashboard.js?v=20261212l';
+import { txVanJaar, lopendJaar } from './jaren.js?v=20261212l';
+import { charts, cssVar, dc, baseOpts, lijn } from './charts.js?v=20261212l';
+import { korStatus } from './kor.js?v=20261212l';
+import { leesBolFacturen, perMaand } from './bol-facturen.js?v=20261212l';
+import { backupHerinnering, verbergBackupHerinnering } from './backupstatus.js?v=20261212l';
+import { totaalBonnetjes } from './bonnetjes.js?v=20261212l';
+import { fmtKort, isInkomst, isOmzet, ddmm, weergaveNaam } from './helpers.js?v=20261212l';
 
 const el = id => document.getElementById(id);
 
@@ -395,7 +396,7 @@ export function backupKaart(nu = new Date()) {
 window.verbergBackupMelding = () => { verbergBackupHerinnering(); renderPortaal(); };
 window.downloadBackupVanHome = async () => {
   try {
-    const { exporteerNaarExcel } = await import('./export.js?v=20261212k');
+    const { exporteerNaarExcel } = await import('./export.js?v=20261212l');
     exporteerNaarExcel(homeJaar());   // noteert zelf de datum van de download
   } catch (e) {
     console.error('Reservekopie downloaden mislukt:', e);
@@ -471,6 +472,8 @@ export function renderPortaal() {
   const taken = [];
   if (teLaat > 0) taken.push(taak(`${teLaat} factuur${teLaat === 1 ? '' : 'en'} te laat`, 'inkoopfacturen'));
   const openInkoop = onverwerkteInkoop(String(state.huidigJaar));
+  const filOp = filamentOnderMinimum().length;
+  if (filOp > 0) taken.push(taak(`${filOp} filament${filOp === 1 ? '' : 'soorten'} bijna op`, 'filament'));
   if (openInkoop > 0) taken.push(`<li><button type="button" class="btn-details" onclick="openInkoopLijst()">${openInkoop} inkoopbetaling${openInkoop === 1 ? '' : 'en'} zonder artikelen \u2192</button></li>`);
   if (ctr && ctr.fout > 0) taken.push(taak(`${ctr.fout} fout${ctr.fout === 1 ? '' : 'en'} in de controle`, 'controle'));
   if (ctr && ctr.waarschuwing > 0) taken.push(taak(`${ctr.waarschuwing} aandachtspunt${ctr.waarschuwing === 1 ? '' : 'en'} in de controle`, 'controle'));

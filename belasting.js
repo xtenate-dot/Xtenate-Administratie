@@ -1,14 +1,14 @@
 // belasting.js — Belasting-pagina (indicatieve IB-berekening).
 
-import { splitsLoten } from './hnvilot.js?v=20261212k';
-import { tarievenVoor, ibDetail, pct, zelfstandigenaftrekAan, zetZelfstandigenaftrek, bewaarTarieven, herstelStandaardTarieven } from './tarieven.js?v=20261212k';
-import { lopendJaar, txVanJaar } from './jaren.js?v=20261212k';
-import { charts, dc, kleurVoorGb } from './charts.js?v=20261212k';
-import { ddmm, fmt, gbCode, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isPriveBetaaldeKost, isUitgave, inkoopTotalen, isRetourRegel, retourTeltMee } from './helpers.js?v=20261212k';
-import { downloadModelPdf } from './pdf.js?v=20261212k';
-import { state, grootboekNamen } from './storage.js?v=20261212k';
-import { kmAftrek, kmTarief, totaalKmVanJaar } from './km.js?v=20261212k';
-import { totaalAfschrijvingVanJaar } from './activa.js?v=20261212k';
+import { splitsLoten } from './hnvilot.js?v=20261212l';
+import { tarievenVoor, ibDetail, pct, zelfstandigenaftrekAan, zetZelfstandigenaftrek, bewaarTarieven, herstelStandaardTarieven } from './tarieven.js?v=20261212l';
+import { lopendJaar, txVanJaar } from './jaren.js?v=20261212l';
+import { charts, dc, kleurVoorGb } from './charts.js?v=20261212l';
+import { ddmm, fmt, gbCode, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isPriveBetaaldeKost, isUitgave, inkoopTotalen, isRetourRegel, retourTeltMee } from './helpers.js?v=20261212l';
+import { downloadModelPdf } from './pdf.js?v=20261212l';
+import { state, grootboekNamen } from './storage.js?v=20261212l';
+import { kmAftrek, kmTarief, totaalKmVanJaar } from './km.js?v=20261212l';
+import { totaalAfschrijvingVanJaar } from './activa.js?v=20261212l';
 
 
 /** Sleutel waaronder de handmatige posten van één jaar staan opgeslagen. */
@@ -1041,6 +1041,7 @@ export const AANGIFTE_VELD = {
   '4810': 'Verkoopkosten',
   '4815': 'Verkoopkosten',
   '4895': 'Verkoopkosten',
+  '7030': 'Inkoop',          // filament / grondstof: direct kosten, op het formulier bij inkoop
   '7100': 'Verkoopkosten',
   '7900': 'Verkoopkosten'
 };

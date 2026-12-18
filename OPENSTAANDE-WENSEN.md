@@ -460,3 +460,12 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Knop "AI-voorstel voor de overige n" (Haiku, taak `snel`, batches van 40, alleen titels/EAN + artikelnamen/zoektermen; antwoord gevalideerd; AI koppelt nooit zelf). `AI_UITLEG.bol` in ai.js.
 - Regel "N orderregels zonder EAN" (kunnen niet gekoppeld worden).
 - Test: bolkoppel-test.mjs. Volgende: Stap 4 Filament (Opus): eigen lijst los van gewone artikelen, rekening 7030 directe kosten; eerst plan voorleggen.
+
+## v20261212l — Filament-voorraad op 7030 (Stap 4 van reeks 18-12)
+- Nieuwe pagina "Filament" (menu: Specialistisch). filament.js: soorten (naam, materiaal, kleur, gewicht, minimum, notitie), rollen op voorraad (zetten of "Rol op"), logboek per soort, betalingen op 7030 per jaar.
+- "Filament verdelen" bij 7030-regels in Bank, Dagboeken en het detailpaneel: rollen per soort, bedrag leeg = naar rato; retour negatief; optioneel bij voorraad optellen/afhalen (alleen het verschil, nooit dubbel). Bankregels zelf veranderen niet.
+- Opslag: app_data-sleutel `filament` (geen nieuwe tabel/SQL); cloud leidend, niet-verstuurde lokale wijzigingen gaan voor; cloud-back-up neemt app_data mee.
+- Belasting: berekeningen ongewijzigd (7030 = kosten in jaar van betalen, geen voorraadrekening). Alleen AANGIFTE_VELD['7030'] = 'Inkoop' (was fallback Overige kosten), op verzoek van de gebruiker; totaal gelijk.
+- Overzicht "Niet te koppelen betalingen": 7030-regels nog niet/deels verdeeld; 7030 van AliExpress niet meer als "staat niet op 7000". Home: taak "N filament bijna op".
+- Oudere Bol-verkopen begin 2026: gebruiker werkt ze handmatig bij op Voorraad (geen import gebouwd).
+- Test: filament-test.mjs; home-test menuvolgorde bijgewerkt.
