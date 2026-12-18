@@ -1,37 +1,38 @@
 // ui.js — navigatie tussen pagina's en het onthouden van de actieve pagina.
 
-import { state } from './storage.js?v=20261212p';
-import { renderBank } from './bank.js?v=20261212p';
-import { renderBelasting } from './belasting.js?v=20261212p';
-import { renderBtw } from './btw.js?v=20261212p';
-import { renderCrediteuren } from './crediteuren.js?v=20261212p';
-import { renderDebiteuren } from './debiteuren.js?v=20261212p';
-import { renderHome } from './dashboard.js?v=20261212p';
-import { renderPortaal } from './home.js?v=20261212p';
-import { renderGrootboek } from './grootboek.js?v=20261212p';
-import { renderHNVI } from './hnvi.js?v=20261212p';
-import { renderDagboeken } from './dagboeken.js?v=20261212p';
-import { renderRendement } from './artikelregels.js?v=20261212p';
-import { renderTerugkerend } from './terugkerend.js?v=20261212p';
-import { renderControle } from './controle.js?v=20261212p';
-import { renderCovers } from './voorraad.js?v=20261212p';
-import { renderFacturenPagina, renderInkoopfacturen, renderVerkoopfacturen } from './facturen-ui.js?v=20261212p';
-import { renderKm } from './km-ui.js?v=20261212p';
-import { renderUren } from './uren-ui.js?v=20261212p';
-import { renderBol } from './bol-ui.js?v=20261212p';
-import { renderMarge } from './marge-ui.js?v=20261212p';
-import { renderActiva } from './activa-ui.js?v=20261212p';
-import { renderBalans } from './balans.js?v=20261212p';
-import { renderVeiling } from './veiling-ui.js?v=20261212p';
-import { renderFilament } from './filament.js?v=20261212p';
-import { renderKanalen } from './kanalen.js?v=20261212p';
-import { renderPeriode } from './periode.js?v=20261212p';
-import { renderFactuurmaker } from './factuurmaker.js?v=20261212p';
-import { renderBankimport } from './bankimport.js?v=20261212p';
-import { renderJaarafsluiting } from './jaarafsluiting.js?v=20261212p';
-import { renderBeheer } from './beheer.js?v=20261212p';
-import { toonGroepVan } from './navgroepen.js?v=20261212p';
-import { zetNavPil } from './navpil.js?v=20261212p';
+import { state } from './storage.js?v=20261212q';
+import { renderBank } from './bank.js?v=20261212q';
+import { renderBelasting } from './belasting.js?v=20261212q';
+import { renderBtw } from './btw.js?v=20261212q';
+import { renderCrediteuren } from './crediteuren.js?v=20261212q';
+import { renderDebiteuren } from './debiteuren.js?v=20261212q';
+import { renderHome } from './dashboard.js?v=20261212q';
+import { renderPortaal } from './home.js?v=20261212q';
+import { renderGrootboek } from './grootboek.js?v=20261212q';
+import { renderHNVI } from './hnvi.js?v=20261212q';
+import { renderDagboeken } from './dagboeken.js?v=20261212q';
+import { renderRendement } from './artikelregels.js?v=20261212q';
+import { renderTerugkerend } from './terugkerend.js?v=20261212q';
+import { renderControle } from './controle.js?v=20261212q';
+import { renderCovers } from './voorraad.js?v=20261212q';
+import { renderFacturenPagina, renderInkoopfacturen, renderVerkoopfacturen } from './facturen-ui.js?v=20261212q';
+import { renderKm } from './km-ui.js?v=20261212q';
+import { renderUren } from './uren-ui.js?v=20261212q';
+import { renderBol } from './bol-ui.js?v=20261212q';
+import { renderMarge } from './marge-ui.js?v=20261212q';
+import { renderActiva } from './activa-ui.js?v=20261212q';
+import { renderBalans } from './balans.js?v=20261212q';
+import { renderVeiling } from './veiling-ui.js?v=20261212q';
+import { renderFilament } from './filament.js?v=20261212q';
+import { renderKanalen } from './kanalen.js?v=20261212q';
+import { renderHardlopers } from './hardlopers.js?v=20261212q';
+import { renderPeriode } from './periode.js?v=20261212q';
+import { renderFactuurmaker } from './factuurmaker.js?v=20261212q';
+import { renderBankimport } from './bankimport.js?v=20261212q';
+import { renderJaarafsluiting } from './jaarafsluiting.js?v=20261212q';
+import { renderBeheer } from './beheer.js?v=20261212q';
+import { toonGroepVan } from './navgroepen.js?v=20261212q';
+import { zetNavPil } from './navpil.js?v=20261212q';
 
 const RENDERS = {
   home: renderPortaal,      // de startpagina: tegels naar de onderdelen
@@ -49,6 +50,7 @@ const RENDERS = {
   veiling: renderVeiling,
   filament: renderFilament,
   kanalen: renderKanalen,
+  hardlopers: renderHardlopers,
   periode: renderPeriode,
   jaarafsluiting: renderJaarafsluiting,
   factuurmaker: renderFactuurmaker,
@@ -82,6 +84,7 @@ const TITELS = {
   veiling: 'Veilingvoorraad',
   filament: 'Filament',
   kanalen: 'Kanalen',
+  hardlopers: 'Hardlopers',
   periode: 'Per periode',
   jaarafsluiting: 'Jaarafsluiting',
   factuurmaker: 'Factuur maken',

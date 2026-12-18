@@ -2,14 +2,14 @@
 // in één keer recht te trekken (bijv. oudere Bol-orders die de Bol-API niet meer teruggeeft).
 // Er verandert niets zonder jouw bevestiging, en alleen de artikelen die je aanpast.
 
-import { state, saveCoversData } from './storage.js?v=20261212p';
-import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212p';
-import { legVast } from './voorraadlog.js?v=20261212p';
-import { leesBestellingen } from './bol.js?v=20261212p';
-import { bolPerEan, eansVan } from './bolartikelen.js?v=20261212p';
-import { esc } from './helpers.js?v=20261212p';
-import { lopendJaar } from './jaren.js?v=20261212p';
-import { toonVenster, sluitArtikelVenster } from './artikelregels.js?v=20261212p';
+import { state, saveCoversData } from './storage.js?v=20261212q';
+import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212q';
+import { legVast } from './voorraadlog.js?v=20261212q';
+import { leesBestellingen } from './bol.js?v=20261212q';
+import { bolPerEan, eansVan } from './bolartikelen.js?v=20261212q';
+import { esc } from './helpers.js?v=20261212q';
+import { lopendJaar } from './jaren.js?v=20261212q';
+import { toonVenster, sluitArtikelVenster } from './artikelregels.js?v=20261212q';
 
 const el = id => document.getElementById(id);
 const heel = v => { const s = String(v ?? '').trim(); if (s === '') return null; const n = Number(s.replace(',', '.')); return Number.isInteger(n) && n >= 0 ? n : NaN; };

@@ -1,7 +1,7 @@
 // excel-ui.js — het venster rond de Excel-export.
 
-import { beschikbareJaren, exportSamenvatting, exporteerNaarExcel } from './export.js?v=20261212p';
-import { lopendJaar } from './jaren.js?v=20261212p';
+import { beschikbareJaren, exportSamenvatting, exporteerNaarExcel } from './export.js?v=20261212q';
+import { lopendJaar } from './jaren.js?v=20261212q';
 
 const el = id => document.getElementById(id);
 

@@ -496,3 +496,11 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Instellingen in app_data `kanalen`: omzetrekening → kanaal (standaard 8000/8020 webshop, 8010 Bol), kostenregels (kanaal + zoektekst op naam/omschrijving; een uitgave telt één keer bij de eerste passende regel). Veilingen = HNVI-loten buiten de bank.
 - Beperking: één omzetrekening hoort bij één kanaal; fijnere splitsing vraagt aparte omzetrekeningen. Inkoopwaarde per kanaal nog niet.
 - Volgende: Stap 2 (Hardlopers, winkeldochters & besteladvies) na check gebruiker. Stap 3–5 na belastingcontrole januari (Opus).
+
+## v20261212q — Hardlopers, winkeldochters & besteladvies (Stap 2 Fase B)
+- Nieuwe pagina Hardlopers (Handel en voorraad), alleen lezen; slaat niets op en wijzigt niets.
+- Verkopen met datum uit: Bol-bestellingen via EAN-koppeling; verkoopregels per artikel (bolId-regels en handmatige Bol-regels bij artikelen met Bol-orders tellen niet mee); voorraadlogboek (Verkoop, niet bron bol) alleen als vangnet. Verkopen zonder datum (jaartotalen) worden per artikel gemeld ("N stuks dit jaar zonder datum").
+- Hardloper: ≥3 stuks in de periode en bij snelste 20% van verkopende artikelen. Winkeldochter: voorraad >0, ≥90 dagen geen verkoop met datum, niet recent ingekocht, en minstens 90 dagen historie. Handelsvoorraad Nee wordt overgeslagen.
+- Besteladvies: levertijd (30) en extra dagen (30) alleen in het scherm (niet bewaard). Nu bestellen als voorraad ≤ levertijd reikt, Binnenkort tot levertijd+extra; aantal = ceil(tempo×(levertijd+extra)) − voorraad.
+- Beperking: webshop/veiling/Marktplaats zonder datum tellen niet mee in tempo.
+- Volgende: wachten op check; Stap 3–5 na belastingcontrole januari (Opus).
