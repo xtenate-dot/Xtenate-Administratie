@@ -469,3 +469,9 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Overzicht "Niet te koppelen betalingen": 7030-regels nog niet/deels verdeeld; 7030 van AliExpress niet meer als "staat niet op 7000". Home: taak "N filament bijna op".
 - Oudere Bol-verkopen begin 2026: gebruiker werkt ze handmatig bij op Voorraad (geen import gebouwd).
 - Test: filament-test.mjs; home-test menuvolgorde bijgewerkt.
+
+## v20261212m — Verkocht corrigeren (klein extraatje na reeks 18-12)
+- verkochtcorrectie.js: knop "Verkocht corrigeren" op Voorraad (en op Bol bij "Bol versus je voorraadadministratie"). Compact lijstje met Nu / Bol (3 mnd) / Nieuw totaal / Verschil, zoeken, bevestiging met lijst. Alleen lopende jaar; alleen ingevulde artikelen veranderen.
+- Verandert: verkocht van het jaar (+ veld verkoop/omzet2026), eindstand van dat jaar schuift mee als die was vastgelegd. Huidige voorraad alleen met het vinkje (dan via logboek, reden Correctie). Bij Bol-gekoppelde artikelen gelden Bol-stuks als verwerkt tot het nieuwe aantal, zodat "Nieuwe Bol-verkopen" niet dubbel telt.
+- Geen logboekregel voor alleen een verkocht-wijziging (het logboek kent alleen voorraadstanden); de bevestiging toont de lijst.
+- Test: verkocht-test.mjs. Nog open: Filament in Marge (alleen schatting, NIET in Winst per artikel) of laten liggen tot januari.

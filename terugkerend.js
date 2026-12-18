@@ -3,10 +3,10 @@
 // namen minstens 3 van de laatste 6 maanden voorkomen met een vergelijkbaar bedrag, en meldt wanneer er
 // deze maand nog niets van is binnengekomen.
 
-import { state } from './storage.js?v=20261212l';
-import { esc, fmt } from './helpers.js?v=20261212l';
-import { vandaagIso } from './jaren.js?v=20261212l';
-import { openTxModalVoorgevuld } from './bank.js?v=20261212l';
+import { state } from './storage.js?v=20261212m';
+import { esc, fmt } from './helpers.js?v=20261212m';
+import { vandaagIso } from './jaren.js?v=20261212m';
+import { openTxModalVoorgevuld } from './bank.js?v=20261212m';
 
 const SLEUTEL = 'xtenate_terugkerend_verborgen';
 const el = id => document.getElementById(id);

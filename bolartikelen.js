@@ -3,15 +3,15 @@
 // heeft verkocht, naast wat jij als verkocht hebt vastgelegd. Zo zie je eerst of de cijfers kloppen
 // voordat iets automatisch wordt bijgewerkt.
 
-import { state, saveCoversData } from './storage.js?v=20261212l';
-import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212l';
-import { legVast } from './voorraadlog.js?v=20261212l';
-import { leesBestellingen } from './bol.js?v=20261212l';
-import { esc } from './helpers.js?v=20261212l';
-import { lopendJaar } from './jaren.js?v=20261212l';
-import { vraagAi, leesJson, zorgVoorAi, AiFout } from './ai.js?v=20261212l';
+import { state, saveCoversData } from './storage.js?v=20261212m';
+import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212m';
+import { legVast } from './voorraadlog.js?v=20261212m';
+import { leesBestellingen } from './bol.js?v=20261212m';
+import { esc } from './helpers.js?v=20261212m';
+import { lopendJaar } from './jaren.js?v=20261212m';
+import { vraagAi, leesJson, zorgVoorAi, AiFout } from './ai.js?v=20261212m';
 
-const eansVan = a => (Array.isArray(a.ean) ? a.ean : a.ean ? [a.ean] : []).map(String);
+export const eansVan = a => (Array.isArray(a.ean) ? a.ean : a.ean ? [a.ean] : []).map(String);
 
 /** Per EAN: titel en aantal stuks (zonder geannuleerde) in het gegeven jaar en in totaal. */
 export function bolPerEan(bestellingen, jaar) {
@@ -271,7 +271,7 @@ export function bolArtikelenHtml(bestellingen) {
     ${paneel}<div class="card card-flush" style="margin-bottom:var(--spacing-4)"><div class="table-wrap"><table class="tbl-compact">
       <thead><tr><th></th><th>Bol-artikel</th><th style="text-align:right">Stuks ${jaar}</th><th>Jouw artikel</th></tr></thead>
       <tbody>${rijen}</tbody></table></div></div>
-    ${vergelijk ? `<div class="section-head"><div class="section-titel">Bol versus je voorraadadministratie (${jaar})</div></div>
+    ${vergelijk ? `<div class="section-head"><div class="section-titel">Bol versus je voorraadadministratie (${jaar})</div><button type="button" class="btn btn-sm" style="margin-left:auto" onclick="openVerkochtCorrectie()" title="Verkochte aantallen in één lijstje rechttrekken">Verkocht corrigeren</button></div>
     <div class="card card-flush" style="margin-bottom:var(--spacing-4)"><div class="table-wrap"><table class="tbl-compact">
       <thead><tr><th>Artikel</th><th style="text-align:right">Bol verkocht</th><th style="text-align:right">Jij legde vast</th><th style="text-align:right">Verschil</th></tr></thead>
       <tbody>${vergelijk}</tbody></table></div></div>

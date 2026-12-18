@@ -2,12 +2,12 @@
 // Foto's worden met OCR gelezen, pdf's met pdf.js (en bij een gescande pdf ook met OCR). Daarmee worden
 // de velden alvast ingevuld; jij controleert en drukt op Opslaan. Niets verlaat de browser.
 
-import { state } from './storage.js?v=20261212l';
-import { leesBon, leesFoto, laadTesseract } from './bonnetscan.js?v=20261212l';
-import { bijlagenVan, bijlageBlob } from './bonnetjes.js?v=20261212l';
-import { esc, fmt } from './helpers.js?v=20261212l';
-import { aiAan, aiKlaar } from './ai.js?v=20261212l';
-import { leesMetAiNaToestemming, leesDocumentMetAi, aiSamenvattingHtml, zelfdeNaam } from './aiscan.js?v=20261212l';
+import { state } from './storage.js?v=20261212m';
+import { leesBon, leesFoto, laadTesseract } from './bonnetscan.js?v=20261212m';
+import { bijlagenVan, bijlageBlob } from './bonnetjes.js?v=20261212m';
+import { esc, fmt } from './helpers.js?v=20261212m';
+import { aiAan, aiKlaar } from './ai.js?v=20261212m';
+import { leesMetAiNaToestemming, leesDocumentMetAi, aiSamenvattingHtml, zelfdeNaam } from './aiscan.js?v=20261212m';
 
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
 const PDFWORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
