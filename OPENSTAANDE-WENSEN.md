@@ -482,3 +482,9 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Verkocht corrigeren: Bol-kolom weg; in plaats daarvan één regel met aantal opgeslagen Bol-orders van het jaar en de oudste datum.
 - Bol-orders: tabel bol_bestellingen, upsert op (user_id, account, order_id); niets wordt verwijderd door het ophalen (alleen door "Alles wissen"). Staan NIET in de cloud-back-up (cloud_backup.sql noemt bol_ niet). Orders buiten het 3-maandsvenster worden niet meer bijgewerkt (een annulering daarna komt dus niet binnen).
 - Test: margefilament-test.mjs.
+
+## v20261212o — Bol-orders in het Boekhouder-pakket
+- boekhouderpakket.js: `Bol-bestellingen_{jaar}.csv` in de zip (puntkomma, UTF-8 BOM, één regel per orderregel: account, order_id, datum, ean, titel, aantal, geannuleerd; formule-veilig). Alleen orders van het gekozen jaar; LEESMIJ.txt noemt het. Lukt lezen van Bol niet, dan gaat het pakket gewoon door en staat dat in LEESMIJ.
+- Tip voor 2027: download het pakket regelmatig (en na afloop van het jaar) als reservekopie van de Bol-historie; die tabel zit niet in de cloud-back-up en wordt gewist door "Alles wissen".
+- Test: pakket-test.mjs uitgebreid.
+- STAND: reeks 18-12 volledig af (Home-melding Bol, responsive, Bol-koppeling in bulk, Filament 7030, Verkocht corrigeren, Filament in Marge, Bol-CSV). Wacht op belastingcontrole januari (Opus).

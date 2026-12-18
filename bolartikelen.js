@@ -3,13 +3,13 @@
 // heeft verkocht, naast wat jij als verkocht hebt vastgelegd. Zo zie je eerst of de cijfers kloppen
 // voordat iets automatisch wordt bijgewerkt.
 
-import { state, saveCoversData } from './storage.js?v=20261212n';
-import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212n';
-import { legVast } from './voorraadlog.js?v=20261212n';
-import { leesBestellingen } from './bol.js?v=20261212n';
-import { esc } from './helpers.js?v=20261212n';
-import { lopendJaar } from './jaren.js?v=20261212n';
-import { vraagAi, leesJson, zorgVoorAi, AiFout } from './ai.js?v=20261212n';
+import { state, saveCoversData } from './storage.js?v=20261212o';
+import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212o';
+import { legVast } from './voorraadlog.js?v=20261212o';
+import { leesBestellingen } from './bol.js?v=20261212o';
+import { esc } from './helpers.js?v=20261212o';
+import { lopendJaar } from './jaren.js?v=20261212o';
+import { vraagAi, leesJson, zorgVoorAi, AiFout } from './ai.js?v=20261212o';
 
 export const eansVan = a => (Array.isArray(a.ean) ? a.ean : a.ean ? [a.ean] : []).map(String);
 

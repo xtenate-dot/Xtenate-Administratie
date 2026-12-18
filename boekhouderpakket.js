@@ -9,17 +9,18 @@
 // Alleen lezen: er wordt niets in de administratie aangepast. De samenvatting gebruikt dezelfde modellen als de
 // pdf's van BTW en aangifte (btwModel, aangifteModel), dus nergens een tweede berekening.
 
-import { state, BEDRIJFSGEGEVENS } from './storage.js?v=20261212n';
-import { esc, fmt, weergaveNaam, isUitgave } from './helpers.js?v=20261212n';
-import { lopendJaar, txVanJaar, banksaldoTot } from './jaren.js?v=20261212n';
-import { bouwWerkboek } from './export.js?v=20261212n';
-import { btwModel } from './btw.js?v=20261212n';
-import { aangifteModel, inkoopOverzicht, ibOver } from './belasting.js?v=20261212n';
-import { draaiControles } from './controle.js?v=20261212n';
-import { facturenVan, restBedrag } from './facturen.js?v=20261212n';
-import { bijlagenVan, bijlageBlob, heeftBonnetje } from './bonnetjes.js?v=20261212n';
-import { noteerBackupGedownload } from './backupstatus.js?v=20261212n';
-import { veiligeNaam } from './bonnetjespad.js?v=20261212n';
+import { state, BEDRIJFSGEGEVENS } from './storage.js?v=20261212o';
+import { esc, fmt, weergaveNaam, isUitgave } from './helpers.js?v=20261212o';
+import { lopendJaar, txVanJaar, banksaldoTot } from './jaren.js?v=20261212o';
+import { bouwWerkboek } from './export.js?v=20261212o';
+import { btwModel } from './btw.js?v=20261212o';
+import { aangifteModel, inkoopOverzicht, ibOver } from './belasting.js?v=20261212o';
+import { draaiControles } from './controle.js?v=20261212o';
+import { facturenVan, restBedrag } from './facturen.js?v=20261212o';
+import { bijlagenVan, bijlageBlob, heeftBonnetje } from './bonnetjes.js?v=20261212o';
+import { leesBestellingen } from './bol.js?v=20261212o';
+import { noteerBackupGedownload } from './backupstatus.js?v=20261212o';
+import { veiligeNaam } from './bonnetjespad.js?v=20261212o';
 
 const JSZIP = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
 let zipBelofte = null;
@@ -164,8 +165,24 @@ ${delen.join('\n')}
 
 // ───────────────────────────────────────────────────────────────────── zip
 
+/**
+ * De opgeslagen Bol-orders van een jaar als CSV (puntkomma, UTF-8 met BOM zodat Excel het goed opent): één regel per orderregel.
+ * Velden die met = + - @ beginnen krijgen een voorloop-apostrof, zodat Excel ze niet als formule uitvoert.
+ */
+export function bolBestellingenCsv(bestellingen, jaar) {
+  const veilig = v => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[";\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+  const kop = ['account', 'order_id', 'datum', 'ean', 'titel', 'aantal', 'geannuleerd'];
+  const regels = [];
+  const orders = (bestellingen || []).filter(o => String(o.datum || '').startsWith(String(jaar)))
+    .sort((a, b) => String(a.datum).localeCompare(String(b.datum)) || String(a.order_id).localeCompare(String(b.order_id)));
+  for (const o of orders) for (const it of o.items || []) {
+    regels.push([o.account, o.order_id, o.datum, it.ean, it.titel, Number(it.aantal) || 0, Number(it.geannuleerd) || 0].map(veilig).join(';'));
+  }
+  return { csv: '\uFEFF' + [kop.join(';'), ...regels].join('\r\n') + '\r\n', orders: orders.length, regels: regels.length };
+}
+
 /** Bouwt de zip. `voortgang(tekst)` krijgt statusregels. Geeft { blob, bestandsnaam, aantal, ontbreekt }. */
-export async function bouwBoekhouderPakket(jaar, voortgang = () => {}) {
+export async function bouwBoekhouderPakket(jaar, voortgang = () => {}, { bestellingen } = {}) {
   if (!/^\d{4}$/.test(String(jaar))) throw new Error('Kies rechtsboven eerst één boekjaar.');
   const JSZip = await laadJsZip();
   const zip = new JSZip();
@@ -177,6 +194,16 @@ export async function bouwBoekhouderPakket(jaar, voortgang = () => {}) {
 
   voortgang('Samenvatting maken…');
   zip.file(`Samenvatting_${jaar}.html`, samenvattingHtml(jaar));
+
+  // Opgeslagen Bol-orders: een reservekopie van de historie, want die staat alleen in de cloud-tabel. Lukt lezen niet, dan gaat het pakket gewoon door.
+  let bol = { orders: 0, regels: 0, fout: '' };
+  try {
+    voortgang('Bol-orders ophalen…');
+    const best = bestellingen !== undefined ? bestellingen : await leesBestellingen();
+    const b = bolBestellingenCsv(best, jaar);
+    if (b.orders) zip.file(`Bol-bestellingen_${jaar}.csv`, b.csv);
+    bol = { ...bol, orders: b.orders, regels: b.regels };
+  } catch (e) { bol.fout = 'de Bol-orders konden niet worden gelezen'; }
 
   const lijst = verzamelBijlagen(jaar);
   const gebruikt = new Set();
@@ -201,13 +228,14 @@ export async function bouwBoekhouderPakket(jaar, voortgang = () => {}) {
     `Opgesteld op ${new Date().toLocaleDateString('nl-NL')} met de Xtenate-administratie.`, '',
     `Administratie_${jaar}.xlsx   het complete Excel-bestand van ${jaar} (bank per maand, per periode, jaartotalen, voorraad, grootboekschema en balans)`,
     `Samenvatting_${jaar}.html    BTW per kwartaal, resultaat, inkoop en jaarafsluiting; open in de browser, afdrukken als pdf kan`,
+    bol.orders ? `Bol-bestellingen_${jaar}.csv    ${bol.orders} opgeslagen Bol-order(s) van ${jaar} (${bol.regels} orderregels), als reservekopie van je Bol-historie; opent in Excel` : `Bol-bestellingen              ${bol.fout ? `niet toegevoegd: ${bol.fout}` : `geen opgeslagen Bol-orders in ${jaar}`}`,
     `Bonnetjes_en_Facturen/       ${gelukt.length} bijlage(n) bij boekingen en facturen uit ${jaar}, genoemd naar Datum_Naam_Bedrag`, '',
     ontbreekt.length ? `Niet opgehaald (${ontbreekt.length}): deze bijlagen stonden niet op dit apparaat en konden niet uit de cloud worden gehaald:\n- ${ontbreekt.join('\n- ')}` : 'Alle bijlagen zijn toegevoegd.'
   ].join('\n'));
 
   voortgang('Zip samenstellen…');
   const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
-  return { blob, bestandsnaam: `Boekhouderpakket_${jaar}.zip`, aantal: gelukt.length, ontbreekt };
+  return { blob, bestandsnaam: `Boekhouderpakket_${jaar}.zip`, aantal: gelukt.length, ontbreekt, bolOrders: bol.orders, bolFout: bol.fout };
 }
 
 /** Het bestand als bytes (werkt ook voor oudere browsers zonder Blob.arrayBuffer). */
@@ -235,7 +263,7 @@ export async function downloadBoekhouderPakket() {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
     noteerBackupGedownload();   // telt mee voor de back-upherinnering op Home
-    toon(`✅ ${r.bestandsnaam}: Excel, samenvatting en ${r.aantal} bijlage(n)${r.ontbreekt.length ? `; ${r.ontbreekt.length} bijlage(n) konden niet worden opgehaald (staat in LEESMIJ.txt)` : ''}.`);
+    toon(`✅ ${r.bestandsnaam}: Excel, samenvatting${r.bolOrders ? `, ${r.bolOrders} Bol-orders` : ''} en ${r.aantal} bijlage(n)${r.bolFout ? '; Bol-orders niet toegevoegd (niet te lezen)' : ''}${r.ontbreekt.length ? `; ${r.ontbreekt.length} bijlage(n) konden niet worden opgehaald (staat in LEESMIJ.txt)` : ''}.`);
   } catch (e) {
     toon(`❌ ${e.message || 'Het pakket kon niet worden gemaakt.'}`);
   } finally { bezig = false; if (knop) knop.disabled = false; }

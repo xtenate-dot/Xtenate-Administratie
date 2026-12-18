@@ -10,9 +10,9 @@
 // de bestaande id's blijven staan. Dat scheelt niet alleen risico, het houdt
 // ook je weggeklikte controlemeldingen werkend, want die verwijzen naar id's.
 
-import { backupBestand } from './opslagdiagnose.js?v=20261212n';
-import { bouwMeldingen } from './gegevenscontrole.js?v=20261212n';
-import { state, CONTROLE_INSTELLINGEN } from './storage.js?v=20261212n';
+import { backupBestand } from './opslagdiagnose.js?v=20261212o';
+import { bouwMeldingen } from './gegevenscontrole.js?v=20261212o';
+import { state, CONTROLE_INSTELLINGEN } from './storage.js?v=20261212o';
 
 export const STAP = {
   BACKUP: 1, PREVIEW: 2, BEVESTIGING: 3, UITVOEREN: 4, CONTROLE: 5
