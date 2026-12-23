@@ -8,12 +8,12 @@
 // kanalen zoek je met een naam (bijv. "Shopify" of "Mollie") in je kostenboekingen.
 // "Na platformkosten" is vóór inkoop: de inkoopwaarde per kanaal staat nog niet in dit overzicht.
 
-import { state, saveKanalen } from './storage.js?v=20261212v';
-import { esc, fmt, gbCode, isOmzet, isInkomst, isUitgave } from './helpers.js?v=20261212v';
-import { grootboekNamen } from './storage.js?v=20261212v';
-import { lopendJaar, txVanJaar } from './jaren.js?v=20261212v';
-import { isKostenpost, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261212v';
-import { leesBolFacturen } from './bol-facturen.js?v=20261212v';
+import { state, saveKanalen } from './storage.js?v=20261212w';
+import { esc, fmt, gbCode, isOmzet, isInkomst, isUitgave } from './helpers.js?v=20261212w';
+import { grootboekNamen } from './storage.js?v=20261212w';
+import { lopendJaar, txVanJaar } from './jaren.js?v=20261212w';
+import { isKostenpost, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261212w';
+import { leesBolFacturen } from './bol-facturen.js?v=20261212w';
 
 export const KANALEN = ['Bol.com', 'Eigen webshop', 'Veilingen', 'Marktplaats / Overig'];
 export const STANDAARD_OMZETKANAAL = { '8000': 'Eigen webshop', '8010': 'Bol.com', '8020': 'Eigen webshop' };
@@ -162,9 +162,9 @@ export async function renderKanalen() {
       <tbody>${o.rijen.map(rij).join('')}
         <tr style="font-weight:700"><td>Totaal</td><td style="text-align:right">${fmt(o.totaal.omzet)}</td><td style="text-align:right">${fmt(o.totaal.kosten)}</td><td style="text-align:right">${pct(o.totaal.omzet > 0 ? o.totaal.kosten / o.totaal.omzet : null)}</td><td style="text-align:right">${fmt(o.totaal.na)}</td><td></td></tr></tbody></table></div></div>
     <div class="card" style="margin-bottom:var(--spacing-4);padding:var(--spacing-3) var(--spacing-4);font-size:14px">
-      <b>Vergelijking met je aangifte en de KOR-meter ${esc(jaar)}</b>
-      <div style="margin-top:6px">Omzet volgens de bank (zoals de aangifte en de KOR-meter): <b>${fmt(o.aangifte)}</b>${o.totaal.omzet !== o.aangifte ? ` · bruto omzet volgens deze kanalen: <b>${fmt(o.totaal.omzet)}</b> (${verschil > 0 ? '+' : ''}${fmt(verschil)})` : ''}</div>
-      <div class="muted" style="font-size:13px;margin-top:4px">Het verschil komt vooral door de commissie die Bol inhoudt vóór de uitbetaling. Of voor de KOR-grens het bruto of netto bedrag telt, bepaalt je boekhouder of de Belastingdienst.</div></div>
+      <b>Vergelijking met je aangifte ${esc(jaar)}</b>
+      <div style="margin-top:6px">Omzet volgens de bank (zoals de aangifte): <b>${fmt(o.aangifte)}</b>${o.totaal.omzet !== o.aangifte ? ` · bruto omzet volgens deze kanalen: <b>${fmt(o.totaal.omzet)}</b> (${verschil > 0 ? '+' : ''}${fmt(verschil)})` : ''}</div>
+      <div class="muted" style="font-size:13px;margin-top:4px">Het verschil komt vooral door de commissie die Bol inhoudt vóór de uitbetaling. De KOR-meter (Home en BTW) telt Bol ook bruto en vult maanden zonder factuur aan met je bestellingen. Hij kan daarom hoger uitkomen dan dit overzicht.</div></div>
     ${o.onbekendeKosten.length ? `<p class="muted" style="font-size:13px">Nog geen platformkosten bekend bij: ${esc(o.onbekendeKosten.join(', '))}. Voeg hieronder een kostenregel toe (bijv. "Shopify" of "Mollie") om die kosten bij het juiste kanaal te zien.</p>` : ''}
     <div class="section-head"><div class="section-titel">Instellingen</div></div>
     <div class="card" style="padding:var(--spacing-3) var(--spacing-4)">

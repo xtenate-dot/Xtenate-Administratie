@@ -2,15 +2,15 @@
 // verkocht per artikel, en een vergelijking met wat Bol op je bankrekening heeft gestort.
 // Alleen kijken: er wordt niets geboekt en de voorraad verandert niet.
 
-import { esc, fmt, ddmm } from './helpers.js?v=20261212v';
-import { bolArtikelenHtml } from './bolartikelen.js?v=20261212v';
-import { lopendJaar } from './jaren.js?v=20261212v';
-import { state } from './storage.js?v=20261212v';
-import { leesBolFacturen, perMaand, aantalBolFacturen } from './bol-facturen.js?v=20261212v';
-import { haalFacturenBijBol, leesFacturenOverzicht, leesBestellingen, leesRetouren, retourSamenvatting, haalBijBol, samenvatting, bolUitbetalingen, standaardPeriodes, leesBolAccounts } from './bol.js?v=20261212v';
-import { orderResultaat } from './bolwinst.js?v=20261212v';
-import { bankPrijzenNu, inkoopprijsVan } from './voorraadwaarde.js?v=20261212v';
-import { eansVan } from './bolartikelen.js?v=20261212v';
+import { esc, fmt, ddmm } from './helpers.js?v=20261212w';
+import { bolArtikelenHtml } from './bolartikelen.js?v=20261212w';
+import { lopendJaar } from './jaren.js?v=20261212w';
+import { state } from './storage.js?v=20261212w';
+import { leesBolFacturen, perMaand, aantalBolFacturen } from './bol-facturen.js?v=20261212w';
+import { haalFacturenBijBol, leesFacturenOverzicht, leesBestellingen, leesRetouren, retourSamenvatting, haalBijBol, samenvatting, bolUitbetalingen, standaardPeriodes, leesBolAccounts } from './bol.js?v=20261212w';
+import { orderResultaat } from './bolwinst.js?v=20261212w';
+import { bankPrijzenNu, inkoopprijsVan } from './voorraadwaarde.js?v=20261212w';
+import { eansVan } from './bolartikelen.js?v=20261212w';
 
 const el = id => document.getElementById(id);
 const MAAND = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
@@ -268,6 +268,7 @@ export async function haalBolFacturenOp() {
     const uit = await haalFacturenBijBol(factuurVan, factuurTot, t => { factuurMelding = t; teken(); }, ophaalAccount);
     factuurLijst = await leesBolFacturen();
     factuurDb = await aantalBolFacturen();
+    window.korVernieuw?.();   // de KOR-meter rekent met deze gegevens
     factuurMelding = `✅ Klaar: ${uit.facturen} facturen met ${uit.transacties} transacties bewaard (${factuurVan} t/m ${factuurTot}).`
       + (uit.onvolledig ? '\nNiet alles paste in één keer; klik nog eens op Facturen ophalen.' : '')
       + (uit.voorbeeldKop ? `\n\nVorm van een factuur (voor controle):\n${JSON.stringify(uit.voorbeeldKop)}` : '')
@@ -294,6 +295,7 @@ export async function haalBolBestellingenOp() {
     window.wisBolHomeCache?.();   // Home leest daarna meteen de nieuwe bestellingen
     bestellingen = await leesBestellingen();
     retouren = await leesRetouren();
+    window.korVernieuw?.();   // de KOR-meter rekent met deze gegevens
     leesBolAccounts().then(a => { if (a) { accounts = a; teken(); } });
     melding = `✅ Klaar: ${uit.opgeslagen} bestellingen bijgewerkt (${van} t/m ${tot}).` + (uit.onvolledig ? '\nNiet alles paste in één keer; klik nog eens op Ophalen om de rest binnen te halen.' : '');
   } catch (e) {

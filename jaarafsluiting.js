@@ -2,19 +2,19 @@
 // controlelijst, de inkoop die wel en niet meetelt, het resultaat en de
 // aangifte. Alleen kijken; er wordt niets aangepast.
 
-import { state, saveCoversData, zetJaarVergrendeld } from './storage.js?v=20261212v';
-import { maakHerstelpunt } from './herstelpunt.js?v=20261212v';
-import { lopendJaar, txVanJaar, vandaagIso } from './jaren.js?v=20261212v';
-import { esc, fmt, MND_KORT, isUitgave } from './helpers.js?v=20261212v';
-import { aangifteModel, inkoopOverzicht, ibOver, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261212v';
-import { totaalUren, URENCRITERIUM } from './uren.js?v=20261212v';
+import { state, saveCoversData, zetJaarVergrendeld } from './storage.js?v=20261212w';
+import { maakHerstelpunt } from './herstelpunt.js?v=20261212w';
+import { lopendJaar, txVanJaar, vandaagIso } from './jaren.js?v=20261212w';
+import { esc, fmt, MND_KORT, isUitgave } from './helpers.js?v=20261212w';
+import { aangifteModel, inkoopOverzicht, ibOver, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261212w';
+import { totaalUren, URENCRITERIUM } from './uren.js?v=20261212w';
 const nlU = n => Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 1 });
-import { heeftBonnetje } from './bonnetjes.js?v=20261212v';
-import { korStatus } from './kor.js?v=20261212v';
-import { draaiControles } from './controle.js?v=20261212v';
-import { banksaldoTot } from './jaren.js?v=20261212v';
-import { telInbox } from './bankinbox.js?v=20261212v';
-import { facturenVan, restBedrag } from './facturen.js?v=20261212v';
+import { heeftBonnetje } from './bonnetjes.js?v=20261212w';
+import { korStatus, korExtraRegel, korOpbouw, korKaartPlek } from './kor.js?v=20261212w';
+import { draaiControles } from './controle.js?v=20261212w';
+import { banksaldoTot } from './jaren.js?v=20261212w';
+import { telInbox } from './bankinbox.js?v=20261212w';
+import { facturenVan, restBedrag } from './facturen.js?v=20261212w';
 
 const el = id => document.getElementById(id);
 const jr = x => String(x || '').slice(0, 4);
@@ -190,7 +190,7 @@ export function renderJaarafsluiting() {
         <div class="kpi kpi--secondary"><div class="kpi-lbl">Fiscale winst</div><div class="kpi-val">${fmt(winst)}</div></div>
         <div class="kpi kpi--secondary"><div class="kpi-lbl">Geschatte inkomstenbelasting</div><div class="kpi-val">${fmt(ib)}</div></div>
       </div>
-      ${korKaart(jaar)}
+      ${korKaartPlek('jaarafsluiting', jaar, korKaart)}
       <div class="section-head"><div class="section-titel">Vergrendelen</div></div>
       <div class="card" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap">
         <div>${(state.VERGRENDELD || []).includes(jaar)
@@ -240,5 +240,6 @@ function korKaart(jaar) {
     <div style="height:10px;border-radius:5px;background:var(--accent-softer);margin:8px 0;overflow:hidden"><div style="height:100%;width:${Math.min(100, k.pct * 100)}%;background:${kleur}"></div></div>
     <div class="muted" style="font-size:13px">${k.niveau === 'over' ? `Je zit ${eur(-k.ruimte)} boven de grens.` : `Nog ${eur(k.ruimte)} ruimte.`}
     ${k.prognose !== null ? ` Op dit tempo kom je dit jaar uit op ongeveer ${eur(k.prognose)}.` : ''}
-    Indicatie op basis van de omzet in de aangifte; welke omzet precies meetelt, stem je af met je boekhouder of de Belastingdienst.</div></div>`;
+    Dit is wat klanten betaalden (Bol bruto), dus hoger dan de omzet in je aangifte. Welke omzet precies meetelt, stem je af met je boekhouder of de Belastingdienst.</div>
+    ${korExtraRegel(k)}${korOpbouw(k)}</div>`;
 }

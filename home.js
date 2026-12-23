@@ -8,23 +8,23 @@
 // nodig is. Alle gebruikte functies zijn alleen-lezend; deze module wijzigt
 // nooit data.
 
-import { draaiControles } from './controle.js?v=20261212v';
-import { factuurSamenvatting } from './facturen.js?v=20261212v';
-import { esc, fmt } from './helpers.js?v=20261212v';
-import { filamentOnderMinimum } from './filament.js?v=20261212v';
-import { standaardMinVoorraad, state } from './storage.js?v=20261212v';
-import { telInbox } from './bankinbox.js?v=20261212v';
-import { onverwerkteInkoop } from './artikelregels.js?v=20261212v';
-import { nogTeVerwerken } from './bolartikelen.js?v=20261212v';
-import { leesBestellingen } from './bol.js?v=20261212v';
-import { berekenJaarMetrics, berekenBanksaldo, vorigJaarMetrics, berekenVoorraad, kpi, kpiTrend } from './dashboard.js?v=20261212v';
-import { txVanJaar, lopendJaar } from './jaren.js?v=20261212v';
-import { charts, cssVar, dc, baseOpts, lijn } from './charts.js?v=20261212v';
-import { korStatus } from './kor.js?v=20261212v';
-import { leesBolFacturen, perMaand } from './bol-facturen.js?v=20261212v';
-import { backupHerinnering, verbergBackupHerinnering } from './backupstatus.js?v=20261212v';
-import { totaalBonnetjes } from './bonnetjes.js?v=20261212v';
-import { fmtKort, isInkomst, isOmzet, ddmm, weergaveNaam } from './helpers.js?v=20261212v';
+import { draaiControles } from './controle.js?v=20261212w';
+import { factuurSamenvatting } from './facturen.js?v=20261212w';
+import { esc, fmt } from './helpers.js?v=20261212w';
+import { filamentOnderMinimum } from './filament.js?v=20261212w';
+import { standaardMinVoorraad, state } from './storage.js?v=20261212w';
+import { telInbox } from './bankinbox.js?v=20261212w';
+import { onverwerkteInkoop } from './artikelregels.js?v=20261212w';
+import { nogTeVerwerken } from './bolartikelen.js?v=20261212w';
+import { leesBestellingen } from './bol.js?v=20261212w';
+import { berekenJaarMetrics, berekenBanksaldo, vorigJaarMetrics, berekenVoorraad, kpi, kpiTrend } from './dashboard.js?v=20261212w';
+import { txVanJaar, lopendJaar } from './jaren.js?v=20261212w';
+import { charts, cssVar, dc, baseOpts, lijn } from './charts.js?v=20261212w';
+import { korStatus, korExtraRegel, korKaartPlek } from './kor.js?v=20261212w';
+import { leesBolFacturen, perMaand } from './bol-facturen.js?v=20261212w';
+import { backupHerinnering, verbergBackupHerinnering } from './backupstatus.js?v=20261212w';
+import { totaalBonnetjes } from './bonnetjes.js?v=20261212w';
+import { fmtKort, isInkomst, isOmzet, ddmm, weergaveNaam } from './helpers.js?v=20261212w';
 
 const el = id => document.getElementById(id);
 
@@ -244,16 +244,18 @@ function korKaart(jaar) {
     const k = korStatus(jaar);
     const pct = Math.max(0, Math.min(100, Math.round(k.pct * 100)));
     const tekst = k.niveau === 'over' ? 'Boven de KOR-grens'
-      : k.niveau === 'let-op' ? 'Let op: de grens komt in zicht' : 'Ruim onder de grens';
+      : k.voorOver ? 'Let op: v\u00f3\u00f3r retouren boven de grens' : k.niveau === 'let-op' ? 'Let op: de grens komt in zicht' : 'Ruim onder de grens';
     return `<div class="card">
       <div style="font-weight:600">KOR-meter ${esc(String(jaar))}</div>
-      <div class="muted" style="font-size:13px">Omzet tegenover de grens van ${fmt(k.grens)}</div>
+      <div class="muted" style="font-size:13px">Wat klanten betaalden, na retouren, tegenover de grens van ${fmt(k.grens)}</div>
       <div class="kor-meter-groot" style="margin-top:10px">${fmt(k.omzet)}</div>
       <div class="kor-meter-balk ${k.niveau === 'ok' ? '' : k.niveau}"><span style="width:${pct}%"></span></div>
       <div style="display:flex;justify-content:space-between;font-size:13px;gap:8px;flex-wrap:wrap">
         <span>${pct}% \u00b7 ${k.ruimte >= 0 ? `nog ${fmt(k.ruimte)} ruimte` : `${fmt(-k.ruimte)} erboven`}</span>
         <span class="muted">${esc(tekst)}${k.prognose !== null ? ` \u00b7 prognose jaareinde ${fmt(k.prognose)}` : ''}</span>
-      </div></div>`;
+      </div>
+      ${korExtraRegel(k)}
+      <button type="button" class="btn btn-sm" style="margin-top:8px" onclick="nav('btw')">Opbouw per maand \u2192</button></div>`;
   } catch (e) {
     console.error('KOR-meter kon niet worden berekend:', e);
     return '';
@@ -396,7 +398,7 @@ export function backupKaart(nu = new Date()) {
 window.verbergBackupMelding = () => { verbergBackupHerinnering(); renderPortaal(); };
 window.downloadBackupVanHome = async () => {
   try {
-    const { exporteerNaarExcel } = await import('./export.js?v=20261212v');
+    const { exporteerNaarExcel } = await import('./export.js?v=20261212w');
     exporteerNaarExcel(homeJaar());   // noteert zelf de datum van de download
   } catch (e) {
     console.error('Reservekopie downloaden mislukt:', e);
@@ -489,7 +491,7 @@ export function renderPortaal() {
       <div id="home-todo-leeg" class="muted" style="font-size:14px;display:${taken.length ? 'none' : 'block'}">Alles op orde.</div>
     </div>
     ${bijzakenBalk(fac)}
-    <div class="home-twee">${korKaart(jaar)}${bolKaartLeeg()}</div>
+    <div class="home-twee">${korKaartPlek('home', jaar, korKaart)}${bolKaartLeeg()}</div>
     <div class="home-twee">
       <div class="card home-jaren">
         <div style="font-weight:600">Omzet, opgeteld per maand</div>

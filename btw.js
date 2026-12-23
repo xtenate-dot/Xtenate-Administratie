@@ -10,12 +10,12 @@
 // (een privé-boeking die per ongeluk toch een btw_bedrag zou dragen) hier
 // zonder gevolg.
 
-import { isInkomst, isUitgave, fmt, esc } from './helpers.js?v=20261212v';
-import { state, BTW_INSTELLINGEN, saveBtwInstellingen, saveGrootboek, zetPeriodeVergrendeld, periodeLabel, korActief, btwVerlegdVan } from './storage.js?v=20261212v';
-import { bevestig } from './dialoog.js?v=20261212v';
-import { downloadModelPdf } from './pdf.js?v=20261212v';
-import { korStatus, KOR_GRENS } from './kor.js?v=20261212v';
-import { lopendJaar } from './jaren.js?v=20261212v';
+import { isInkomst, isUitgave, fmt, esc } from './helpers.js?v=20261212w';
+import { state, BTW_INSTELLINGEN, saveBtwInstellingen, saveGrootboek, zetPeriodeVergrendeld, periodeLabel, korActief, btwVerlegdVan } from './storage.js?v=20261212w';
+import { bevestig } from './dialoog.js?v=20261212w';
+import { downloadModelPdf } from './pdf.js?v=20261212w';
+import { korStatus, KOR_GRENS, korExtraRegel, korOpbouw, korKaartPlek } from './kor.js?v=20261212w';
+import { lopendJaar } from './jaren.js?v=20261212w';
 
 const el = id => document.getElementById(id);
 
@@ -126,7 +126,7 @@ function btwCheckKaart() {
     const kop = k.niveau === 'over'
       ? `Je omzet in ${jaar} is boven de KOR-grens van ${fmt(KOR_GRENS)}`
       : k.niveau === 'let-op'
-        ? `Nog geen btw af te dragen, maar de grens van ${fmt(KOR_GRENS)} komt in zicht`
+        ? k.voorOver ? `Let op: vóór retouren zit je boven de KOR-grens van ${fmt(KOR_GRENS)}` : `Nog geen btw af te dragen, maar de grens van ${fmt(KOR_GRENS)} komt in zicht`
         : `Nee, over ${jaar} hoef je (nu) geen btw af te dragen`;
     const uitleg = k.niveau === 'over'
       ? 'Zodra de omzet boven de grens komt, vervalt de kleineondernemersregeling en moet je btw rekenen en aangifte doen. Volgens de Belastingdienst geldt dat vanaf het moment van overschrijding. Neem snel contact op met de Belastingdienst of je boekhouder.'
@@ -137,13 +137,15 @@ function btwCheckKaart() {
       <div class="card-title">Moet ik btw afdragen?</div>
       <div class="alert ${klasse}" style="margin-bottom:12px"><b>${esc(kop)}</b><div style="margin-top:4px;font-size:13px">${esc(uitleg)}</div></div>
       <div class="metrics">
-        <div class="metric"><div class="lbl">Omzet ${esc(jaar)} tot nu</div><div class="val">${fmt(k.omzet)}</div></div>
+        <div class="metric"><div class="lbl">Omzet ${esc(jaar)} na retouren</div><div class="val">${fmt(k.omzet)}</div></div>
+        <div class="metric"><div class="lbl">Bruto vóór retouren</div><div class="val ${k.voorOver ? 'neg' : ''}">${fmt(k.omzetVoor)}</div></div>
         <div class="metric"><div class="lbl">Ruimte tot ${fmt(KOR_GRENS)}</div><div class="val ${k.ruimte < 0 ? 'neg' : 'pos'}">${fmt(k.ruimte)}</div></div>
         ${k.prognose !== null ? `<div class="metric"><div class="lbl">Prognose heel ${esc(jaar)}</div><div class="val ${k.prognose > KOR_GRENS ? 'neg' : ''}">${fmt(k.prognose)}</div></div>` : ''}
         ${vorig ? `<div class="metric"><div class="lbl">Omzet ${esc(vorigJaar)}</div><div class="val">${fmt(vorig.omzet)}</div></div>` : ''}
       </div>
       <div class="kor-meter-balk ${k.niveau === 'ok' ? '' : k.niveau}"><span style="width:${pct}%"></span></div>
-      <div class="muted" style="font-size:12.5px">${pct}% van de grens. Dit is een indicatie op basis van de omzet zoals de aangifte die berekent; welke omzet precies meetelt (bijvoorbeeld verkoop buiten Nederland of van bedrijfsmiddelen) beslis je met de Belastingdienst of je boekhouder.</div>
+      <div class="muted" style="font-size:12.5px">${pct}% van de grens. De meter telt wat klanten betaalden, dus Bol inclusief commissie. Welke omzet precies meetelt (bijvoorbeeld verkoop buiten Nederland, van bedrijfsmiddelen of retouren) stem je af met de Belastingdienst of je boekhouder.</div>
+      ${korExtraRegel(k)}${korOpbouw(k, true)}
     </div>`;
   } catch (e) {
     console.warn('Btw-check kon niet worden berekend:', e);
@@ -278,7 +280,7 @@ export function renderBtw() {
       .join('');
   }
 
-  const check = btwCheckKaart();
+  const check = korKaartPlek('btw', lopendJaar(), btwCheckKaart);
   if (!BTW_INSTELLINGEN?.btwPlichtigVanaf) {
     doel.innerHTML = check + `<div class="card"><div class="muted">
       Er is nog geen BTW-plicht ingesteld. Stel eerst een omslagdatum in bij Beheer → BTW.

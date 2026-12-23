@@ -540,3 +540,9 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Geen dubbelcontrole: dezelfde factuur twee keer importeren geeft dubbele loten.
 - rls_aanscherpen.sql is door de gebruiker gedraaid (0/0); sign-ups uit en EIGENAAR_EMAIL ingesteld (gemeld door gebruiker).
 - Audit punt 1 en 2: WACHTEN tot de gebruiker naar Opus 5.6 is overgeschakeld.
+
+## v20261212w — KOR-meter op bruto-omzet (onderdeel 3)
+- kor.js rekent los van de aangifte: Bol per maand uit factuur > bestellingen min retouren > bank (met melding). Hoofdstand na retouren, stand vóór retouren ernaast als waarschuwing. Opbouw per maand bij BTW en Jaarafsluiting.
+- belasting.js is niet gewijzigd; winst en aangifte blijven gelijk.
+- Besluiten gebruiker: retourcorrectie alleen vanaf 2026; doorlopend gemiddelde alleen als waarschuwing tonen (eerst boekhouder).
+- Volgorde: 3 (klaar, wacht op oké) → 1 → 2. Vóór onderdeel 2 nog nodig: keuze 4 (privé-creditkaart A of B; was niet ingevuld).

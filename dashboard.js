@@ -1,22 +1,22 @@
 // dashboard.js — Home: het financiële dashboard.
 
-import { alpha, baseOpts, charts, cssVar, dc, donutMidden, lijn, lijnGloed, palette, staaf } from './charts.js?v=20261212v';
+import { alpha, baseOpts, charts, cssVar, dc, donutMidden, lijn, lijnGloed, palette, staaf } from './charts.js?v=20261212w';
 import {
   BEGINSALDO_2026, calcIB, ddmm, esc, fmt, fmtKort, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isUitgave,
   maandLabel, rekBadge, saldoDelta, typeBadge, weergaveNaam
-} from './helpers.js?v=20261212v';
-import { HOME_TOTALS, MAAND_SALDOS, state, grootboekNamen, rekeningNamen, bankKoppelingDagenTotVerval } from './storage.js?v=20261212v';
-import { bankPrijzenNu, inkoopwaardeVan } from './voorraadwaarde.js?v=20261212v';
-import { draaiControles } from './controle.js?v=20261212v';
-import { aangifteModel, ibOver } from './belasting.js?v=20261212v';
-import { splitsLoten } from './hnvilot.js?v=20261212v';
-import { dagenSindsCloudBackup } from './cloudbackup.js?v=20261212v';
-import { factuurSamenvatting } from './facturen.js?v=20261212v';
-import { korStatus } from './kor.js?v=20261212v';
-import { maakSorteerbaar } from './tables.js?v=20261212v';
-import { hertekenHuidigePagina } from './ui.js?v=20261212v';
-import { txVanJaar, lopendJaar, isTxJaar, banksaldoTot } from './jaren.js?v=20261212v';
-import { tarievenVoor } from './tarieven.js?v=20261212v';
+} from './helpers.js?v=20261212w';
+import { HOME_TOTALS, MAAND_SALDOS, state, grootboekNamen, rekeningNamen, bankKoppelingDagenTotVerval } from './storage.js?v=20261212w';
+import { bankPrijzenNu, inkoopwaardeVan } from './voorraadwaarde.js?v=20261212w';
+import { draaiControles } from './controle.js?v=20261212w';
+import { aangifteModel, ibOver } from './belasting.js?v=20261212w';
+import { splitsLoten } from './hnvilot.js?v=20261212w';
+import { dagenSindsCloudBackup } from './cloudbackup.js?v=20261212w';
+import { factuurSamenvatting } from './facturen.js?v=20261212w';
+import { korStatus, bijKorVernieuwd } from './kor.js?v=20261212w';
+import { maakSorteerbaar } from './tables.js?v=20261212w';
+import { hertekenHuidigePagina } from './ui.js?v=20261212w';
+import { txVanJaar, lopendJaar, isTxJaar, banksaldoTot } from './jaren.js?v=20261212w';
+import { tarievenVoor } from './tarieven.js?v=20261212w';
 
 
 export function wisselJaar() {
@@ -202,7 +202,8 @@ function aandachtspunten() {
       kleur: k.niveau === 'over' ? 'red' : k.niveau === 'let-op' ? 'amber' : 'accent',
       titel: `KOR ${jr}: ${eur(k.omzet)} van ${eur(k.grens)} (${Math.round(k.pct * 100)}%)`,
       tekst: k.niveau === 'over' ? `Je zit ${eur(-k.ruimte)} boven de grens. Overleg met je boekhouder.`
-        : `Nog ${eur(k.ruimte)} ruimte${k.prognose !== null ? `. Op dit tempo kom je dit jaar uit op ongeveer ${eur(k.prognose)}.` : '.'}`,
+        : k.voorOver ? `Vóór retouren is het ${eur(k.omzetVoor)}: boven de grens. Overleg met je boekhouder.`
+        : `${k.voorlopig ? k.voorlopig + ' ' : ''}Nog ${eur(k.ruimte)} ruimte${k.prognose !== null ? `. Op dit tempo kom je dit jaar uit op ongeveer ${eur(k.prognose)}.` : '.'}`,
       actie: "nav('jaarafsluiting')", knop: 'Jaarafsluiting'
     });
   } catch (e) { console.warn('KOR-bewaking mislukt:', e); }
@@ -305,6 +306,7 @@ const PIJL_RECHTS =
   'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
   '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
 
+bijKorVernieuwd(() => tekenAandacht());
 function tekenAandacht() {
   const doel = document.getElementById('home-aandacht');
   if (!doel) return;
