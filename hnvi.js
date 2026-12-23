@@ -1,16 +1,16 @@
 // hnvi.js — HNVI/Xtenate voorraadbeheer, inclusief AI-factuurimport.
 
-import { bedragUit, ddmm, esc, fmt, leegVlak } from './helpers.js?v=20261212t';
-import { maakSorteerbaar } from './tables.js?v=20261212t';
-import { openApiKeyModal } from './modals.js?v=20261212t';
-import { saveHnviData, state } from './storage.js?v=20261212t';
+import { bedragUit, ddmm, esc, fmt, leegVlak } from './helpers.js?v=20261212u';
+import { maakSorteerbaar } from './tables.js?v=20261212u';
+import { vraagAi, leesJson, bestandBlok, zorgVoorAi } from './ai.js?v=20261212u';
+import { saveHnviData, state } from './storage.js?v=20261212u';
 
 /** Globaal boekjaar vertaald naar het hnvi-filter: 'all' betekent hier ''. */
 const hnviJaar = () => (state.huidigJaar === 'all' ? '' : (state.huidigJaar || ''));
-import { splitsLoten, lotAantal, lotVerkochtStuks } from './hnvilot.js?v=20261212t';
-import { saveHnviToSupabase, deleteFromSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212t';
-import { downloadModelPdf } from './pdf.js?v=20261212t';
-import { renderVeilingVergelijk } from './hnvi-veilingen.js?v=20261212t';
+import { splitsLoten, lotAantal, lotVerkochtStuks } from './hnvilot.js?v=20261212u';
+import { saveHnviToSupabase, deleteFromSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212u';
+import { downloadModelPdf } from './pdf.js?v=20261212u';
+import { renderVeilingVergelijk } from './hnvi-veilingen.js?v=20261212u';
 
 /** De loten zoals ze nu op het scherm staan: status- en jaarfilter meegenomen. */
 function zichtbareLoten() {
@@ -409,12 +409,29 @@ export async function verwijderGeselecteerdeHNVI() {
   renderHNVI();
 }
 
+/** Controleert wat AI teruggeeft; één onbruikbare regel keurt de hele factuur af, zodat er niets stil wegvalt. */
+function leesHnviItems(uit) {
+  if (!Array.isArray(uit) || !uit.length) throw new Error('geen items gevonden op deze factuur');
+  return uit.map(i => {
+    const omschrijving = String(i?.omschrijving || '').trim();
+    const datum = String(i?.datum || '');
+    const inkoop = Number(i?.inkoop);
+    if (!omschrijving || !/^\d{4}-\d{2}-\d{2}$/.test(datum) || !Number.isFinite(inkoop) || inkoop <= 0) {
+      throw new Error('AI gaf een onvolledige regel (omschrijving, datum of bedrag ontbreekt)');
+    }
+    return { omschrijving, datum, inkoop };
+  });
+}
+
 export async function importHNVIFactuur(input) {
   const files = [...input.files];
   if (!files.length) return;
   input.value = '';
+  // Zelfde weg als de bonnenscanner: AI aan, en via claude-proxy (of de lokale sleutel als terugval).
+  if (!(await zorgVoorAi('lezen'))) return;
 
   state.hnviImportItems = [];
+  const fouten = [];
   document.getElementById('hnvi-factuur-status').textContent = `0 / ${files.length} facturen uitgelezen...`;
   document.getElementById('hnvi-factuur-preview').innerHTML = '';
   document.getElementById('hnvi-factuur-btn').style.display = 'none';
@@ -440,53 +457,28 @@ Als er meerdere identieke items zijn (bijv 4x iPhone SE) maak dan voor elk een a
     const file = files[f];
     document.getElementById('hnvi-factuur-status').textContent = `${f + 1} / ${files.length} — ${file.name} uitgelezen...`;
     try {
-      const base64 = await new Promise((res, rej) => {
-        const reader = new FileReader();
-        reader.onload = () => res(reader.result.split(',')[1]);
-        reader.onerror = rej;
-        reader.readAsDataURL(file);
+      const antwoord = await vraagAi({
+        taak: 'lezen',
+        inhoud: [await bestandBlok(file), { type: 'text', text: prompt }],
+        maxTokens: 6000
       });
-
-      const apiKey = localStorage.getItem('xtenate_apikey');
-      if (!apiKey) {
-        document.getElementById('hnvi-factuur-status').textContent = 'Geen API sleutel ingesteld. Klik op "API sleutel" in het menu.';
-        openApiKeyModal();
-        return;
-      }
-
-      const response = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': apiKey,
-          'anthropic-version': '2023-06-01',
-          'anthropic-dangerous-direct-browser-access': 'true'
-        },
-        body: JSON.stringify({
-          model: 'claude-sonnet-4-6',
-          max_tokens: 1000,
-          messages: [{role:'user', content:[
-            {type:'document', source:{type:'base64', media_type:'application/pdf', data:base64}},
-            {type:'text', text:prompt}
-          ]}]
-        })
-      });
-
-      const data = await response.json();
-      const text = data.content.map(c => c.text || '').join('');
-      const clean = text.replace(/```json|```/g, '').trim();
-      const items = JSON.parse(clean);
-      state.hnviImportItems.push(...items);
-
-    } catch(err) {
-      document.getElementById('hnvi-factuur-status').textContent = `Fout bij ${file.name}: ${err.message}`;
+      state.hnviImportItems.push(...leesHnviItems(leesJson(antwoord)));
+    } catch (err) {
+      fouten.push(`${file.name}: ${err.message}`);
     }
   }
 
   // Sorteer op datum
   state.hnviImportItems.sort((a,b) => a.datum.localeCompare(b.datum));
 
-  document.getElementById('hnvi-factuur-status').textContent = `${state.hnviImportItems.length} items gevonden uit ${files.length} facturen — controleer en importeer:`;
+  // Een mislukte factuur blijft zichtbaar, zodat je niet denkt dat alles is ingelezen.
+  const gelukt = files.length - fouten.length;
+  const fouttekst = fouten.length ? ` Niet gelukt: ${fouten.join(' | ')}` : '';
+  if (!state.hnviImportItems.length) {
+    document.getElementById('hnvi-factuur-status').textContent = `Niets ingelezen.${fouttekst}`;
+    return;
+  }
+  document.getElementById('hnvi-factuur-status').textContent = `${state.hnviImportItems.length} items gevonden uit ${gelukt} van ${files.length} facturen — controleer en importeer:${fouttekst}`;
   document.getElementById('hnvi-factuur-preview').innerHTML = `
     <table style="width:100%;font-size:13px;border-collapse:collapse">
       <thead><tr>
@@ -500,7 +492,7 @@ Als er meerdere identieke items zijn (bijv 4x iPhone SE) maak dan voor elk een a
         <td style="padding:7px 8px;border-bottom:1px solid var(--border-default);text-align:right;font-weight:500">${fmt2(i.inkoop)}</td>
       </tr>`).join('')}</tbody>
       <tfoot><tr>
-        <td colspan="2" style="padding:8px 8px 0;font-weight:600">Totaal ${files.length} facturen</td>
+        <td colspan="2" style="padding:8px 8px 0;font-weight:600">Totaal ${gelukt} facturen</td>
         <td style="padding:8px 8px 0;text-align:right;font-weight:600">${fmt2(state.hnviImportItems.reduce((s,i)=>s+(Number(i.inkoop)||0),0))}</td>
       </tr></tfoot>
     </table>`;

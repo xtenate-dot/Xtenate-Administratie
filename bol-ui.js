@@ -2,15 +2,15 @@
 // verkocht per artikel, en een vergelijking met wat Bol op je bankrekening heeft gestort.
 // Alleen kijken: er wordt niets geboekt en de voorraad verandert niet.
 
-import { esc, fmt, ddmm } from './helpers.js?v=20261212t';
-import { bolArtikelenHtml } from './bolartikelen.js?v=20261212t';
-import { lopendJaar } from './jaren.js?v=20261212t';
-import { state } from './storage.js?v=20261212t';
-import { leesBolFacturen, perMaand, aantalBolFacturen } from './bol-facturen.js?v=20261212t';
-import { haalFacturenBijBol, leesFacturenOverzicht, leesBestellingen, leesRetouren, retourSamenvatting, haalBijBol, samenvatting, bolUitbetalingen, standaardPeriodes, leesBolAccounts } from './bol.js?v=20261212t';
-import { orderResultaat } from './bolwinst.js?v=20261212t';
-import { bankPrijzenNu, inkoopprijsVan } from './voorraadwaarde.js?v=20261212t';
-import { eansVan } from './bolartikelen.js?v=20261212t';
+import { esc, fmt, ddmm } from './helpers.js?v=20261212u';
+import { bolArtikelenHtml } from './bolartikelen.js?v=20261212u';
+import { lopendJaar } from './jaren.js?v=20261212u';
+import { state } from './storage.js?v=20261212u';
+import { leesBolFacturen, perMaand, aantalBolFacturen } from './bol-facturen.js?v=20261212u';
+import { haalFacturenBijBol, leesFacturenOverzicht, leesBestellingen, leesRetouren, retourSamenvatting, haalBijBol, samenvatting, bolUitbetalingen, standaardPeriodes, leesBolAccounts } from './bol.js?v=20261212u';
+import { orderResultaat } from './bolwinst.js?v=20261212u';
+import { bankPrijzenNu, inkoopprijsVan } from './voorraadwaarde.js?v=20261212u';
+import { eansVan } from './bolartikelen.js?v=20261212u';
 
 const el = id => document.getElementById(id);
 const MAAND = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];

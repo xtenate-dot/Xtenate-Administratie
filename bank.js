@@ -1,19 +1,19 @@
 // bank.js — Bank: alle mutaties per rekening, inclusief transactie-modal.
 
-import { filamentKnopHtml } from './filament.js?v=20261212t';
+import { filamentKnopHtml } from './filament.js?v=20261212u';
 import { isInkoopRetour, isKoppelbareInkoop,
   bedragUit, ddmm, esc, fmt, isInkomst, isUitgave, leegVlak, maandLabel, MND_KORT, rekBadge,
   typeBadge, vulMaandSelect, weergaveNaam
-} from './helpers.js?v=20261212t';
+} from './helpers.js?v=20261212u';
 import {
   MAAND_SALDOS, saveHistTxData, saveTxData, state, isBtwPlichtig, zetKostenplaats, kostenplaatsVan, kostenplaatsNamen,
   grootboekNamen, rekeningNamen, grootboekOptgroepen, rekeningenLijst
-, jaarIsVergrendeld, blokkeerVergrendeld, zetBtwVerlegd, btwVerlegdVan} from './storage.js?v=20261212t';
-import { maakSorteerbaar } from './tables.js?v=20261212t';
-import { EERSTE_TX_JAAR, isTxJaar, lopendJaar, txVanJaar, banksaldoTot, jaarVan } from './jaren.js?v=20261212t';
-import { heeftBonnetje, startModalBonnetjes, sluitModalBonnetjes, bewaarWachtende } from './bonnetjes.js?v=20261212t';
-import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261212t';
-import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking } from './facturen.js?v=20261212t';
+, jaarIsVergrendeld, blokkeerVergrendeld, zetBtwVerlegd, btwVerlegdVan} from './storage.js?v=20261212u';
+import { maakSorteerbaar } from './tables.js?v=20261212u';
+import { EERSTE_TX_JAAR, isTxJaar, lopendJaar, txVanJaar, banksaldoTot, jaarVan } from './jaren.js?v=20261212u';
+import { heeftBonnetje, startModalBonnetjes, sluitModalBonnetjes, bewaarWachtende } from './bonnetjes.js?v=20261212u';
+import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261212u';
+import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking } from './facturen.js?v=20261212u';
 
 // Fase 3A: Supabase pending queue
 import {
@@ -21,7 +21,7 @@ import {
   syncPendingQueue,
   pendingQueue,
   isSupabaseReady
-} from './supabase-client-v2.js?v=20261212t';
+} from './supabase-client-v2.js?v=20261212u';
 
 const el = id => document.getElementById(id);
 

@@ -4,7 +4,7 @@
 // Het is PUUR WEERGAVE: dit schrijft niets weg. De winst is vóór verzend- en verpakkingskosten,
 // want die staan niet per order in de Bol-data. Retouren zijn niet verrekend.
 
-import { BOL_BTW } from './marge.js?v=20261212t';
+import { BOL_BTW } from './marge.js?v=20261212u';
 
 const eansVan = a => (Array.isArray(a.ean) ? a.ean : a.ean ? [a.ean] : []).map(String);
 

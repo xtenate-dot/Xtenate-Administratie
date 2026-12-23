@@ -528,3 +528,9 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Inkoop: inkoopregels (retouren meegeteld); zonder regels stuks (jaren.inkoop) × inkoopprijs, gemarkeerd ~.
 - Niets opgeslagen of gewijzigd. Tests: artikeloverzicht-test.mjs. Test-haak: overzichtTestHaak.
 - Volgende: Stap 2 = uitklappen per artikel (verkooplijst per factuur/bestelnr, retour/creditering rood, afgetrokken van netto) na check gebruiker.
+
+## v20261212u — HNVI-lezer via claude-proxy, rechten aanscherpen
+- hnvi.js leest veilingfacturen via ai.js (claude-proxy, modelVoor('lezen')); onvolledige AI-regels worden geweigerd, fouten blijven zichtbaar.
+- LET OP: er is in de app geen knop die importHNVIFactuur aanroept (al zo sinds het begin van de git-historie). Keuze bij de gebruiker.
+- rls_aanscherpen.sql: gebruiker draait dit zelf in Supabase.
+- Nog open: sign-ups en secret EIGENAAR_EMAIL controleren; logboek.sql nog niet gedraaid; CSP/SRI/SheetJS.
