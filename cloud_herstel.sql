@@ -1,3 +1,4 @@
+-- LET OP: vervangen door volledige_backup.sql. Draai dit bestand niet opnieuw, anders zet je de oudere, minder volledige versie terug.
 -- Terugzetten van een cloud-back-up (functie herstel_cloud_backup), alles-of-niets in één transactie.
 -- Stappen: 1) eerst een veiligheidskopie van de huidige stand (handmatig), 2) boekingen, loten, voorraadartikelen,
 -- relaties en app_data van deze gebruiker vervangen door de inhoud van de gekozen back-up, 3) aantallen controleren.

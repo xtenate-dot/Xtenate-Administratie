@@ -1,3 +1,4 @@
+-- LET OP: de functie maak_cloud_backup_voor hieronder is vervangen door die in volledige_backup.sql. Draai daarna altijd dat bestand.
 -- Automatische back-ups in de cloud (eigen Supabase-project, geen extra kosten).
 -- Elke nacht een momentopname van boekingen, loten, voorraad, relaties en alle instellingen/lijsten (app_data).
 -- Alleen de eigenaar kan zijn eigen back-ups zien en verwijderen; aanmaken gaat uitsluitend via de functies hieronder.

@@ -6,10 +6,10 @@
 // bedrijfskosten (geen balansposten, geen HNVI- of voorraadinkoop).
 // HNVI-inkoop staat apart, omdat die pas bij verkoop een kostenpost is.
 
-import { state } from './storage.js?v=20261212z';
-import { esc, fmt, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isUitgave, MND_KORT } from './helpers.js?v=20261212z';
-import { isKostenpost, inkoopOverzicht, voorraadRekeningen, aangifteModel } from './belasting.js?v=20261212z';
-import { kmTarief } from './km.js?v=20261212z';
+import { state } from './storage.js?v=20261223a';
+import { esc, fmt, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isUitgave, MND_KORT } from './helpers.js?v=20261223a';
+import { isKostenpost, inkoopOverzicht, voorraadRekeningen, aangifteModel } from './belasting.js?v=20261223a';
+import { kmTarief } from './km.js?v=20261223a';
 
 const el = id => document.getElementById(id);
 let stand = 'maand';          // 'maand' | 'kwartaal' | 'jaar'

@@ -566,3 +566,11 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Verkoopfactuurnummers uniek over alle klanten; nummer van een verwijderde factuur wordt niet vanzelf hergebruikt; dubbele oude nummers worden gemeld; vraag om te bewaren vóór afdrukken/mailen.
 - Factuurmaker: veld Leverdatum (leeg = factuurdatum), in voorbeeld en PDF. Oude facturen blijven ongewijzigd.
 - Open: factuurmaker valt op telefoonbreedte rechts buiten beeld (bestond al). Volgende: onderdeel 1 (back-up/herstel), daarna 4 (scripts/CSP).
+
+## v20261223a — audit onderdeel 1: volledige back-up en herstel
+- volledige_backup.sql (zelf draaien in Supabase): export, proef, alles-of-niets herstel, veiligheidskopie. Vervangt maak_cloud_backup_voor en herstel_cloud_backup; cloud_backup.sql en cloud_herstel.sql niet meer los draaien.
+- Administratie wordt vervangen; Bol-/webshopgegevens en bankinbox worden aangevuld (nooit gewist). Bonnetjes en banksessies blijven buiten schot.
+- volledigebackup.js (Beheer: downloaden en terugzetten), herstelmarker.js (ruimt na herstel verouderde lokale kopieën op, op elk apparaat).
+- Nieuwe tabel met user_id in Supabase? Voeg hem toe aan volledige_backup_tabellen(); de controle onderaan het script en het exportvenster melden het als dat vergeten is. Nieuwe lijst in app_data met lokale kopie? Voeg hem toe aan CLOUD_KOPIE in herstelmarker.js.
+- Browserkopie (Opslagdiagnose) bevat geen inlogsessie of AI-sleutel meer. Factuur maken past op telefoonbreedte.
+- Volgende: onderdeel 4 (SheetJS 0.20.3 en supabase-js lokaal, SRI, CSP).

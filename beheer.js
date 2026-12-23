@@ -5,18 +5,18 @@
 // ongewijzigd: elke tegel roept dezelfde globale functie aan als het
 // zijbalk-item, dus er verandert niets aan wat ze doen.
 
-import { herstelpuntenBlok } from './herstelpunt.js?v=20261212z';
-import { logLijst, soortLabel, actieLabel } from './logboek.js?v=20261212z';
-import { haalCloudLogboek, controleerCloudLogboek, cloudStatus } from './logboek-cloud.js?v=20261212z';
-import { cloudBackupBlok } from './cloudbackup.js?v=20261212z';
-import { draaiControles } from './controle.js?v=20261212z';
-import { esc } from './helpers.js?v=20261212z';
-import { aiInstellingenBlok } from './ai.js?v=20261212z';
-import { saveVoorraadInstellingen, standaardMinVoorraad, saveControleInstellingen, CONTROLE_INSTELLINGEN, saveBtwInstellingen, BTW_INSTELLINGEN, saveBedrijfsgegevens, BEDRIJFSGEGEVENS, saveKmInstellingen, KM_INSTELLINGEN, saveFactuurInstellingen, FACTUUR_INSTELLINGEN, appDataStatus, state, rekeningenLijst, bankKoppelingDagenTotVerval } from './storage.js?v=20261212z';
-import { werkBankKoppelingRekBijInSupabase } from './supabase-client-v2.js?v=20261212z';
-import { hertekenHuidigePagina } from './ui.js?v=20261212z';
-import { getPendingItems } from './supabase-client-v2.js?v=20261212z';
-import { syncNu } from './autosync.js?v=20261212z';
+import { herstelpuntenBlok } from './herstelpunt.js?v=20261223a';
+import { logLijst, soortLabel, actieLabel } from './logboek.js?v=20261223a';
+import { haalCloudLogboek, controleerCloudLogboek, cloudStatus } from './logboek-cloud.js?v=20261223a';
+import { cloudBackupBlok } from './cloudbackup.js?v=20261223a';
+import { draaiControles } from './controle.js?v=20261223a';
+import { esc } from './helpers.js?v=20261223a';
+import { aiInstellingenBlok } from './ai.js?v=20261223a';
+import { saveVoorraadInstellingen, standaardMinVoorraad, saveControleInstellingen, CONTROLE_INSTELLINGEN, saveBtwInstellingen, BTW_INSTELLINGEN, saveBedrijfsgegevens, BEDRIJFSGEGEVENS, saveKmInstellingen, KM_INSTELLINGEN, saveFactuurInstellingen, FACTUUR_INSTELLINGEN, appDataStatus, state, rekeningenLijst, bankKoppelingDagenTotVerval } from './storage.js?v=20261223a';
+import { werkBankKoppelingRekBijInSupabase } from './supabase-client-v2.js?v=20261223a';
+import { hertekenHuidigePagina } from './ui.js?v=20261223a';
+import { getPendingItems } from './supabase-client-v2.js?v=20261223a';
+import { syncNu } from './autosync.js?v=20261223a';
 
 const el = id => document.getElementById(id);
 
@@ -152,8 +152,12 @@ export function renderBeheer() {
         icoon: I.export, actie: 'openExportModal()'
       }),
       tegel({
-        titel: 'Volledige back-up downloaden', uitleg: 'Eén bestand met alle gegevens uit deze browser, inclusief checksums',
-        icoon: I.herstel, actie: 'downloadBackup()'
+        titel: 'Volledige back-up downloaden', uitleg: 'Eén bestand met je hele administratie, inclusief Bol, relaties en instellingen',
+        icoon: I.herstel, actie: 'downloadVolledigeBackup()'
+      }),
+      tegel({
+        titel: 'Volledige back-up terugzetten', uitleg: 'Eerst een voorvertoning; er verandert niets voordat je bevestigt',
+        icoon: I.import, actie: 'kiesVolledigeBackup()'
       }),
       tegel({
         titel: 'Bonnetjes: back-up downloaden', uitleg: 'Alle bijlagen bij boekingen als één bestand',

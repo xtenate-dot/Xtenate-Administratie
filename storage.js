@@ -4,7 +4,7 @@
 // verwijzen zonder dat we losse globale variabelen nodig hebben.
 
 // Fase 3A: Import Supabase client v2 (pending queue + RLS)
-import { logInstelling } from './logboek.js?v=20261212z';
+import { logInstelling } from './logboek.js?v=20261223a';
 import {
   loadBoekingenFromSupabase,
   loadHnviFromSupabase,
@@ -20,7 +20,8 @@ import {
   saveAppData,
   loadAppData,
   laatsteAppDataFout
-} from './supabase-client-v2.js?v=20261212z';
+} from './supabase-client-v2.js?v=20261223a';
+import { verwerkHerstelmarkering } from './herstelmarker.js?v=20261223a';
 
 /**
  * Stuurt een los lijstje (groepen, facturen, tellers) naar de cloud zonder
@@ -1091,6 +1092,12 @@ export async function loadDataHybrid() {
     try {
       const extra = await loadAppData();
       if (extra) {
+        // Is er (hier of op een ander apparaat) een back-up teruggezet? Dan eerst de verouderde lokale kopie weg en schoon herladen.
+        if (verwerkHerstelmarkering(extra.herstel_marker)) {
+          console.log('♻️  Er is een back-up teruggezet: lokale kopie opgeruimd, pagina wordt herladen.');
+          location.reload();
+          await new Promise(() => {});   // niets meer doen met de oude gegevens
+        }
         // Lokale wijzigingen die nog niet in de cloud staan, gaan voor: de cloudversie is dan ouder.
         const nietVerstuurd = [...appDataVuil].filter(k => k in extra);
         for (const k of nietVerstuurd) delete extra[k];
@@ -1253,4 +1260,5 @@ export async function loadDataHybrid() {
   console.log('✅ Data loading complete');
   try { window.synchroniseerBonnetjes && window.synchroniseerBonnetjes(); } catch { /* niet kritiek */ }
   try { window.laadCloudBackupStatus && window.laadCloudBackupStatus(); } catch { /* niet kritiek */ }
+  try { window.toonHerstelmelding && window.toonHerstelmelding(); } catch { /* niet kritiek */ }
 }

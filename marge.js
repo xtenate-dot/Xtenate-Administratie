@@ -7,8 +7,8 @@
 // van die soort (pagina Filament) alleen gelezen als schatting. Er wordt niets teruggeschreven.
 // De opzet en de formules komen uit het bestand "Winst / kostprijsberekening".
 
-import { state, bewaarMarge } from './storage.js?v=20261212z';
-import { filamentPrijsPerGram } from './filament.js?v=20261212z';
+import { state, bewaarMarge } from './storage.js?v=20261223a';
+import { filamentPrijsPerGram } from './filament.js?v=20261223a';
 
 export const KANALEN = {
   nl:  { naam: 'Bol.com Nederland',        kort: 'Bol NL',  soort: 'bol' },

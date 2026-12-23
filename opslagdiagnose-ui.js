@@ -6,7 +6,7 @@
 import { opslagDiagnose, opslagDiagnoseAlsTekst, opslagSnapshot, opslagSnapshotAlsTekst,
   overrideDetail, overrideDetailAlsTekst, negeerDetail, backupBestand,
   negeerAnalyse, downloadNegeerlijst }
-  from './opslagdiagnose.js?v=20261212z';
+  from './opslagdiagnose.js?v=20261223a';
 
 const el = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
@@ -26,7 +26,7 @@ export function openOpslagDiagnose() {
       <button class="btn" id="diag-snap" onclick="maakOpslagSnapshot()">Snapshot maken (bevriezen)</button>
       <button class="btn" id="diag-ovr" onclick="toonOverrides()">Overrides voluit tonen</button>
       <button class="btn" id="diag-neg" onclick="toonNegeerlijst()">Negeerlijst + D1-gevolgen</button>
-      <button class="btn btn-primary" id="diag-backup" onclick="downloadBackup()">Volledige backup downloaden</button>
+      <button class="btn btn-primary" id="diag-backup" onclick="downloadBackup()">Browserkopie downloaden</button>
     </div>`;
   el('modal-opslagdiagnose').classList.add('open');
 }
@@ -402,8 +402,9 @@ export async function downloadBackup() {
         <strong>${uit.sleutels} sleutels</strong>, ${(uit.tekens / 1024).toFixed(1)} kB.
         <strong>Er is niets naar de opslag geschreven.</strong>
         <br>Totale checksum van het bestand: <code>${esc(uit.som)}</code>
-        <br>Controleer je downloadmap voordat je verdergaat. Dit bestand bevat élke sleutel,
-        ook de zeven die buiten de normale reservekopie vallen.
+        <br>Controleer je downloadmap voordat je verdergaat. Dit bestand is alleen voor
+        diagnose en kan niet worden teruggezet; gebruik daarvoor Beheer → Volledige back-up downloaden.
+        Je inlogsessie en AI-sleutel zitten er niet in.
       </div>
       <div class="section-head"><div class="eyebrow">Wat er in het bestand zit</div></div>
       <div class="card card-flush"><div class="table-wrap"><table class="tbl-compact">

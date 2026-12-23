@@ -6,10 +6,10 @@
 // (zie facturen.js). De voorraad en de boekingen worden NIET aangepast: de
 // verkoop komt via de bank binnen, zoals altijd.
 
-import { state, BEDRIJFSGEGEVENS, bewaarFactuurmakerInstellingen } from './storage.js?v=20261212z';
-import { esc, fmt } from './helpers.js?v=20261212z';
-import { modelNaarPdf } from './pdf.js?v=20261212z';
-import { voegFactuurToe, werkFactuurBij, vindFactuur, plusDagen, vandaagISO, standaardTermijn, factuurnummerInGebruik, factuurnummerVervallen, volgendFactuurnummer, nummerSleutel } from './facturen.js?v=20261212z';
+import { state, BEDRIJFSGEGEVENS, bewaarFactuurmakerInstellingen } from './storage.js?v=20261223a';
+import { esc, fmt } from './helpers.js?v=20261223a';
+import { modelNaarPdf } from './pdf.js?v=20261223a';
+import { voegFactuurToe, werkFactuurBij, vindFactuur, plusDagen, vandaagISO, standaardTermijn, factuurnummerInGebruik, factuurnummerVervallen, volgendFactuurnummer, nummerSleutel } from './facturen.js?v=20261223a';
 
 const KEY = 'xtenate_factuurmaker';
 const el = id => document.getElementById(id);
@@ -343,7 +343,7 @@ function artikelOpties() {
 
 function regelsHtml() {
   const c = concept();
-  return c.regels.map((r, n) => `<div class="fm-regel" style="display:grid;grid-template-columns:1fr 70px 90px 28px;gap:6px;margin-bottom:6px;align-items:center">
+  return c.regels.map((r, n) => `<div class="fm-regel" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,70px) minmax(0,90px) 28px;gap:6px;margin-bottom:6px;align-items:center">
     <input type="text" value="${esc(r.omschr)}" placeholder="Omschrijving" oninput="fmRegel(${n},'omschr',this.value)" aria-label="Omschrijving regel ${n + 1}">
     <input type="text" inputmode="decimal" value="${esc(String(r.aantal).replace('.', ','))}" oninput="fmRegel(${n},'aantal',this.value)" aria-label="Aantal regel ${n + 1}">
     <input type="text" inputmode="decimal" value="${esc(num(r.prijs).toFixed(2).replace('.', ','))}" onchange="fmRegel(${n},'prijs',this.value)" oninput="fmRegel(${n},'prijs',this.value,true)" aria-label="Prijs regel ${n + 1}">
@@ -361,7 +361,7 @@ export function renderFactuurmaker() {
   const gekozen = c.opgeslagenId && vindFactuur(c.opgeslagenId);
 
   host.innerHTML = `
-  <div style="display:grid;grid-template-columns:minmax(300px,420px) 1fr;gap:16px;align-items:start" class="fm-grid">
+  <div style="display:grid;grid-template-columns:minmax(300px,420px) minmax(0,1fr);gap:16px;align-items:start" class="fm-grid">
    <div>
     <div class="card" style="padding:14px;margin-bottom:12px">
       <div style="font-weight:600;margin-bottom:8px">Klant</div>
@@ -392,7 +392,7 @@ export function renderFactuurmaker() {
 
     <div class="card" style="padding:14px;margin-bottom:12px">
       <div style="font-weight:600;margin-bottom:8px">Regels</div>
-      <div class="muted" style="display:grid;grid-template-columns:1fr 70px 90px 28px;gap:6px;font-size:12px;margin-bottom:4px"><span>Omschrijving</span><span>Aantal</span><span>Prijs</span><span></span></div>
+      <div class="muted" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,70px) minmax(0,90px) 28px;gap:6px;font-size:12px;margin-bottom:4px"><span>Omschrijving</span><span>Aantal</span><span>Prijs</span><span></span></div>
       <div id="fm-regels">${regelsHtml()}</div>
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
         <select onchange="fmKiesArtikel(this.value);this.value=''" aria-label="Artikel uit voorraad toevoegen" style="flex:1;min-width:160px">${artikelOpties()}</select>
@@ -442,7 +442,7 @@ export function renderFactuurmaker() {
     <iframe id="fm-preview" title="Voorbeeld factuur" style="width:100%;height:760px;border:1px solid var(--border,#ddd);background:#fff;border-radius:6px" srcdoc=""></iframe>
    </div>
   </div>
-  <style>@media (max-width:900px){.fm-grid{grid-template-columns:1fr !important}}</style>`;
+  <style>@media (max-width:900px){.fm-grid{grid-template-columns:minmax(0,1fr) !important}.fm-regel input{min-width:0;width:100%}}</style>`;
   const f = el('fm-preview');
   if (f) f.srcdoc = factuurHtml();
   waarschuwVoorraad();

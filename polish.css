@@ -37,3 +37,6 @@ td.td-num { font-weight: 600; }
 .btn { transition: background .15s, border-color .15s, transform .15s, box-shadow .15s; }
 .btn-primary { box-shadow: 0 6px 16px color-mix(in srgb, var(--accent-primary, #7c3aed) 28%, transparent); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Een knop die (nog) niet kan, moet er ook zo uitzien. */
+.btn:disabled { opacity: .45; cursor: not-allowed; box-shadow: none; }

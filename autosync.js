@@ -5,9 +5,9 @@
 // altijd eerst duwen en dan halen: andersom zou je eigen werk overschreven
 // worden door een oudere versie uit de cloud.
 
-import { state, loadDataHybrid, duwOpenstaandeAppData, herstartVastgelopenAppData, appDataStatus } from './storage.js?v=20261212z';
-import { herstartVastgelopen, isSupabaseReady, syncPendingQueue, wachtrijStatus } from './supabase-client-v2.js?v=20261212z';
-import { hertekenHuidigePagina } from './ui.js?v=20261212z';
+import { state, loadDataHybrid, duwOpenstaandeAppData, herstartVastgelopenAppData, appDataStatus } from './storage.js?v=20261223a';
+import { herstartVastgelopen, isSupabaseReady, syncPendingQueue, wachtrijStatus } from './supabase-client-v2.js?v=20261223a';
+import { hertekenHuidigePagina } from './ui.js?v=20261223a';
 
 const TIK_MS = 30000;        // hoe vaak we kijken of er iets te doen is
 const MIN_OPHAAL_MS = 20000; // niet vaker ophalen dan dit, ook niet bij snel wisselen
@@ -15,6 +15,8 @@ const MIN_OPHAAL_MS = 20000; // niet vaker ophalen dan dit, ook niet bij snel wi
 let bezig = false;
 let laatsteOphaal = 0;
 let aan = false;
+let pauze = false;   // tijdens het terugzetten van een back-up mag er niets verstuurd of opgehaald worden
+window.pauzeerAutosync = p => { pauze = !!p; };
 
 /** Zit er een venster open waar je in aan het typen bent? Dan niets vervangen. */
 function ietsOpenstaand() {
@@ -79,7 +81,7 @@ async function halen() {
  * alleen, want onnodig ophalen kost verbinding en levert zelden iets op.
  */
 export async function syncRonde(metOphalen = false) {
-  if (!aan || bezig || !isSupabaseReady()) return;
+  if (!aan || pauze || bezig || !isSupabaseReady()) return;
   if (!navigator.onLine) { meldStatus('Geen verbinding'); return; }
 
   bezig = true;

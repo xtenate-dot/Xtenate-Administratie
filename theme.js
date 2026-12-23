@@ -1,7 +1,7 @@
 // theme.js — donkere modus, inklapbaar zijmenu, mobiel menu en sneltoetsen.
 
-import { destroyAll } from './charts.js?v=20261212z';
-import { hertekenHuidigePagina } from './ui.js?v=20261212z';
+import { destroyAll } from './charts.js?v=20261223a';
+import { hertekenHuidigePagina } from './ui.js?v=20261223a';
 
 const THEMA_KEY = 'xtenate_thema';
 const MENU_KEY = 'xtenate_menu_ingeklapt';

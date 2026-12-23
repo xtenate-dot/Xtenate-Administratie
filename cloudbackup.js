@@ -5,10 +5,11 @@
 // download je er een als bestand. De back-ups zelf worden alleen door de database
 // gemaakt (functie maak_cloud_backup); de app kan ze lezen en verwijderen, niet vervalsen.
 
-import { getClient, heeftClient } from './supabase.js?v=20261212z';
-import { esc } from './helpers.js?v=20261212z';
-import { state } from './storage.js?v=20261212z';
-import { wachtrijStatus } from './supabase-client-v2.js?v=20261212z';
+import { getClient, heeftClient } from './supabase.js?v=20261223a';
+import { esc } from './helpers.js?v=20261223a';
+import { state } from './storage.js?v=20261223a';
+import { wachtrijStatus } from './supabase-client-v2.js?v=20261223a';
+import { rondHerstelAf } from './volledigebackup.js?v=20261223a';
 
 const el = id => document.getElementById(id);
 const nl = iso => new Date(iso).toLocaleString('nl-NL', { dateStyle: 'short', timeStyle: 'short' });
@@ -47,7 +48,7 @@ export function cloudBackupBlok() {
       <div class="card" style="padding:var(--spacing-4)">
         <div class="muted" style="font-size:13px;margin-bottom:10px">
           Elke nacht maakt je eigen Supabase automatisch een kopie van je administratie (alleen als er iets veranderd is).
-          De laatste 30 nachtelijke en 10 handmatige blijven bewaard. Bijlagen (bonnetjes) staan al apart in de cloud.
+          De laatste 30 nachtelijke, 10 handmatige en 3 van vlak voor een herstel blijven bewaard. Bol-bestellingen en -facturen staan apart in de cloud en worden nooit gewist; ze zitten wel in "Volledige back-up downloaden". Bijlagen (bonnetjes) staan ook apart.
         </div>
         <div id="cloud-backups"><span class="muted" style="font-size:13px">Laden…</span></div>
         <div style="margin-top:10px"><button class="btn btn-primary" onclick="maakCloudBackupNu()">Nu back-up maken</button>
@@ -68,7 +69,7 @@ export async function renderCloudBackups() {
     doel.innerHTML = data.length
       ? data.map(b => `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--border);font-size:14px">
           <span style="min-width:110px">${esc(nl(b.gemaakt))}</span>
-          <span class="muted" style="font-size:12px;min-width:70px">${b.reden === 'nacht' ? 'automatisch' : 'handmatig'}</span>
+          <span class="muted" style="font-size:12px;min-width:70px">${b.reden === 'nacht' ? 'automatisch' : b.reden === 'veiligheid' ? 'vóór herstel' : 'handmatig'}</span>
           <span class="muted" style="flex:1;font-size:13px">${esc(aantalTekst(b.aantallen))}</span>
           <button class="btn btn-sm" onclick="downloadCloudBackup(${Number(b.id)})">Downloaden</button>
           <button class="btn btn-sm" onclick="vraagTerugzetten(${Number(b.id)})">Terugzetten…</button></div>`).join('')
@@ -136,13 +137,13 @@ export async function vraagTerugzetten(id) {
   const rij = (naam, n, g) => `<tr><td>${naam}</td><td style="text-align:right">${n}</td><td style="text-align:right">${g ?? 0}</td></tr>`;
   const w = wachtrijStatus(), open = w.open;
   l.innerHTML = `<div class="pm-venster" style="max-width:560px" role="dialog" aria-label="Back-up terugzetten">
-    <div class="pm-kop"><div><h3>Terugzetten naar ${esc(nl(b.gemaakt))}</h3><p class="pm-sub">${b.reden === 'nacht' ? 'Automatische' : 'Handmatige'} back-up</p></div><button class="pm-kruis" onclick="sluitTerugzetten()" aria-label="Sluiten">×</button></div>
+    <div class="pm-kop"><div><h3>Terugzetten naar ${esc(nl(b.gemaakt))}</h3><p class="pm-sub">${b.reden === 'nacht' ? 'Automatische back-up' : b.reden === 'veiligheid' ? 'Veiligheidskopie van vlak voor een herstel' : 'Handmatige back-up'}</p></div><button class="pm-kruis" onclick="sluitTerugzetten()" aria-label="Sluiten">×</button></div>
     <div class="pm-inhoud" style="padding:16px 20px;font-size:14px">
       <table class="tbl-compact" style="width:100%;margin-bottom:12px"><thead><tr><th></th><th style="text-align:right">Nu</th><th style="text-align:right">Na terugzetten</th></tr></thead><tbody>
         ${rij('Boekingen', nu.boekingen, a.boekingen)}${rij('HNVI-loten', nu.hnvi_loten, a.hnvi_loten)}${rij('Relaties', nu.relaties, a.relaties)}
         <tr><td>Lijsten en instellingen (o.a. voorraad, facturen)</td><td style="text-align:right">—</td><td style="text-align:right">${a.app_data ?? 0}</td></tr></tbody></table>
       <p>Alles wat je sinds ${esc(nl(b.gemaakt))} hebt toegevoegd of aangepast in boekingen, loten, voorraad, relaties, instellingen en facturen verdwijnt. Bonnetjes en bijlagen blijven staan.</p>
-      <p>Eerst maakt de app een veiligheidskopie van de stand van nu (handmatige back-up), zodat je dit kunt terugdraaien. Gaat er iets mis, dan blijft alles zoals het was.</p>
+      <p>Eerst maakt de app een veiligheidskopie van de stand van nu (in deze lijst), zodat je dit kunt terugdraaien. Gaat er iets mis, dan blijft alles zoals het was.</p>
       ${w.vastgelopen ? `<p class="muted">Let op: ${w.vastgelopen} wijzigingen zijn eerder al niet gelukt op te slaan ("niet opgeslagen" bovenin). Die gaan bij het herladen verloren.</p>` : ''}
       ${open ? `<p style="color:var(--semantic-danger-bright)">Er zijn nog ${open} wijzigingen die niet zijn opgeslagen. Wacht tot alles is opgeslagen en probeer het opnieuw.</p>` : `
       <label style="display:block;margin-top:8px">Typ <b>TERUGZETTEN</b> om te bevestigen:
@@ -159,14 +160,16 @@ export async function voerTerugzettenUit(id) {
   if (wachtrijStatus().open) { zet('Er zijn nog niet-opgeslagen wijzigingen. Probeer het zo opnieuw.'); return; }
   if (knop) knop.disabled = true;
   zet('Bezig met terugzetten…');
+  window.pauzeerAutosync?.(true);
   try {
     const sb = await getClient();
     const { data, error } = await sb.rpc('herstel_cloud_backup', { p_id: id });
     if (error) throw error;
     try { localStorage.removeItem('xtenate_pending_queue_v2'); } catch { /* geen opslag beschikbaar */ }
-    zet(`✅ Teruggezet: ${data.boekingen} boekingen, ${data.voorraadartikelen} voorraadartikelen, ${data.relaties} relaties. De pagina wordt opnieuw geladen…`);
-    setTimeout(() => location.reload(), 1800);
+    // Meteen schoon herladen: anders kan de app in de tussentijd oude gegevens terugschrijven.
+    rondHerstelAf(data.marker, null, `Teruggezet: ${data.boekingen} boekingen, ${data.voorraadartikelen} voorraadartikelen en ${data.relaties} relaties. De stand van daarvoor staat bij Beheer → Back-ups in de cloud.`);
   } catch (e) {
+    window.pauzeerAutosync?.(false);
     zet(`❌ Terugzetten is niet gelukt; er is niets veranderd. (${String(e && e.message || e).slice(0, 140)})`);
     if (knop) knop.disabled = false;
   }

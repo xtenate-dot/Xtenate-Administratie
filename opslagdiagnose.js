@@ -8,7 +8,8 @@
 // heeft. Deze module mag na het onderzoek weer weg.
 
 import { HIST_TX_DEFAULT, HOME_TOTALS_DEFAULT, MAAND_SALDOS_DEFAULT, state }
-  from './storage.js?v=20261212z';
+  from './storage.js?v=20261223a';
+import { isGeheim } from './volledigebackup.js?v=20261223a';
 
 const JAREN = ['2022', '2023', '2024', '2025', '2026'];
 
@@ -631,6 +632,8 @@ export async function backupBestand() {
   const sleutels = [];
   for (let i = 0; i < localStorage.length; i++) sleutels.push(localStorage.key(i));
   sleutels.sort();
+  // Inlogsessie, AI-sleutel en koppel-adressen horen nooit in een bestand.
+  for (let i = sleutels.length - 1; i >= 0; i--) if (isGeheim(sleutels[i], localStorage.getItem(sleutels[i]))) sleutels.splice(i, 1);
   for (const s of sleutels) inhoud[s] = localStorage.getItem(s);
 
   const per = {};
