@@ -9,20 +9,20 @@
 // Alleen lezen: er wordt niets in de administratie aangepast. De samenvatting gebruikt dezelfde modellen als de
 // pdf's van BTW en aangifte (btwModel, aangifteModel), dus nergens een tweede berekening.
 
-import { state, BEDRIJFSGEGEVENS } from './storage.js?v=20261223b';
-import { esc, fmt, weergaveNaam, isUitgave } from './helpers.js?v=20261223b';
-import { lopendJaar, txVanJaar, banksaldoTot } from './jaren.js?v=20261223b';
-import { bouwWerkboek } from './export.js?v=20261223b';
-import { btwModel } from './btw.js?v=20261223b';
-import { aangifteModel, inkoopOverzicht, ibOver } from './belasting.js?v=20261223b';
-import { draaiControles } from './controle.js?v=20261223b';
-import { facturenVan, restBedrag } from './facturen.js?v=20261223b';
-import { bijlagenVan, bijlageBlob, heeftBonnetje } from './bonnetjes.js?v=20261223b';
-import { leesBestellingen } from './bol.js?v=20261223b';
-import { noteerBackupGedownload } from './backupstatus.js?v=20261223b';
-import { veiligeNaam } from './bonnetjespad.js?v=20261223b';
+import { state, BEDRIJFSGEGEVENS } from './storage.js?v=20261223c';
+import { esc, fmt, weergaveNaam, isUitgave } from './helpers.js?v=20261223c';
+import { lopendJaar, txVanJaar, banksaldoTot } from './jaren.js?v=20261223c';
+import { bouwWerkboek } from './export.js?v=20261223c';
+import { btwModel } from './btw.js?v=20261223c';
+import { aangifteModel, inkoopOverzicht, ibOver } from './belasting.js?v=20261223c';
+import { draaiControles } from './controle.js?v=20261223c';
+import { facturenVan, restBedrag } from './facturen.js?v=20261223c';
+import { bijlagenVan, bijlageBlob, heeftBonnetje } from './bonnetjes.js?v=20261223c';
+import { leesBestellingen } from './bol.js?v=20261223c';
+import { noteerBackupGedownload } from './backupstatus.js?v=20261223c';
+import { veiligeNaam } from './bonnetjespad.js?v=20261223c';
 
-const JSZIP = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
+const JSZIP = new URL('./lib/jszip-3.10.1/jszip.min.js', import.meta.url).href;
 let zipBelofte = null;
 
 /** Laadt JSZip pas als je de knop gebruikt (zoals de OCR-bibliotheek). */

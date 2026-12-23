@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- Bepaalt waar scripts vandaan mogen komen en waar gegevens heen mogen. Nieuwe externe dienst? Hier toevoegen. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/ https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/ https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/ https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/ https://cdn.jsdelivr.net; worker-src 'self' blob: https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' data: blob: https://wmnqtukxwzbzmkmxdxrt.supabase.co wss://wmnqtukxwzbzmkmxdxrt.supabase.co https://api.anthropic.com https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/; frame-src 'self' blob:; object-src 'self' blob:; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' data: blob: https://wmnqtukxwzbzmkmxdxrt.supabase.co wss://wmnqtukxwzbzmkmxdxrt.supabase.co https://api.anthropic.com https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/; frame-src 'self' blob:; object-src 'self' blob:; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -29,17 +29,17 @@
     }
   })();
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="theme.css?v=20261223b">
-<link rel="stylesheet" href="layout.css?v=20261223b">
-<link rel="stylesheet" href="components.css?v=20261223b">
-<link rel="stylesheet" href="systeem.css?v=20261223b">
-<link rel="stylesheet" href="glass.css?v=20261223b">
-<link rel="stylesheet" href="stijlen.css?v=20261223b">
-<link rel="stylesheet" href="polish.css?v=20261223b">
-<link rel="stylesheet" href="marge.css?v=20261223b">
-<link rel="stylesheet" href="responsive.css?v=20261223b">
+<script src="lib/chart.js-4.4.1/chart.umd.js"></script>
+<script src="lib/xlsx-0.20.3/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="theme.css?v=20261223c">
+<link rel="stylesheet" href="layout.css?v=20261223c">
+<link rel="stylesheet" href="components.css?v=20261223c">
+<link rel="stylesheet" href="systeem.css?v=20261223c">
+<link rel="stylesheet" href="glass.css?v=20261223c">
+<link rel="stylesheet" href="stijlen.css?v=20261223c">
+<link rel="stylesheet" href="polish.css?v=20261223c">
+<link rel="stylesheet" href="marge.css?v=20261223c">
+<link rel="stylesheet" href="responsive.css?v=20261223c">
 </head>
 <body>
 
@@ -1663,6 +1663,6 @@
 </div>
 </div>
 
-<script type="module" src="app.js?v=20261223b"></script>
+<script type="module" src="app.js?v=20261223c"></script>
 </body>
 </html>

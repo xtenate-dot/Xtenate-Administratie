@@ -8,14 +8,17 @@
 //      passende naam, en tonen de beste voorstellen. Jij kiest er één: de foto wordt dan als bijlage bewaard.
 // Je kunt het bedrag en de datum altijd zelf corrigeren als de tekst niet goed is gelezen.
 
-import { state } from './storage.js?v=20261223b';
-import { esc, fmt, ddmm, isUitgave } from './helpers.js?v=20261223b';
-import { heeftBonnetje, voegBonnetjeToe, bonnetjesBeschikbaar } from './bonnetjes.js?v=20261223b';
-import { haalInboxOp } from './bankinbox.js?v=20261223b';
-import { aiAan, aiKlaar } from './ai.js?v=20261223b';
-import { leesMetAiNaToestemming, leesDocumentMetAi, aiSamenvattingHtml } from './aiscan.js?v=20261223b';
+import { state } from './storage.js?v=20261223c';
+import { esc, fmt, ddmm, isUitgave } from './helpers.js?v=20261223c';
+import { heeftBonnetje, voegBonnetjeToe, bonnetjesBeschikbaar } from './bonnetjes.js?v=20261223c';
+import { haalInboxOp } from './bankinbox.js?v=20261223c';
+import { aiAan, aiKlaar } from './ai.js?v=20261223c';
+import { leesMetAiNaToestemming, leesDocumentMetAi, aiSamenvattingHtml } from './aiscan.js?v=20261223c';
 
-const TESSERACT = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const TESSERACT = new URL('./lib/tesseract.js-5.1.1/tesseract.min.js', import.meta.url).href;
+// Zonder workerPath haalt Tesseract de worker alsnog van een CDN. De rekenkern en
+// taalbestanden komen nog wel van cdn.jsdelivr.net (zie het beleid in index.html).
+export const TESSWORKER = new URL('./lib/tesseract.js-5.1.1/worker.min.js', import.meta.url).href;
 const MAANDEN = { jan: 1, feb: 2, mrt: 3, maa: 3, mar: 3, apr: 4, mei: 5, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, okt: 10, oct: 10, nov: 11, dec: 12 };
 const r2 = n => Math.round(n * 100) / 100;
 
@@ -104,7 +107,7 @@ export function laadTesseract() {
 
 export async function leesFoto(bestand, voortgang) {
   const T = await laadTesseract();
-  const res = await T.recognize(bestand, 'nld+eng', { logger: m => { if (m && m.status && typeof m.progress === 'number') voortgang(`${m.status} ${Math.round(m.progress * 100)}%`); } });
+  const res = await T.recognize(bestand, 'nld+eng', { workerPath: TESSWORKER, logger: m => { if (m && m.status && typeof m.progress === 'number') voortgang(`${m.status} ${Math.round(m.progress * 100)}%`); } });
   return res?.data?.text || '';
 }
 

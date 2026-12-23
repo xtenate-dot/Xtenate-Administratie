@@ -11,15 +11,15 @@
 // Vanaf 2026 is het eigen vermogen GEEN sluitpost meer: balanscontrole.js rekent los van deze standen uit wat het
 // hoort te zijn (begin + winst + stortingen − opnames). Wat overblijft staat als "Onverklaard verschil" op de balans.
 
-import { state, BTW_INSTELLINGEN, saveBtwInstellingen } from './storage.js?v=20261223b';
-import { esc, fmt, isInkomst, isUitgave } from './helpers.js?v=20261223b';
-import { splitsLoten } from './hnvilot.js?v=20261223b';
-import { vermogensControle, bankControle, zetBankControle } from './balanscontrole.js?v=20261223b';
-import { lopendJaar, vandaagIso, isTxJaar, banksaldoTot, txVanJaar } from './jaren.js?v=20261223b';
-import { prijsPerStuk, isHandelsvoorraad } from './belasting.js?v=20261223b';
-import { bankPrijzenNu } from './voorraadwaarde.js?v=20261223b';
-import { activaLijst, boekwaardeEindJaar } from './activa.js?v=20261223b';
-import { facturenVan, restBedrag } from './facturen.js?v=20261223b';
+import { state, BTW_INSTELLINGEN, saveBtwInstellingen } from './storage.js?v=20261223c';
+import { esc, fmt, isInkomst, isUitgave } from './helpers.js?v=20261223c';
+import { splitsLoten } from './hnvilot.js?v=20261223c';
+import { vermogensControle, bankControle, zetBankControle } from './balanscontrole.js?v=20261223c';
+import { lopendJaar, vandaagIso, isTxJaar, banksaldoTot, txVanJaar } from './jaren.js?v=20261223c';
+import { prijsPerStuk, isHandelsvoorraad } from './belasting.js?v=20261223c';
+import { bankPrijzenNu } from './voorraadwaarde.js?v=20261223c';
+import { activaLijst, boekwaardeEindJaar } from './activa.js?v=20261223c';
+import { facturenVan, restBedrag } from './facturen.js?v=20261223c';
 
 const el = id => document.getElementById(id);
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;

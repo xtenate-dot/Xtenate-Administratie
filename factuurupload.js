@@ -2,15 +2,15 @@
 // Foto's worden met OCR gelezen, pdf's met pdf.js (en bij een gescande pdf ook met OCR). Daarmee worden
 // de velden alvast ingevuld; jij controleert en drukt op Opslaan. Niets verlaat de browser.
 
-import { state } from './storage.js?v=20261223b';
-import { leesBon, leesFoto, laadTesseract } from './bonnetscan.js?v=20261223b';
-import { bijlagenVan, bijlageBlob } from './bonnetjes.js?v=20261223b';
-import { esc, fmt } from './helpers.js?v=20261223b';
-import { aiAan, aiKlaar } from './ai.js?v=20261223b';
-import { leesMetAiNaToestemming, leesDocumentMetAi, aiSamenvattingHtml, zelfdeNaam } from './aiscan.js?v=20261223b';
+import { state } from './storage.js?v=20261223c';
+import { leesBon, leesFoto, laadTesseract, TESSWORKER } from './bonnetscan.js?v=20261223c';
+import { bijlagenVan, bijlageBlob } from './bonnetjes.js?v=20261223c';
+import { esc, fmt } from './helpers.js?v=20261223c';
+import { aiAan, aiKlaar } from './ai.js?v=20261223c';
+import { leesMetAiNaToestemming, leesDocumentMetAi, aiSamenvattingHtml, zelfdeNaam } from './aiscan.js?v=20261223c';
 
-const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
-const PDFWORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+const PDFJS = new URL('./lib/pdfjs-3.11.174/pdf.min.js', import.meta.url).href;
+const PDFWORKER = new URL('./lib/pdfjs-3.11.174/pdf.worker.min.js', import.meta.url).href;
 const el = id => document.getElementById(id);
 let wachtend = null;
 let blobUrl = null;
@@ -109,7 +109,7 @@ async function leesPdf(f, voortgang) {
   const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
   await pagina.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
   const T = await laadTesseract();
-  const res = await T.recognize(c, 'nld+eng');
+  const res = await T.recognize(c, 'nld+eng', { workerPath: TESSWORKER });
   return res?.data?.text || '';
 }
 

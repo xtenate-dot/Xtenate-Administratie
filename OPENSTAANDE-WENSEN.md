@@ -580,3 +580,9 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Content-Security-Policy in index.html. Nieuwe externe dienst of andere scriptversie? Daar toevoegen.
 - pdf.js: isEvalSupported uit (bekend lek in 3.11.174).
 - Nog open: SheetJS 0.20.3 (bestand van gebruiker nodig; 0.18.5 draait nog) en Chart.js, JSZip, pdf.js, Tesseract lokaal of met integrity-hashes.
+
+## v20261223c — externe scripts (deel 2, audit afgerond)
+- Chart.js 4.4.1, SheetJS 0.20.3, JSZip 3.10.1, pdf.js 3.11.174 en tesseract.js 5.1.1 staan in lib/.
+- CDN's uit de Content-Security-Policy, behalve twee paden op cdn.jsdelivr.net: tesseract.js-core@v5.1.1 en @tesseract.js-data (bonnetjes lezen).
+- Integrity-hashes niet meer nodig voor de eigen bestanden.
+- Nog open: Tesseract-rekenkern en taalbestanden eventueel ook lokaal (extra download, toestemming nodig).
