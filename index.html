@@ -29,15 +29,15 @@
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="theme.css?v=20261212u">
-<link rel="stylesheet" href="layout.css?v=20261212u">
-<link rel="stylesheet" href="components.css?v=20261212u">
-<link rel="stylesheet" href="systeem.css?v=20261212u">
-<link rel="stylesheet" href="glass.css?v=20261212u">
-<link rel="stylesheet" href="stijlen.css?v=20261212u">
-<link rel="stylesheet" href="polish.css?v=20261212u">
-<link rel="stylesheet" href="marge.css?v=20261212u">
-<link rel="stylesheet" href="responsive.css?v=20261212u">
+<link rel="stylesheet" href="theme.css?v=20261212v">
+<link rel="stylesheet" href="layout.css?v=20261212v">
+<link rel="stylesheet" href="components.css?v=20261212v">
+<link rel="stylesheet" href="systeem.css?v=20261212v">
+<link rel="stylesheet" href="glass.css?v=20261212v">
+<link rel="stylesheet" href="stijlen.css?v=20261212v">
+<link rel="stylesheet" href="polish.css?v=20261212v">
+<link rel="stylesheet" href="marge.css?v=20261212v">
+<link rel="stylesheet" href="responsive.css?v=20261212v">
 </head>
 <body>
 
@@ -1031,6 +1031,8 @@
     </select>
     <button class="btn btn-danger" id="hnvi-delete-btn" onclick="verwijderGeselecteerdeHNVI()" style="display:none">Verwijder selectie</button>
     <button class="btn btn-ml" onclick="exporteerHnviPdf()" title="Druk de zichtbare loten af als pdf">PDF</button>
+    <button class="btn" onclick="document.getElementById('hnvi-factuur-input').click()" title="Laat AI een HNVI-veilingfactuur uitlezen; je controleert eerst het voorbeeld">Factuur inlezen (PDF)</button>
+    <input type="file" id="hnvi-factuur-input" accept=".pdf,application/pdf" multiple style="display:none" onchange="importHNVIFactuur(this)">
     <button class="btn btn-primary btn-ml" onclick="openHNVIModal()">+ Lot toevoegen</button>
   </div>
   <div class="card card-flush">
@@ -1657,6 +1659,6 @@
 </div>
 </div>
 
-<script type="module" src="app.js?v=20261212u"></script>
+<script type="module" src="app.js?v=20261212v"></script>
 </body>
 </html>

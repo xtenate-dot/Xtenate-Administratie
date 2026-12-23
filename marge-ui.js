@@ -4,15 +4,15 @@
 // opgeslagen (app_data "marge"), zodat een wijziging van een inkoopprijs
 // nergens anders cijfers verandert.
 
-import { esc, fmt } from './helpers.js?v=20261212u';
-import { filamentData, filamentNaam, filamentVan, filamentPrijsPerGram } from './filament.js?v=20261212u';
+import { esc, fmt } from './helpers.js?v=20261212v';
+import { filamentData, filamentNaam, filamentVan, filamentPrijsPerGram } from './filament.js?v=20261212v';
 import {
   KANALEN, GEEN_VERZENDING, leesMarge, alleUitkomsten, samenvatting, productiekosten, productieDelen,
   voegProductRijToe, zetProductRij, verwijderProductRij,
   zetKosten, zetKostenRij, voegKostenRijToe, verwijderKostenRij,
   zetProduct, voegProductToe, verwijderProduct, zetRegel, voegRegelToe, verwijderRegel, nr,
   rekenStaffel, zetStaffel, voegStaffelToe, verwijderStaffel
-} from './marge.js?v=20261212u';
+} from './marge.js?v=20261212v';
 
 const el = id => document.getElementById(id);
 const pct = x => (x * 100).toLocaleString('nl-NL', { maximumFractionDigits: 1 }) + '%';

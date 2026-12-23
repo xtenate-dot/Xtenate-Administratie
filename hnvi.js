@@ -1,16 +1,16 @@
 // hnvi.js — HNVI/Xtenate voorraadbeheer, inclusief AI-factuurimport.
 
-import { bedragUit, ddmm, esc, fmt, leegVlak } from './helpers.js?v=20261212u';
-import { maakSorteerbaar } from './tables.js?v=20261212u';
-import { vraagAi, leesJson, bestandBlok, zorgVoorAi } from './ai.js?v=20261212u';
-import { saveHnviData, state } from './storage.js?v=20261212u';
+import { bedragUit, ddmm, esc, fmt, leegVlak } from './helpers.js?v=20261212v';
+import { maakSorteerbaar } from './tables.js?v=20261212v';
+import { vraagAi, leesJson, bestandBlok, zorgVoorAi } from './ai.js?v=20261212v';
+import { saveHnviData, state } from './storage.js?v=20261212v';
 
 /** Globaal boekjaar vertaald naar het hnvi-filter: 'all' betekent hier ''. */
 const hnviJaar = () => (state.huidigJaar === 'all' ? '' : (state.huidigJaar || ''));
-import { splitsLoten, lotAantal, lotVerkochtStuks } from './hnvilot.js?v=20261212u';
-import { saveHnviToSupabase, deleteFromSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212u';
-import { downloadModelPdf } from './pdf.js?v=20261212u';
-import { renderVeilingVergelijk } from './hnvi-veilingen.js?v=20261212u';
+import { splitsLoten, lotAantal, lotVerkochtStuks } from './hnvilot.js?v=20261212v';
+import { saveHnviToSupabase, deleteFromSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212v';
+import { downloadModelPdf } from './pdf.js?v=20261212v';
+import { renderVeilingVergelijk } from './hnvi-veilingen.js?v=20261212v';
 
 /** De loten zoals ze nu op het scherm staan: status- en jaarfilter meegenomen. */
 function zichtbareLoten() {
@@ -488,8 +488,8 @@ Als er meerdere identieke items zijn (bijv 4x iPhone SE) maak dan voor elk een a
       </tr></thead>
       <tbody>${state.hnviImportItems.map(i => `<tr>
         <td style="padding:7px 8px;border-bottom:1px solid var(--border-default)">${esc(i.omschrijving)}</td>
-        <td style="padding:7px 8px;border-bottom:1px solid var(--border-default);color:var(--text-secondary)">${i.datum.slice(8,10)}-${i.datum.slice(5,7)}</td>
-        <td style="padding:7px 8px;border-bottom:1px solid var(--border-default);text-align:right;font-weight:500">${fmt2(i.inkoop)}</td>
+        <td style="padding:7px 8px;border-bottom:1px solid var(--border-default);color:var(--text-secondary);white-space:nowrap">${i.datum.slice(8,10)}-${i.datum.slice(5,7)}</td>
+        <td style="padding:7px 8px;border-bottom:1px solid var(--border-default);text-align:right;font-weight:500;white-space:nowrap">${fmt2(i.inkoop)}</td>
       </tr>`).join('')}</tbody>
       <tfoot><tr>
         <td colspan="2" style="padding:8px 8px 0;font-weight:600">Totaal ${gelukt} facturen</td>
@@ -499,10 +499,14 @@ Als er meerdere identieke items zijn (bijv 4x iPhone SE) maak dan voor elk een a
   document.getElementById('hnvi-factuur-btn').style.display = '';
 }
 
-export function bevestigHNVIImport() {
-  state.hnviImportItems.forEach(item => {
+export async function bevestigHNVIImport() {
+  // Meteen leegmaken, zodat een dubbele klik niet twee keer importeert.
+  const items = state.hnviImportItems;
+  state.hnviImportItems = [];
+  if (!items.length) return;
+  const nieuw = items.map(item => {
     const impId = state.nxtHnvi++;
-    state.HNVI_LOTS.push({
+    return {
       id: impId,
       _key: String(impId),
       datum: item.datum,
@@ -510,10 +514,21 @@ export function bevestigHNVIImport() {
       inkoop: item.inkoop,
       verkoop: null,
       status: 'voorraad'
-    });
+    };
   });
+  state.HNVI_LOTS.push(...nieuw);
   saveHnviData();
   document.getElementById('modal-hnvi-factuur').classList.remove('open');
   renderHNVI();
-  state.hnviImportItems = [];
+
+  // Ook naar Supabase (of in de wachtrij), net als bij "+ Lot toevoegen"; anders zijn ze na herladen weg.
+  for (const lot of nieuw) {
+    try {
+      const ok = await saveHnviToSupabase(lot);
+      if (!ok) addToPendingQueue(lot, 'hnvi', false);
+    } catch (err) {
+      console.warn('Supabase niet bereikbaar, in wachtrij gezet:', err);
+      addToPendingQueue(lot, 'hnvi', false);
+    }
+  }
 }

@@ -534,3 +534,9 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - LET OP: er is in de app geen knop die importHNVIFactuur aanroept (al zo sinds het begin van de git-historie). Keuze bij de gebruiker.
 - rls_aanscherpen.sql: gebruiker draait dit zelf in Supabase.
 - Nog open: sign-ups en secret EIGENAAR_EMAIL controleren; logboek.sql nog niet gedraaid; CSP/SRI/SheetJS.
+
+## v20261212v — knop 'Factuur inlezen (PDF)' op HNVI-pagina
+- Knop + pdf-veld; voorbeeld met Annuleren/Importeren. Geïmporteerde loten gaan nu ook naar Supabase/wachtrij.
+- Geen dubbelcontrole: dezelfde factuur twee keer importeren geeft dubbele loten.
+- rls_aanscherpen.sql is door de gebruiker gedraaid (0/0); sign-ups uit en EIGENAAR_EMAIL ingesteld (gemeld door gebruiker).
+- Audit punt 1 en 2: WACHTEN tot de gebruiker naar Opus 5.6 is overgeschakeld.

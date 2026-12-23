@@ -5,18 +5,18 @@
 // ongewijzigd: elke tegel roept dezelfde globale functie aan als het
 // zijbalk-item, dus er verandert niets aan wat ze doen.
 
-import { herstelpuntenBlok } from './herstelpunt.js?v=20261212u';
-import { logLijst, soortLabel, actieLabel } from './logboek.js?v=20261212u';
-import { haalCloudLogboek, controleerCloudLogboek, cloudStatus } from './logboek-cloud.js?v=20261212u';
-import { cloudBackupBlok } from './cloudbackup.js?v=20261212u';
-import { draaiControles } from './controle.js?v=20261212u';
-import { esc } from './helpers.js?v=20261212u';
-import { aiInstellingenBlok } from './ai.js?v=20261212u';
-import { saveVoorraadInstellingen, standaardMinVoorraad, saveControleInstellingen, CONTROLE_INSTELLINGEN, saveBtwInstellingen, BTW_INSTELLINGEN, saveBedrijfsgegevens, BEDRIJFSGEGEVENS, saveKmInstellingen, KM_INSTELLINGEN, saveFactuurInstellingen, FACTUUR_INSTELLINGEN, appDataStatus, state, rekeningenLijst, bankKoppelingDagenTotVerval } from './storage.js?v=20261212u';
-import { werkBankKoppelingRekBijInSupabase } from './supabase-client-v2.js?v=20261212u';
-import { hertekenHuidigePagina } from './ui.js?v=20261212u';
-import { getPendingItems } from './supabase-client-v2.js?v=20261212u';
-import { syncNu } from './autosync.js?v=20261212u';
+import { herstelpuntenBlok } from './herstelpunt.js?v=20261212v';
+import { logLijst, soortLabel, actieLabel } from './logboek.js?v=20261212v';
+import { haalCloudLogboek, controleerCloudLogboek, cloudStatus } from './logboek-cloud.js?v=20261212v';
+import { cloudBackupBlok } from './cloudbackup.js?v=20261212v';
+import { draaiControles } from './controle.js?v=20261212v';
+import { esc } from './helpers.js?v=20261212v';
+import { aiInstellingenBlok } from './ai.js?v=20261212v';
+import { saveVoorraadInstellingen, standaardMinVoorraad, saveControleInstellingen, CONTROLE_INSTELLINGEN, saveBtwInstellingen, BTW_INSTELLINGEN, saveBedrijfsgegevens, BEDRIJFSGEGEVENS, saveKmInstellingen, KM_INSTELLINGEN, saveFactuurInstellingen, FACTUUR_INSTELLINGEN, appDataStatus, state, rekeningenLijst, bankKoppelingDagenTotVerval } from './storage.js?v=20261212v';
+import { werkBankKoppelingRekBijInSupabase } from './supabase-client-v2.js?v=20261212v';
+import { hertekenHuidigePagina } from './ui.js?v=20261212v';
+import { getPendingItems } from './supabase-client-v2.js?v=20261212v';
+import { syncNu } from './autosync.js?v=20261212v';
 
 const el = id => document.getElementById(id);
 
