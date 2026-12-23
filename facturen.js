@@ -7,7 +7,7 @@
 //
 // Deze module bevat geen interface. De schermen komen in stap 3 en 4.
 
-import { FACTUUR_INSTELLINGEN, saveFacturen, state } from './storage.js?v=20261212y';
+import { FACTUUR_INSTELLINGEN, saveFactuurInstellingen, saveFacturen, state } from './storage.js?v=20261212z';
 
 export const SOORTEN = ['debiteur', 'crediteur'];
 
@@ -106,6 +106,11 @@ export function werkFactuurBij(id, wijzigingen) {
 }
 
 export function verwijderFactuur(id) {
+  // Het nummer van een verwijderde verkoopfactuur blijft bekend, zodat het niet vanzelf opnieuw wordt uitgegeven.
+  const oud = vindFactuur(id);
+  if (oud && oud.soort === 'debiteur' && oud.factuurnummer) {
+    saveFactuurInstellingen({ vervallenNummers: [...new Set([...vervallenNummers(), oud.factuurnummer])] });
+  }
   const voor = state.FACTUREN.length;
   state.FACTUREN = state.FACTUREN.filter(f => String(f.id) !== String(id));
   const weg = state.FACTUREN.length < voor;
@@ -315,22 +320,57 @@ export function ontkoppelAlleFacturenVanBoeking(txId) {
   return geraakt;
 }
 
+/** "2026-7" en "2026-007" zijn hetzelfde nummer; hoofdletters tellen niet. */
+export function nummerSleutel(nr) {
+  return String(nr || '').trim().toLowerCase().replace(/^(\d{4})\s*-\s*0*(\d+)$/, '$1-$2');
+}
+
+export function vervallenNummers() {
+  return Array.isArray(FACTUUR_INSTELLINGEN.vervallenNummers) ? FACTUUR_INSTELLINGEN.vervallenNummers : [];
+}
+
 /**
- * Bestaat er al een factuur met dit factuurnummer bij dezelfde relatie (en
- * dezelfde soort)? Een leeg factuurnummer telt nooit als dubbel. Gebruikt
- * dezelfde naamnormalisatie als relatiesMetOpenstaand(), geen eigen
- * vergelijkingslogica. `uitgezonderdId` laat een factuur zichzelf negeren
- * bij het bewerken.
+ * Is dit factuurnummer al bezet? Onze eigen verkoopfacturen (debiteur) lopen in één reeks over alle
+ * klanten; bij inkoopfacturen is het nummer van de leverancier, dus daar telt het per relatie.
+ * Een leeg nummer telt nooit als dubbel. `uitgezonderdId` laat een factuur zichzelf negeren.
  */
 export function factuurnummerInGebruik(soort, relatie, factuurnummer, uitgezonderdId = null) {
-  const fn = String(factuurnummer || '').trim();
+  const fn = nummerSleutel(factuurnummer);
   if (!fn) return false;
   const sleutel = relatieSleutel(relatie);
   return state.FACTUREN.some(f =>
     String(f.id) !== String(uitgezonderdId) &&
     f.soort === soort &&
-    relatieSleutel(f.relatie) === sleutel &&
-    String(f.factuurnummer || '').trim().toLowerCase() === fn.toLowerCase());
+    (soort === 'debiteur' || relatieSleutel(f.relatie) === sleutel) &&
+    nummerSleutel(f.factuurnummer) === fn);
+}
+
+/** Hoorde dit nummer bij een verkoopfactuur die later is verwijderd? */
+export function factuurnummerVervallen(factuurnummer) {
+  const fn = nummerSleutel(factuurnummer);
+  return !!fn && vervallenNummers().some(n => nummerSleutel(n) === fn);
+}
+
+/** Eerstvolgend verkoopnummer "JJJJ-NNN": hoogste van dit jaar (ook verwijderde) + 1. */
+export function volgendFactuurnummer(datum = vandaagISO()) {
+  const jaar = String(datum || vandaagISO()).slice(0, 4);
+  const alle = [...(state.FACTUREN || []).filter(f => f.soort !== 'crediteur').map(f => f.factuurnummer), ...vervallenNummers()];
+  let max = 0;
+  for (const n of alle) {
+    const m = String(n || '').trim().match(new RegExp(`^${jaar}-(\\d+)$`));
+    if (m) max = Math.max(max, Number(m[1]));
+  }
+  return `${jaar}-${String(max + 1).padStart(3, '0')}`;
+}
+
+/** Nummers die op meer dan één verkoopfactuur staan (van vóór deze controle). */
+export function dubbeleFactuurnummers() {
+  const per = new Map();
+  for (const f of state.FACTUREN || []) {
+    const k = f.soort === 'debiteur' ? nummerSleutel(f.factuurnummer) : '';
+    if (k) per.set(k, [...(per.get(k) || []), f]);
+  }
+  return [...per.values()].filter(l => l.length > 1).map(l => ({ nummer: l[0].factuurnummer, facturen: l }));
 }
 
 // ─── Relaties (voorlopig afgeleid uit de naam) ─────────────────────────────

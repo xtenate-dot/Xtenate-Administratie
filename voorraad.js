@@ -1,23 +1,23 @@
 // voorraad.js — Voorraad: kerncijfers, groepen per tab en voorraad per jaar.
 
-import { inkoopTotalen, esc, fmt, gbCode } from './helpers.js?v=20261212y';
-import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261212y';
+import { inkoopTotalen, esc, fmt, gbCode } from './helpers.js?v=20261212z';
+import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261212z';
 import {
   standaardMinVoorraad, groepId, groepNaam, saveCoversData, saveGroepen, standaardGroep, state,
   grootboekNamen
-} from './storage.js?v=20261212y';
-import { maakSorteerbaar } from './tables.js?v=20261212y';
-import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad, inkoopprijzenUitBank, RETOUR_VANAF } from './belasting.js?v=20261212y';
+} from './storage.js?v=20261212z';
+import { maakSorteerbaar } from './tables.js?v=20261212z';
+import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad, inkoopprijzenUitBank, RETOUR_VANAF } from './belasting.js?v=20261212z';
 import {
   bankPrijzenNu, inkoopprijsVan as _inkoopprijsVan, verkoopprijsVan,
   inkoopwaardeVan as _inkoopwaardeVan, verkoopwaardeVan as _verkoopwaardeVan,
   margeVan as _margeVan, omzetVan as _omzetVan, totalenVan
-} from './voorraadwaarde.js?v=20261212y';
-import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261212y';
-import { downloadModelPdf } from './pdf.js?v=20261212y';
-import { lopendJaar } from './jaren.js?v=20261212y';
-import { losseInkoopBetalingen, koppelInkoopAanArtikel, inkopenVan } from './artikelregels.js?v=20261212y';
-import { meld } from './dialoog.js?v=20261212y';
+} from './voorraadwaarde.js?v=20261212z';
+import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261212z';
+import { downloadModelPdf } from './pdf.js?v=20261212z';
+import { lopendJaar } from './jaren.js?v=20261212z';
+import { losseInkoopBetalingen, koppelInkoopAanArtikel, inkopenVan } from './artikelregels.js?v=20261212z';
+import { meld } from './dialoog.js?v=20261212z';
 
 const el = id => document.getElementById(id);
 

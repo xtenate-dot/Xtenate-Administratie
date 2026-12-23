@@ -560,3 +560,9 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Balans: veld voor het echte Revolut-saldo (BTW_INSTELLINGEN.bankControle). Jaarafsluiting toont beide uitkomsten.
 - De winst en aangifte zijn niet gewijzigd.
 - Wacht op test gebruiker. Daarna open: doorlopend gemiddelde (boekhouder), Artikeloverzicht stap 2, audit punt 3 (CSP/SheetJS), punt 4 en 5.
+
+## v20261212z — audit onderdeel 2 en 3
+- HNVI PDF-import: factuurnummer wordt uitgelezen en bij het lot bewaard (ook in app_data hnvi_extra). Dubbele factuur (zelfde nummer of zelfde regels) wordt tegengehouden, met "Toch importeren".
+- Verkoopfactuurnummers uniek over alle klanten; nummer van een verwijderde factuur wordt niet vanzelf hergebruikt; dubbele oude nummers worden gemeld; vraag om te bewaren vóór afdrukken/mailen.
+- Factuurmaker: veld Leverdatum (leeg = factuurdatum), in voorbeeld en PDF. Oude facturen blijven ongewijzigd.
+- Open: factuurmaker valt op telefoonbreedte rechts buiten beeld (bestond al). Volgende: onderdeel 1 (back-up/herstel), daarna 4 (scripts/CSP).

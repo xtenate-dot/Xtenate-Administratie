@@ -4,9 +4,9 @@
 // betekent hier alleen: markeren als afgehandeld of afgewezen. Het account zelf maak je in Supabase aan
 // (Authentication, Users, Add user, Create new user met wachtwoord en Auto Confirm).
 
-import { getClient } from './supabase.js?v=20261212y';
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=20261212y';
-import { esc } from './helpers.js?v=20261212y';
+import { getClient } from './supabase.js?v=20261212z';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js?v=20261212z';
+import { esc } from './helpers.js?v=20261212z';
 
 const el = id => document.getElementById(id);
 

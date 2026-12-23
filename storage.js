@@ -4,7 +4,7 @@
 // verwijzen zonder dat we losse globale variabelen nodig hebben.
 
 // Fase 3A: Import Supabase client v2 (pending queue + RLS)
-import { logInstelling } from './logboek.js?v=20261212y';
+import { logInstelling } from './logboek.js?v=20261212z';
 import {
   loadBoekingenFromSupabase,
   loadHnviFromSupabase,
@@ -20,7 +20,7 @@ import {
   saveAppData,
   loadAppData,
   laatsteAppDataFout
-} from './supabase-client-v2.js?v=20261212y';
+} from './supabase-client-v2.js?v=20261212z';
 
 /**
  * Stuurt een los lijstje (groepen, facturen, tellers) naar de cloud zonder
@@ -609,13 +609,14 @@ pasHnviDatumsToe();
 // Aantal stuks, verkochte stuks en "opbrengst staat al in de bank" staan op dezelfde
 // manier los bewaard, omdat de tabel hnvi_loten daar geen kolommen voor heeft.
 state.HNVI_EXTRA = load('xtenate_hnvi_extra', {});
-const EXTRA_VELDEN = ['aantal', 'verkochtAantal', 'opbrengstInBank'];
+const EXTRA_VELDEN = ['aantal', 'verkochtAantal', 'opbrengstInBank', 'factuur'];
 
 function extraVan(l) {
   const e = {};
   if (Number(l.aantal) > 1) e.aantal = Math.floor(Number(l.aantal));
   if (l.verkochtAantal != null && l.verkochtAantal !== '' && Number.isFinite(Number(l.verkochtAantal))) e.verkochtAantal = Math.floor(Number(l.verkochtAantal));
   if (l.opbrengstInBank) e.opbrengstInBank = true;
+  if (l.factuur) e.factuur = String(l.factuur);
   return e;
 }
 
@@ -637,7 +638,7 @@ export function pasHnviExtraToe() {
   for (const l of state.HNVI_LOTS || []) {
     const e = state.HNVI_EXTRA[String(l._key || l.id)];
     if (!e) continue;
-    for (const v of EXTRA_VELDEN) if (l[v] == null && e[v] != null) l[v] = e[v];
+    for (const v of EXTRA_VELDEN) if ((l[v] == null || l[v] === '') && e[v] != null) l[v] = e[v];
   }
 }
 

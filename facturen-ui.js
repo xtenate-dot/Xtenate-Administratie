@@ -11,20 +11,20 @@ import {
   vandaagISO, plusDagen, dagenTussen, standaardTermijn,
   voegFactuurToe, vindFactuur, werkFactuurBij, verwijderFactuur,
   factuurStatus, dagenTeLaat, vervaltBinnenkort, restBedrag, betaaldBedrag, isDeelsBetaald, toegewezenBedrag, rondFactuurAf, maakAfrondingOngedaan,
-  facturenVan, openstaandSaldo, factuurnummerInGebruik,
+  facturenVan, openstaandSaldo, factuurnummerInGebruik, factuurnummerVervallen, nummerSleutel, dubbeleFactuurnummers, volgendFactuurnummer,
   vindBoeking, koppelBetaling, ontkoppelBetaling,
   ouderdomsanalyse, OUDERDOM_VOLGORDE
-} from './facturen.js?v=20261212y';
-import { esc, fmt, ddmm, bedragUit, leegVlak, isInkomst, isUitgave, weergaveNaam } from './helpers.js?v=20261212y';
-import { downloadModelPdf } from './pdf.js?v=20261212y';
-import { printOpgeslagenFactuur } from './factuurmaker.js?v=20261212y';
-import { state, grootboekNamen, grootboekOptgroepen, BEDRIJFSGEGEVENS } from './storage.js?v=20261212y';
-import { zoekBoekingen } from './search.js?v=20261212y';
-import { openSplitsen } from './splitsen.js?v=20261212y';
-import { vindRelatieOpNaam, vindRelatie, zoekRelaties, maakRelatie, hernoemRelatie, voegRelatiesSamen, herlaadRelaties, bewaarRelatieAdres, relatieNummer, zorgRelatienummer } from './relaties.js?v=20261212y';
-import { maakHerinnering } from './herinnering.js?v=20261212y';
-import { bijlagenVan, voegBonnetjeToe, bonnetjesBeschikbaar } from './bonnetjes.js?v=20261212y';
-import { kiesFactuurUpload, resetFactuurUpload, wachtendFactuurBestand, toonBestaandeBijlage, kiesMeerdereFacturen, overslaanFactuur, leegRij, rij, zetRijUi, volgendeInRij } from './factuurupload.js?v=20261212y';
+} from './facturen.js?v=20261212z';
+import { esc, fmt, ddmm, bedragUit, leegVlak, isInkomst, isUitgave, weergaveNaam } from './helpers.js?v=20261212z';
+import { downloadModelPdf } from './pdf.js?v=20261212z';
+import { printOpgeslagenFactuur } from './factuurmaker.js?v=20261212z';
+import { state, grootboekNamen, grootboekOptgroepen, BEDRIJFSGEGEVENS } from './storage.js?v=20261212z';
+import { zoekBoekingen } from './search.js?v=20261212z';
+import { openSplitsen } from './splitsen.js?v=20261212z';
+import { vindRelatieOpNaam, vindRelatie, zoekRelaties, maakRelatie, hernoemRelatie, voegRelatiesSamen, herlaadRelaties, bewaarRelatieAdres, relatieNummer, zorgRelatienummer } from './relaties.js?v=20261212z';
+import { maakHerinnering } from './herinnering.js?v=20261212z';
+import { bijlagenVan, voegBonnetjeToe, bonnetjesBeschikbaar } from './bonnetjes.js?v=20261212z';
+import { kiesFactuurUpload, resetFactuurUpload, wachtendFactuurBestand, toonBestaandeBijlage, kiesMeerdereFacturen, overslaanFactuur, leegRij, rij, zetRijUi, volgendeInRij } from './factuurupload.js?v=20261212z';
 export { kiesFactuurUpload, kiesMeerdereFacturen, overslaanFactuur };
 
 const el = id => document.getElementById(id);
@@ -112,7 +112,13 @@ export function renderFacturen() {
   const teLaat = vervallenGroepen.reduce((s, g) => s + analyse[g].aantal, 0);
   const binnenkort = lijst.filter(f => vervaltBinnenkort(f)).length;
 
-  const kop = `
+  const dubbel = isDeb ? dubbeleFactuurnummers() : [];
+  const dubbelMelding = dubbel.length ? `
+    <div class="alert alert-warn" style="margin-bottom:var(--spacing-4)">Dubbele factuurnummers: ${dubbel.map(d =>
+      `<b>${esc(d.nummer)}</b> (${d.facturen.map(x => esc(x.relatie || 'geen relatie')).join(', ')})`).join(' · ')}.
+      Elk nummer mag maar één keer voorkomen; pas er zo nodig één aan.</div>` : '';
+
+  const kop = `${dubbelMelding}
     <div class="kpi-grid kpi-grid--3">
         <div class="kpi kpi--secondary"><div class="kpi-lbl">Openstaand</div><div class="kpi-val">${fmt(openstaandSaldo(soort))}</div></div>
         <div class="kpi kpi--secondary"><div class="kpi-lbl">Te laat</div><div class="kpi-val${teLaat ? ' neg' : ''}">${teLaat}</div></div>
@@ -304,8 +310,17 @@ export function saveFactuur() {
   if (!vervaldatum || dagenTussen(datum, vervaldatum) < 0) {
     fout.textContent = 'Vervaldatum kan niet vóór de factuurdatum liggen.'; el('fact-verval').focus(); return;
   }
-  if (factuurnummerInGebruik(actiefTab, relatie, factuurnummer, state.editFactuurId)) {
-    fout.textContent = `Factuurnummer ${factuurnummer} bestaat al bij deze relatie.`; el('fact-nr').focus(); return;
+  // Alleen controleren bij een nieuw of gewijzigd nummer: een oude factuur blijft gewoon te bewerken.
+  const oud = state.editFactuurId != null ? vindFactuur(state.editFactuurId) : null;
+  if (!oud || nummerSleutel(oud.factuurnummer) !== nummerSleutel(factuurnummer)) {
+    if (factuurnummerInGebruik(actiefTab, relatie, factuurnummer, state.editFactuurId)) {
+      fout.textContent = actiefTab === 'debiteur'
+        ? `Factuurnummer ${factuurnummer} is al gebruikt. Eerstvolgende vrije nummer: ${volgendFactuurnummer(datum)}.`
+        : `Factuurnummer ${factuurnummer} bestaat al bij deze relatie.`;
+      el('fact-nr').focus(); return;
+    }
+    if (actiefTab === 'debiteur' && factuurnummerVervallen(factuurnummer)
+        && !confirm(`Nummer ${factuurnummer} hoorde bij een verwijderde factuur.\n\nAlleen opnieuw gebruiken als dit dezelfde factuur is. Doorgaan?`)) return;
   }
   fout.textContent = '';
 
@@ -368,7 +383,8 @@ export async function kenRelatienummersToe() {
 export function verwijderFactuurUi(id) {
   const f = vindFactuur(id);
   if (!f) return false;
-  if (!confirm(`Factuur van ${f.relatie || '(geen relatie)'} (${fmt(f.bedrag)}) verwijderen?`)) return false;
+  const nr = f.soort === 'debiteur' && f.factuurnummer ? `\n\nNummer ${f.factuurnummer} wordt daarna niet vanzelf opnieuw gebruikt.` : '';
+  if (!confirm(`Factuur van ${f.relatie || '(geen relatie)'} (${fmt(f.bedrag)}) verwijderen?${nr}`)) return false;
   verwijderFactuur(id);
   renderFacturen();
   return true;

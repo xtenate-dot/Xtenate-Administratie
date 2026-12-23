@@ -6,10 +6,10 @@
 // (zie facturen.js). De voorraad en de boekingen worden NIET aangepast: de
 // verkoop komt via de bank binnen, zoals altijd.
 
-import { state, BEDRIJFSGEGEVENS, bewaarFactuurmakerInstellingen } from './storage.js?v=20261212y';
-import { esc, fmt } from './helpers.js?v=20261212y';
-import { modelNaarPdf } from './pdf.js?v=20261212y';
-import { voegFactuurToe, werkFactuurBij, vindFactuur, plusDagen, vandaagISO, standaardTermijn, factuurnummerInGebruik } from './facturen.js?v=20261212y';
+import { state, BEDRIJFSGEGEVENS, bewaarFactuurmakerInstellingen } from './storage.js?v=20261212z';
+import { esc, fmt } from './helpers.js?v=20261212z';
+import { modelNaarPdf } from './pdf.js?v=20261212z';
+import { voegFactuurToe, werkFactuurBij, vindFactuur, plusDagen, vandaagISO, standaardTermijn, factuurnummerInGebruik, factuurnummerVervallen, volgendFactuurnummer, nummerSleutel } from './facturen.js?v=20261212z';
 
 const KEY = 'xtenate_factuurmaker';
 const el = id => document.getElementById(id);
@@ -59,30 +59,18 @@ function neemCloudOver() {
   }
 }
 
-const jaarVan = d => String(d || vandaagISO()).slice(0, 4);
-
-/** Eerstvolgend factuurnummer: hoogste "JJJJ-NNN" van dit jaar + 1. */
-function volgendNummer(datum) {
-  const jaar = jaarVan(datum);
-  let max = 0;
-  for (const f of state.FACTUREN || []) {
-    const m = String(f.factuurnummer || '').match(new RegExp(`^${jaar}-(\\d+)$`));
-    if (m) max = Math.max(max, Number(m[1]));
-  }
-  return `${jaar}-${String(max + 1).padStart(3, '0')}`;
-}
-
 function nieuwConcept() {
   const datum = vandaagISO();
   return {
     klantNaam: '', klantAdres: '', klantPlaats: '', klantRef: '', klantEmail: '',
-    nummer: volgendNummer(datum), datum, termijn: standaardTermijn('debiteur'),
+    nummer: volgendFactuurnummer(datum), datum, leverdatum: '', termijn: standaardTermijn('debiteur'),
     regels: [{ soort: 'vrij', omschr: '', aantal: 1, prijs: 0 }],
     notitie: '', betaaltekst: '', opgeslagenId: null
   };
 }
 function concept() {
   if (!opslag.concept) { opslag.concept = nieuwConcept(); bewaar(); }
+  if (opslag.concept.leverdatum === undefined) opslag.concept.leverdatum = '';
   return opslag.concept;
 }
 
@@ -171,7 +159,7 @@ td{padding:7px 8px;border-bottom:1px solid #e3e3e3;vertical-align:top}
 <div class="twee">
   <div><div class="lbl">Van</div>${afzender.map(x => esc(x)).join('<br>') || '<span style="color:#aaa">(vul je bedrijfsgegevens in bij Beheer)</span>'}</div>
   <div><div class="lbl">Aan</div>${klant.map(x => esc(x)).join('<br>') || '<span style="color:#aaa">(klant)</span>'}${c.klantRef ? `<br><span class="klein">Uw referentie: ${esc(c.klantRef)}</span>` : ''}</div>
-  <div style="text-align:right"><div class="lbl">Factuurgegevens</div>Factuurnummer: <b>${esc(c.nummer)}</b><br>Datum: ${nlDatum(c.datum)}<br>Vervaldatum: ${nlDatum(verval)}</div>
+  <div style="text-align:right"><div class="lbl">Factuurgegevens</div>Factuurnummer: <b>${esc(c.nummer)}</b><br>Datum: ${nlDatum(c.datum)}${c.leverdatum === undefined ? '' : `<br>Leverdatum: ${nlDatum(c.leverdatum || c.datum)}`}<br>Vervaldatum: ${nlDatum(verval)}</div>
 </div>
 <table><thead><tr>${kolommen}</tr></thead><tbody>${rijen || `<tr><td colspan="${leeg + 1}" style="color:#aaa">Nog geen regels</td></tr>`}</tbody></table>
 <div class="tot">
@@ -208,7 +196,7 @@ export function factuurPdfModel(c = concept(), i = opslag.instellingen) {
   const regels = (lijst) => lijst.filter(x => x && String(x).trim()).map(tekst => ({ type: 'tekst', tekst: String(tekst) }));
   return {
     titel: `${i.titel || 'Factuur'} ${c.nummer}`,
-    ondertitel: `Datum ${nlDatum(c.datum)} - vervaldatum ${nlDatum(verval)}`,
+    ondertitel: `Datum ${nlDatum(c.datum)}${c.leverdatum === undefined ? '' : ` - leverdatum ${nlDatum(c.leverdatum || c.datum)}`} - vervaldatum ${nlDatum(verval)}`,
     blokken: [
       { type: 'kop', tekst: 'Van' },
       ...regels([b.naam, b.adres, b.postcodePlaats, i.email, i.telefoon,
@@ -245,6 +233,7 @@ function herbouwFactuur(f, relatie) {
     klantPlaats: m.klantPlaats ?? (relatie && relatie.postcodePlaats) ?? '',
     klantRef: m.klantRef || '', klantEmail: m.klantEmail || '',
     nummer: f.factuurnummer || String(f.id), datum: f.datum,
+    leverdatum: m.leverdatum,   // oudere facturen hebben dit niet: dan komt er ook geen regel bij
     termijn: Number.isFinite(dagen) && dagen >= 0 ? dagen : standaardTermijn('debiteur'),
     regels: f.regels, notitie: m.notitie || '', betaaltekst: m.betaaltekst || ''
   };
@@ -390,6 +379,7 @@ export function renderFactuurmaker() {
         <div class="form-group"><label>Datum</label><input type="date" value="${esc(c.datum)}" onchange="fmVeld('datum',this.value)"></div>
         <div class="form-group"><label>Termijn (dgn)</label><input type="text" inputmode="numeric" value="${esc(c.termijn)}" oninput="fmVeld('termijn',this.value)"></div>
       </div>
+      <div class="form-group" style="margin-top:10px"><label>Leverdatum <span class="muted">(leeg = factuurdatum)</span></label><input type="date" id="fm-leverdatum" value="${esc(c.leverdatum || '')}" onchange="fmVeld('leverdatum',this.value)"></div>
       <div class="form-group" style="margin-top:10px"><label>Betaaltekst onderaan <span class="muted">(leeg = standaardzin met bedrag, datum en IBAN)</span></label>
         <textarea rows="3" placeholder="Bijvoorbeeld: Betaling is voltooid via bol.com." oninput="fmVeld('betaaltekst',this.value)">${esc(c.betaaltekst || '')}</textarea>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
@@ -465,7 +455,7 @@ function fmVeld(naam, waarde) {
   c[naam] = naam === 'termijn' ? num(waarde) : waarde;
   if (naam === 'datum') {
     // alleen automatisch meeschuiven als het nummer nog het voorgestelde is
-    if (c.nummer === volgendNummer(c.datum) || !c.nummer) c.nummer = volgendNummer(waarde);
+    if (c.nummer === volgendFactuurnummer(c.datum) || !c.nummer) c.nummer = volgendFactuurnummer(waarde);
   }
   bewaar();
   if (naam === 'datum') renderFactuurmaker(); else tekenPreview();
@@ -571,6 +561,7 @@ async function fmMail() {
   const c = concept();
   const t = totalen();
   if (!c.klantNaam.trim() || t.totaal <= 0) { alert('Vul eerst de klant en minstens één regel met een bedrag in.'); return; }
+  if (!nummerVastleggen()) return;
   const { onderwerp, tekst } = mailTekst();
   const bestandsnaam = `factuur-${c.nummer}.pdf`;
   const model = factuurPdfModel();
@@ -600,8 +591,8 @@ async function fmMail() {
 }
 
 function fmPrint() {
-  const f = el('fm-preview');
-  if (!f) return;
+  if (!el('fm-preview') || !nummerVastleggen()) return;
+  const f = el('fm-preview');   // na bewaren is het scherm opnieuw getekend
   f.srcdoc = factuurHtml();
   // De bestandsnaam bij "Opslaan als pdf" komt uit de paginatitel: tijdelijk het factuurnummer gebruiken.
   const c = concept(), oudeTitel = document.title;
@@ -615,7 +606,7 @@ function fmPrint() {
   }, 250);
 }
 
-function fmOpslaan() {
+function fmOpslaan(stil) {
   const c = concept();
   const t = totalen();
   if (!c.klantNaam.trim()) { alert('Vul eerst de naam van de klant in.'); return; }
@@ -630,20 +621,42 @@ function fmOpslaan() {
     maker: {
       klantAdres: c.klantAdres || '', klantPlaats: c.klantPlaats || '', klantRef: c.klantRef || '',
       klantEmail: c.klantEmail || '', notitie: c.notitie || '', betaaltekst: c.betaaltekst || '',
+      leverdatum: c.leverdatum || '',
       btw: opslag.instellingen.btw,
       inst: { ...opslag.instellingen, logo: '' }   // indeling van dat moment (zonder logo)
     }
   };
   const bestaand = c.opgeslagenId && vindFactuur(c.opgeslagenId);
-  if (!bestaand && factuurnummerInGebruik('debiteur', c.klantNaam, c.nummer)) {
-    alert(`Factuurnummer ${c.nummer} bestaat al voor ${c.klantNaam}. Kies een ander nummer.`);
-    return;
+  if (!bestaand || nummerSleutel(bestaand.factuurnummer) !== nummerSleutel(c.nummer)) {
+    if (factuurnummerInGebruik('debiteur', c.klantNaam, c.nummer, bestaand ? bestaand.id : null)) {
+      alert(`Factuurnummer ${c.nummer} is al gebruikt. Eerstvolgende vrije nummer: ${volgendFactuurnummer(c.datum)}.`);
+      return false;
+    }
+    if (factuurnummerVervallen(c.nummer)
+        && !confirm(`Nummer ${c.nummer} hoorde bij een verwijderde factuur.\n\nAlleen opnieuw gebruiken als dit dezelfde factuur is. Doorgaan?`)) return false;
   }
   if (bestaand) werkFactuurBij(c.opgeslagenId, gegevens);
   else c.opgeslagenId = voegFactuurToe(gegevens).id;
   bewaar();
   renderFactuurmaker();
-  alert(bestaand ? 'Factuur bijgewerkt in Facturen.' : 'Factuur bewaard in Facturen als openstaande post.');
+  if (stil !== true) alert(bestaand ? 'Factuur bijgewerkt in Facturen.' : 'Factuur bewaard in Facturen als openstaande post.');
+  return true;
+}
+
+/**
+ * Vóór afdrukken of mailen: staat dit nummer nog niet in Facturen, dan eerst aanbieden te bewaren,
+ * anders kan hetzelfde nummer later nog eens worden uitgegeven. Geeft false als er niet verder mag.
+ */
+function nummerVastleggen() {
+  const c = concept();
+  const f = c.opgeslagenId && vindFactuur(c.opgeslagenId);
+  if (f && nummerSleutel(f.factuurnummer) === nummerSleutel(c.nummer)) return true;
+  if (factuurnummerInGebruik('debiteur', c.klantNaam, c.nummer, f ? f.id : null)) {
+    alert(`Factuurnummer ${c.nummer} is al gebruikt. Eerstvolgende vrije nummer: ${volgendFactuurnummer(c.datum)}.`);
+    return false;
+  }
+  if (!confirm(`Factuur ${c.nummer} staat nog niet in Facturen. Verstuur je hem, bewaar hem dan, anders kan het nummer nog eens worden gebruikt.\n\nOK = eerst bewaren\nAnnuleren = doorgaan zonder bewaren (alleen voor een proefafdruk)`)) return true;
+  return fmOpslaan(true) === true;
 }
 
 Object.assign(window, {

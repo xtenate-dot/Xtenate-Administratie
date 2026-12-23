@@ -1,16 +1,16 @@
 // hnvi.js — HNVI/Xtenate voorraadbeheer, inclusief AI-factuurimport.
 
-import { bedragUit, ddmm, esc, fmt, leegVlak } from './helpers.js?v=20261212y';
-import { maakSorteerbaar } from './tables.js?v=20261212y';
-import { vraagAi, leesJson, bestandBlok, zorgVoorAi } from './ai.js?v=20261212y';
-import { saveHnviData, state } from './storage.js?v=20261212y';
+import { bedragUit, ddmm, esc, fmt, leegVlak } from './helpers.js?v=20261212z';
+import { maakSorteerbaar } from './tables.js?v=20261212z';
+import { vraagAi, leesJson, bestandBlok, zorgVoorAi } from './ai.js?v=20261212z';
+import { saveHnviData, state } from './storage.js?v=20261212z';
 
 /** Globaal boekjaar vertaald naar het hnvi-filter: 'all' betekent hier ''. */
 const hnviJaar = () => (state.huidigJaar === 'all' ? '' : (state.huidigJaar || ''));
-import { splitsLoten, lotAantal, lotVerkochtStuks } from './hnvilot.js?v=20261212y';
-import { saveHnviToSupabase, deleteFromSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212y';
-import { downloadModelPdf } from './pdf.js?v=20261212y';
-import { renderVeilingVergelijk } from './hnvi-veilingen.js?v=20261212y';
+import { splitsLoten, lotAantal, lotVerkochtStuks } from './hnvilot.js?v=20261212z';
+import { saveHnviToSupabase, deleteFromSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212z';
+import { downloadModelPdf } from './pdf.js?v=20261212z';
+import { renderVeilingVergelijk } from './hnvi-veilingen.js?v=20261212z';
 
 /** De loten zoals ze nu op het scherm staan: status- en jaarfilter meegenomen. */
 function zichtbareLoten() {
@@ -419,8 +419,96 @@ function leesHnviItems(uit) {
     if (!omschrijving || !/^\d{4}-\d{2}-\d{2}$/.test(datum) || !Number.isFinite(inkoop) || inkoop <= 0) {
       throw new Error('AI gaf een onvolledige regel (omschrijving, datum of bedrag ontbreekt)');
     }
-    return { omschrijving, datum, inkoop };
+    const factuur = String(i?.factuurnummer ?? '').trim();
+    return { omschrijving, datum, inkoop, factuur: /^(null|onbekend|-)$/i.test(factuur) ? '' : factuur };
   });
+}
+
+// ─── Dubbele facturen ──────────────────────────────────────────────────────
+let importGroepen = [];   // per factuur in de huidige selectie: { bestand, factuur, reden, toch }
+
+const nrSleutel = v => String(v ?? '').trim().replace(/\.0+$/, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const tekstSleutel = v => String(v ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+/** Hoeveel van deze regels staan al als lot in de lijst (elk lot telt hooguit één keer)? */
+function aantalBekend(regels, loten) {
+  const gebruikt = new Set();
+  return regels.filter(r => {
+    const i = loten.findIndex((l, n) => !gebruikt.has(n) && l.datum === r.datum
+      && tekstSleutel(l.omschr) === tekstSleutel(r.omschrijving) && Math.abs(Number(l.inkoop) - r.inkoop) <= 0.02);
+    if (i < 0) return false;
+    gebruikt.add(i);
+    return true;
+  }).length;
+}
+
+/**
+ * Verdeelt de ingelezen regels in facturen en merkt de facturen die er al lijken te zijn: hetzelfde
+ * factuurnummer, of dezelfde regels (datum, omschrijving, bedrag). Zo'n factuur gaat niet mee
+ * tenzij je "toch importeren" aanvinkt.
+ */
+function beoordeelFacturen(items, bestaand) {
+  const bekend = [...bestaand];
+  const groepen = [], index = new Map();
+  items.forEach(it => {
+    const sleutel = `${it.bestandNr}|${nrSleutel(it.factuur)}`;
+    if (!index.has(sleutel)) {
+      index.set(sleutel, groepen.length);
+      groepen.push({ bestand: it.bestand, factuur: it.factuur, reden: '', toch: false, regels: [] });
+    }
+    it.groep = index.get(sleutel);
+    groepen[it.groep].regels.push(it);
+  });
+  for (const g of groepen) {
+    const nr = nrSleutel(g.factuur);
+    const zonderNummer = bekend.filter(l => !nrSleutel(l.factuur));
+    const alle = aantalBekend(g.regels, bekend);
+    const los = aantalBekend(g.regels, nr ? zonderNummer : bekend);
+    if (nr && bekend.some(l => nrSleutel(l.factuur) === nr)) g.reden = `factuurnummer ${g.factuur} staat al bij je loten`;
+    else if (alle === g.regels.length) g.reden = 'alle regels staan al bij je loten (zelfde datum, omschrijving en bedrag)';
+    else if (los) g.reden = `${los} van ${g.regels.length} regels lijken al bij je loten te staan`;
+    if (!g.reden) bekend.push(...g.regels.map(r => ({ datum: r.datum, omschr: r.omschrijving, inkoop: r.inkoop, factuur: r.factuur })));
+  }
+  return groepen;
+}
+
+const gaatMee = it => { const g = importGroepen[it.groep]; return !g || !g.reden || g.toch; };
+
+export function hnviTochImporteren(nr, aan) {
+  if (importGroepen[nr]) importGroepen[nr].toch = !!aan;
+  tekenImportVoorbeeld();
+}
+
+function tekenImportVoorbeeld() {
+  const fmt2 = n => '€ ' + Number(n).toLocaleString('nl-NL', {minimumFractionDigits:2, maximumFractionDigits:2});
+  const mee = state.hnviImportItems.filter(gaatMee);
+  const waarschuwingen = importGroepen.map((g, n) => !g.reden ? '' : `
+    <div class="alert alert-warn" style="margin-bottom:8px;font-size:13px">
+      <div><b>Dubbel? ${esc(g.bestand)}</b>: ${esc(g.reden)}. Deze factuur (${g.regels.length} ${g.regels.length === 1 ? 'regel' : 'regels'}) ${g.toch ? 'wordt toch geïmporteerd' : 'wordt niet geïmporteerd'}.
+      <label style="display:block;margin-top:6px"><input type="checkbox" ${g.toch ? 'checked' : ''} onchange="hnviTochImporteren(${n}, this.checked)"> Toch importeren</label></div>
+    </div>`).join('');
+  const cel = 'padding:7px 8px;border-bottom:1px solid var(--border-default)';
+  document.getElementById('hnvi-factuur-preview').innerHTML = `${waarschuwingen}
+    <table style="width:100%;font-size:13px;border-collapse:collapse">
+      <thead><tr>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border-default);color:var(--text-secondary);font-weight:500">Omschrijving</th>
+        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border-default);color:var(--text-secondary);font-weight:500">Datum</th>
+        <th style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--border-default);color:var(--text-secondary);font-weight:500">Inkoop incl.</th>
+      </tr></thead>
+      <tbody>${state.hnviImportItems.map(i => `<tr style="${gaatMee(i) ? '' : 'opacity:.45;text-decoration:line-through'}">
+        <td style="${cel}">${esc(i.omschrijving)}${i.factuur ? `<div class="muted" style="font-size:11px">factuur ${esc(i.factuur)}</div>` : ''}</td>
+        <td style="${cel};color:var(--text-secondary);white-space:nowrap">${i.datum.slice(8,10)}-${i.datum.slice(5,7)}</td>
+        <td style="${cel};text-align:right;font-weight:500;white-space:nowrap">${fmt2(i.inkoop)}</td>
+      </tr>`).join('')}</tbody>
+      <tfoot><tr>
+        <td colspan="2" style="padding:8px 8px 0;font-weight:600">Totaal ${mee.length} items</td>
+        <td style="padding:8px 8px 0;text-align:right;font-weight:600">${fmt2(mee.reduce((s,i)=>s+(Number(i.inkoop)||0),0))}</td>
+      </tr></tfoot>
+    </table>`;
+  const knop = document.getElementById('hnvi-factuur-btn');
+  knop.style.display = '';
+  knop.disabled = !mee.length;
+  knop.textContent = `Importeer ${mee.length} items`;
 }
 
 export async function importHNVIFactuur(input) {
@@ -446,12 +534,10 @@ Bereken zo:
 - Rond af op 2 decimalen
 
 Geef een JSON array terug, ALLEEN JSON, geen uitleg:
-[{"omschrijving":"C087 MacBook Air 15 inch M3","datum":"2026-05-27","inkoop":672.46},...]
+[{"omschrijving":"C087 MacBook Air 15 inch M3","datum":"2026-05-27","inkoop":672.46,"factuurnummer":"2026-12345"},...]
 
-Factuurnummer en datum staan bovenaan. Gebruik de factuurdatum als datum (formaat YYYY-MM-DD).
+Factuurnummer en datum staan bovenaan. Zet bij elk item het factuurnummer precies zoals het op de factuur staat (of null als je het niet ziet) en gebruik de factuurdatum als datum (formaat YYYY-MM-DD).
 Als er meerdere identieke items zijn (bijv 4x iPhone SE) maak dan voor elk een aparte regel.`;
-
-  const fmt2 = n => '€ ' + Number(n).toLocaleString('nl-NL', {minimumFractionDigits:2, maximumFractionDigits:2});
 
   for (let f = 0; f < files.length; f++) {
     const file = files[f];
@@ -462,7 +548,7 @@ Als er meerdere identieke items zijn (bijv 4x iPhone SE) maak dan voor elk een a
         inhoud: [await bestandBlok(file), { type: 'text', text: prompt }],
         maxTokens: 6000
       });
-      state.hnviImportItems.push(...leesHnviItems(leesJson(antwoord)));
+      state.hnviImportItems.push(...leesHnviItems(leesJson(antwoord)).map(i => ({ ...i, bestand: file.name, bestandNr: f })));
     } catch (err) {
       fouten.push(`${file.name}: ${err.message}`);
     }
@@ -479,29 +565,13 @@ Als er meerdere identieke items zijn (bijv 4x iPhone SE) maak dan voor elk een a
     return;
   }
   document.getElementById('hnvi-factuur-status').textContent = `${state.hnviImportItems.length} items gevonden uit ${gelukt} van ${files.length} facturen — controleer en importeer:${fouttekst}`;
-  document.getElementById('hnvi-factuur-preview').innerHTML = `
-    <table style="width:100%;font-size:13px;border-collapse:collapse">
-      <thead><tr>
-        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border-default);color:var(--text-secondary);font-weight:500">Omschrijving</th>
-        <th style="text-align:left;padding:6px 8px;border-bottom:1px solid var(--border-default);color:var(--text-secondary);font-weight:500">Datum</th>
-        <th style="text-align:right;padding:6px 8px;border-bottom:1px solid var(--border-default);color:var(--text-secondary);font-weight:500">Inkoop incl.</th>
-      </tr></thead>
-      <tbody>${state.hnviImportItems.map(i => `<tr>
-        <td style="padding:7px 8px;border-bottom:1px solid var(--border-default)">${esc(i.omschrijving)}</td>
-        <td style="padding:7px 8px;border-bottom:1px solid var(--border-default);color:var(--text-secondary);white-space:nowrap">${i.datum.slice(8,10)}-${i.datum.slice(5,7)}</td>
-        <td style="padding:7px 8px;border-bottom:1px solid var(--border-default);text-align:right;font-weight:500;white-space:nowrap">${fmt2(i.inkoop)}</td>
-      </tr>`).join('')}</tbody>
-      <tfoot><tr>
-        <td colspan="2" style="padding:8px 8px 0;font-weight:600">Totaal ${gelukt} facturen</td>
-        <td style="padding:8px 8px 0;text-align:right;font-weight:600">${fmt2(state.hnviImportItems.reduce((s,i)=>s+(Number(i.inkoop)||0),0))}</td>
-      </tr></tfoot>
-    </table>`;
-  document.getElementById('hnvi-factuur-btn').style.display = '';
+  importGroepen = beoordeelFacturen(state.hnviImportItems, state.HNVI_LOTS || []);
+  tekenImportVoorbeeld();
 }
 
 export async function bevestigHNVIImport() {
   // Meteen leegmaken, zodat een dubbele klik niet twee keer importeert.
-  const items = state.hnviImportItems;
+  const items = state.hnviImportItems.filter(gaatMee);
   state.hnviImportItems = [];
   if (!items.length) return;
   const nieuw = items.map(item => {
@@ -513,7 +583,8 @@ export async function bevestigHNVIImport() {
       omschr: item.omschrijving,
       inkoop: item.inkoop,
       verkoop: null,
-      status: 'voorraad'
+      status: 'voorraad',
+      factuur: item.factuur || ''
     };
   });
   state.HNVI_LOTS.push(...nieuw);

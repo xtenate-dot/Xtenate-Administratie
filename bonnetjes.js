@@ -8,11 +8,11 @@
 // De koppeling loopt via het boekingnummer. Een back-up als bestand staat in
 // Beheer: de fiscus wil de stukken zeven jaar zien.
 
-import { state } from './storage.js?v=20261212y';
-import { esc } from './helpers.js?v=20261212y';
-import { getClient, heeftClient } from './supabase.js?v=20261212y';
-import { nieuwPad, oudPad, padKandidaten } from './bonnetjespad.js?v=20261212y';
-import { bevestig } from './dialoog.js?v=20261212y';
+import { state } from './storage.js?v=20261212z';
+import { esc } from './helpers.js?v=20261212z';
+import { getClient, heeftClient } from './supabase.js?v=20261212z';
+import { nieuwPad, oudPad, padKandidaten } from './bonnetjespad.js?v=20261212z';
+import { bevestig } from './dialoog.js?v=20261212z';
 
 const DB_NAAM = 'xtenate_bonnetjes';
 const MAX_PDF = 8 * 1024 * 1024;

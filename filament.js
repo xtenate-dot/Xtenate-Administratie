@@ -3,9 +3,9 @@
 // balans en niet in de handelsvoorraad. Deze module is alleen een overzicht (rollen op
 // voorraad, wat je per soort betaalde) en verandert niets aan bankregels of berekeningen.
 
-import { state, saveFilament } from './storage.js?v=20261212y';
-import { esc, fmt, isFilamentRetour, isKoppelbaarFilament, FILAMENT_REKENING } from './helpers.js?v=20261212y';
-import { lopendJaar } from './jaren.js?v=20261212y';
+import { state, saveFilament } from './storage.js?v=20261212z';
+import { esc, fmt, isFilamentRetour, isKoppelbaarFilament, FILAMENT_REKENING } from './helpers.js?v=20261212z';
+import { lopendJaar } from './jaren.js?v=20261212z';
 
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
 const el = id => document.getElementById(id);
