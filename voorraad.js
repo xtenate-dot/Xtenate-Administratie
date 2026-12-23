@@ -1,23 +1,23 @@
 // voorraad.js — Voorraad: kerncijfers, groepen per tab en voorraad per jaar.
 
-import { inkoopTotalen, esc, fmt, gbCode } from './helpers.js?v=20261212w';
-import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261212w';
+import { inkoopTotalen, esc, fmt, gbCode } from './helpers.js?v=20261212x';
+import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261212x';
 import {
   standaardMinVoorraad, groepId, groepNaam, saveCoversData, saveGroepen, standaardGroep, state,
   grootboekNamen
-} from './storage.js?v=20261212w';
-import { maakSorteerbaar } from './tables.js?v=20261212w';
-import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad, inkoopprijzenUitBank } from './belasting.js?v=20261212w';
+} from './storage.js?v=20261212x';
+import { maakSorteerbaar } from './tables.js?v=20261212x';
+import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad, inkoopprijzenUitBank, RETOUR_VANAF } from './belasting.js?v=20261212x';
 import {
   bankPrijzenNu, inkoopprijsVan as _inkoopprijsVan, verkoopprijsVan,
   inkoopwaardeVan as _inkoopwaardeVan, verkoopwaardeVan as _verkoopwaardeVan,
   margeVan as _margeVan, omzetVan as _omzetVan, totalenVan
-} from './voorraadwaarde.js?v=20261212w';
-import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261212w';
-import { downloadModelPdf } from './pdf.js?v=20261212w';
-import { lopendJaar } from './jaren.js?v=20261212w';
-import { losseInkoopBetalingen, koppelInkoopAanArtikel, inkopenVan } from './artikelregels.js?v=20261212w';
-import { meld } from './dialoog.js?v=20261212w';
+} from './voorraadwaarde.js?v=20261212x';
+import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261212x';
+import { downloadModelPdf } from './pdf.js?v=20261212x';
+import { lopendJaar } from './jaren.js?v=20261212x';
+import { losseInkoopBetalingen, koppelInkoopAanArtikel, inkopenVan } from './artikelregels.js?v=20261212x';
+import { meld } from './dialoog.js?v=20261212x';
 
 const el = id => document.getElementById(id);
 
@@ -995,7 +995,7 @@ export function legVoorraadVast() {
 
   const ids = new Set(lijst.map(c => String(c.id)));
   state.COVERS = state.COVERS.map(c => ids.has(String(c.id))
-    ? { ...c, jaren: { ...(c.jaren || {}), [gekozenJaar]: { eind: c.voorraad, verkocht: (c.jaren || {})[gekozenJaar]?.verkocht ?? null } } }
+    ? { ...c, jaren: { ...(c.jaren || {}), [gekozenJaar]: { ...((c.jaren || {})[gekozenJaar] || {}), eind: c.voorraad, verkocht: (c.jaren || {})[gekozenJaar]?.verkocht ?? null } } }
     : c);
   saveCoversData();
   renderCovers();
@@ -1073,7 +1073,7 @@ export function bewaarGroepen() {
 
 // ------------------------------------------------------------- artikelmodal
 
-const VELDEN = ['cv-naam','cv-cat','cv-ink','cv-ink-jaar','cv-vk','cv-vrd','cv-26','cv-zoek','cv-prijs','cv-inkoopprijs','cv-min','cv-jaar-eind'];
+const VELDEN = ['cv-naam','cv-cat','cv-ink','cv-ink-jaar','cv-vk','cv-vrd','cv-26','cv-retour','cv-zoek','cv-prijs','cv-inkoopprijs','cv-min','cv-jaar-eind'];
 
 /** Keuzevelden hebben een zinnige standaard in plaats van leeg. */
 function zetKeuzeStandaarden() {
@@ -1089,6 +1089,8 @@ function zetJaarLabels() {
   const j = modalJaar();
   el('cv-jaar-eind-label').textContent = `Eindvoorraad 31-12-${j}`;
   el('cv-26-label').textContent = `Verkocht in ${j} (stuks)`;
+  if (el('cv-retour-label')) el('cv-retour-label').textContent = `Retour in ${j}, terug op de plank (stuks)`;
+  if (el('cv-retour-groep')) el('cv-retour-groep').style.display = j >= RETOUR_VANAF ? '' : 'none';
   if (el('cv-ink-jaar-label')) el('cv-ink-jaar-label').textContent = `Ingekocht in ${j} (stuks)`;
 }
 
@@ -1227,6 +1229,7 @@ export function openCoverEdit(id) {
   el('cv-jaar-eind').value = (c.jaren || {})[j]?.eind ?? '';
   el('cv-ink-jaar').value = (c.jaren || {})[j]?.inkoop ?? '';
   el('cv-ink-jaar').dataset.orig = el('cv-ink-jaar').value;
+  el('cv-retour').value = (c.jaren || {})[j]?.retour || '';
   el('cv-zoek').value = c.zoekterm || '';
   el('cv-prijs').value = c.prijs ?? '';
   el('cv-inkoopprijs').value = c.inkoopprijs ?? '';
@@ -1245,34 +1248,35 @@ export function openCoverEdit(id) {
     const verkochtDitJaar = getal('cv-26');
     
     if (verkochtDitJaar != null) {
-      const einde = beginVoorraad + inkoopDitJaar - (verkochtDitJaar || 0);
+      const einde = beginVoorraad + inkoopDitJaar - (verkochtDitJaar || 0) + (getal('cv-retour') ?? 0);
       el('cv-jaar-eind').value = einde;
     }
   };
   
   // Eén handler tegelijk: anders blijft die van een eerder geopend artikel meerekenen.
-  if (eindstandHandler) ['cv-26', 'cv-ink-jaar'].forEach(v => el(v)?.removeEventListener('input', eindstandHandler));
+  if (eindstandHandler) ['cv-26', 'cv-ink-jaar', 'cv-retour'].forEach(v => el(v)?.removeEventListener('input', eindstandHandler));
   eindstandHandler = berekenEindstand;
-  ['cv-26', 'cv-ink-jaar'].forEach(v => el(v)?.addEventListener('input', berekenEindstand));
+  ['cv-26', 'cv-ink-jaar', 'cv-retour'].forEach(v => el(v)?.addEventListener('input', berekenEindstand));
 
   // Huidige voorraad beweegt mee met wat je bij Ingekocht en Verkocht wijzigt (alleen lopend jaar).
   // Zo blijft "nog op de plank" in de belasting kloppen met wat je verkocht hebt, zonder dat je het twee keer invult.
   // Je kunt de voorraad daarna nog steeds zelf aanpassen: er wordt alleen het verschil verrekend.
-  let eerderInk = getal('cv-ink-jaar') ?? 0, eerderVerk = getal('cv-26') ?? 0;
+  let eerderInk = getal('cv-ink-jaar') ?? 0, eerderVerk = getal('cv-26') ?? 0, eerderRet = getal('cv-retour') ?? 0;
   const volgVoorraad = () => {
-    const ink = getal('cv-ink-jaar') ?? 0, verk = getal('cv-26') ?? 0;
-    const delta = (ink - eerderInk) - (verk - eerderVerk);
+    const ink = getal('cv-ink-jaar') ?? 0, verk = getal('cv-26') ?? 0, ret = getal('cv-retour') ?? 0;
+    const delta = (ink - eerderInk) - (verk - eerderVerk) + (ret - eerderRet);
+    const retWijzigde = ret !== eerderRet;
     const inkWijzigde = ink !== eerderInk;
-    eerderInk = ink; eerderVerk = verk;
+    eerderInk = ink; eerderVerk = verk; eerderRet = ret;
     if (j === lopendJaar() && delta) {
       el('cv-vrd').value = (getal('cv-vrd') ?? Number(c.voorraad) ?? 0) + delta;
-      if (el('cv-reden')) el('cv-reden').value = inkWijzigde && delta > 0 ? 'Inkoop' : delta < 0 ? 'Verkoop' : 'Correctie';
+      if (el('cv-reden')) el('cv-reden').value = retWijzigde ? 'Retour' : inkWijzigde && delta > 0 ? 'Inkoop' : delta < 0 ? 'Verkoop' : 'Correctie';
     }
     toonVoorraadHint(c, j);
   };
-  if (voorraadVolgHandler) ['cv-26', 'cv-ink-jaar'].forEach(v => el(v)?.removeEventListener('input', voorraadVolgHandler));
+  if (voorraadVolgHandler) ['cv-26', 'cv-ink-jaar', 'cv-retour'].forEach(v => el(v)?.removeEventListener('input', voorraadVolgHandler));
   voorraadVolgHandler = volgVoorraad;
-  ['cv-26', 'cv-ink-jaar'].forEach(v => el(v)?.addEventListener('input', volgVoorraad));
+  ['cv-26', 'cv-ink-jaar', 'cv-retour'].forEach(v => el(v)?.addEventListener('input', volgVoorraad));
   el('cv-vrd').removeEventListener('input', voorraadHintHandler || (() => {}));
   voorraadHintHandler = () => toonVoorraadHint(c, j);
   el('cv-vrd').addEventListener('input', voorraadHintHandler);
@@ -1304,7 +1308,7 @@ function toonVoorraadHint(c, j) {
   const ink = getal('cv-ink-jaar'), verk = getal('cv-26');
   if (ink == null && verk == null) return;
   const begin = Number(c.jaren?.[String(Number(j) - 1)]?.eind) || 0;
-  const retour = Number(c.jaren?.[j]?.retour) || 0;
+  const retour = getal('cv-retour') ?? 0;
   const verwacht = begin + (ink ?? 0) - (verk ?? 0) + retour;
   const nu = getal('cv-vrd') ?? 0;
   if (verwacht !== nu) {
@@ -1374,10 +1378,11 @@ export async function saveCover() {
   
   // Dit jaar's aantallen
   const verkochtDitJaar = getal('cv-26');        // verkocht in dit boekjaar
+  const retourDitJaar = Math.max(0, getal('cv-retour') ?? 0);   // teruggekomen en weer verkoopbaar
   const eindIngevoerd = getal('cv-jaar-eind');   // eindstand 31-12
 
   // Auto-bereken eindstand voor dit jaar
-  // Eindstand = Begin + Ingekocht - Verkocht
+  // Eindstand = Begin + Ingekocht - Verkocht + Retour
   // Begin = eindstand vorig jaar
   // Bij een NIEUW artikel is "Ingekocht totaal" de inkoop van dit jaar. Die moet ook per jaar worden
   // vastgelegd (jaren[jaar].inkoop): daar rekenen de bankprijs, de jaarstand en de aangifte mee.
@@ -1401,7 +1406,7 @@ export async function saveCover() {
     const jVorig = String(Number(j) - 1);
     const beginVoorraad = bestaand?.jaren?.[jVorig]?.eind ?? 0;
     const inkoopDitJaar = nieuwInkoop ?? (inkoopWissen ? 0 : bestaand?.jaren?.[j]?.inkoop) ?? 0;
-    eindEindstand = beginVoorraad + inkoopDitJaar - (verkochtDitJaar || 0);
+    eindEindstand = beginVoorraad + inkoopDitJaar - (verkochtDitJaar || 0) + retourDitJaar;
   }
 
   // Sla op in jaren
@@ -1423,7 +1428,12 @@ export async function saveCover() {
     if (Object.keys(rest).length) jaren[j] = rest; else delete jaren[j];
   }
 
+  if (retourDitJaar > 0 || jaren[j]?.retour) jaren[j] = { ...(jaren[j] || {}), retour: retourDitJaar };
+
+  // Velden die niet in dit venster staan (zoals de Bol-koppeling: ean en bolVerwerkt) blijven behouden.
+  const { uitAssortiment, ...overig } = bestaand || {};
   const obj = {
+    ...overig,
     id: state.editCoverId || state.nxtCover++,
     artikel: naam,
     categorie: el('cv-cat').value || standaardGroep(),

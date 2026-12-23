@@ -2,19 +2,19 @@
 // controlelijst, de inkoop die wel en niet meetelt, het resultaat en de
 // aangifte. Alleen kijken; er wordt niets aangepast.
 
-import { state, saveCoversData, zetJaarVergrendeld } from './storage.js?v=20261212w';
-import { maakHerstelpunt } from './herstelpunt.js?v=20261212w';
-import { lopendJaar, txVanJaar, vandaagIso } from './jaren.js?v=20261212w';
-import { esc, fmt, MND_KORT, isUitgave } from './helpers.js?v=20261212w';
-import { aangifteModel, inkoopOverzicht, ibOver, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261212w';
-import { totaalUren, URENCRITERIUM } from './uren.js?v=20261212w';
+import { state, saveCoversData, zetJaarVergrendeld } from './storage.js?v=20261212x';
+import { maakHerstelpunt } from './herstelpunt.js?v=20261212x';
+import { lopendJaar, txVanJaar, vandaagIso } from './jaren.js?v=20261212x';
+import { esc, fmt, MND_KORT, isUitgave } from './helpers.js?v=20261212x';
+import { aangifteModel, inkoopOverzicht, gemiddeldeVergelijking, RETOUR_VANAF, ibOver, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261212x';
+import { totaalUren, URENCRITERIUM } from './uren.js?v=20261212x';
 const nlU = n => Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 1 });
-import { heeftBonnetje } from './bonnetjes.js?v=20261212w';
-import { korStatus, korExtraRegel, korOpbouw, korKaartPlek } from './kor.js?v=20261212w';
-import { draaiControles } from './controle.js?v=20261212w';
-import { banksaldoTot } from './jaren.js?v=20261212w';
-import { telInbox } from './bankinbox.js?v=20261212w';
-import { facturenVan, restBedrag } from './facturen.js?v=20261212w';
+import { heeftBonnetje } from './bonnetjes.js?v=20261212x';
+import { korStatus, korExtraRegel, korOpbouw, korKaartPlek } from './kor.js?v=20261212x';
+import { draaiControles } from './controle.js?v=20261212x';
+import { banksaldoTot } from './jaren.js?v=20261212x';
+import { telInbox } from './bankinbox.js?v=20261212x';
+import { facturenVan, restBedrag } from './facturen.js?v=20261212x';
 
 const el = id => document.getElementById(id);
 const jr = x => String(x || '').slice(0, 4);
@@ -76,11 +76,30 @@ function checks(jaar, tx, inkoop) {
     : regel('ok', 'Alle verkochte HNVI-loten zijn in de bank terug te vinden'));
 
   // 4. Voorraadinkoop verdeeld
+  // Vanaf 2026 beide kanten op: begin + ingekocht − kosten − voorraad hoort (ongeveer) nul te zijn.
   const nietVerdeeld = inkoop.rijen.filter(r => r.soort !== 'direct' && r.teVerdelen >= 1);
+  const teVeel = jaar >= RETOUR_VANAF ? inkoop.rijen.filter(r => r.soort !== 'direct' && r.teVerdelen <= -1) : [];
+  const gem = gemiddeldeVergelijking(jaar);
+  const som = r => `${fmt(r.begin)} beginvoorraad + ${fmt(r.ingekocht)} ingekocht − ${fmt(r.aftrekbaar)} kosten − ${fmt(r.voorraad)} voorraad = ${fmt(r.teVerdelen)}`;
+  if (teVeel.length) {
+    uit.push(regel('waarschuwing', `Kosten en voorraad zijn samen ${fmt(-teVeel.reduce((s, r) => s + r.teVerdelen, 0))} hoger dan wat je had en kocht`,
+      teVeel.map(r => `${esc(r.rekening)} ${esc(r.naam)}: ${som(r)}`).join('<br>') +
+      (gem.teVeelVerdeeld >= 1 && teVeel.some(r => r.rekening === '7000') ? `<br>Daarvan komt ${fmt(gem.teVeelVerdeeld)} door de prijs van de beginvoorraad, zie hieronder.` : '') +
+      '<br>Kijk verder naar: een retour die niet is ingevuld, een voorraad die te hoog staat, een zelf ingevulde inkoopprijs, een inkoop die niet op 7000 of 7010 is geboekt, of loten zonder bankbetaling.', 'voorraad'));
+  }
   if (nietVerdeeld.length) {
     uit.push(regel('waarschuwing', `Nog ${fmt(nietVerdeeld.reduce((s, r) => s + r.teVerdelen, 0))} inkoop niet toegerekend`,
-      nietVerdeeld.map(r => `${esc(r.rekening)} ${esc(r.naam)}: ${fmt(r.teVerdelen)} — ${esc(r.opmerking)}`).join('<br>'), 'voorraad'));
-  } else uit.push(regel('ok', 'Alle inkoop is toegerekend (verkocht of op voorraad)'));
+      nietVerdeeld.map(r => `${esc(r.rekening)} ${esc(r.naam)}: ${jaar >= RETOUR_VANAF ? som(r) : fmt(r.teVerdelen)} — ${esc(r.opmerking)}`).join('<br>') + (jaar >= RETOUR_VANAF ? '<br>Mogelijk zijn stuks kwijt, beschadigd of verkocht zonder dat het is ingevuld.' : ''), 'voorraad'));
+  } else if (!teVeel.length) uit.push(regel('ok', 'Alle inkoop is toegerekend (verkocht of op voorraad)'));
+
+  if (Math.abs(gem.teVeelVerdeeld) >= 1) {
+    const meer = gem.kostenVerschil >= 0;
+    uit.push(regel('waarschuwing', `Inkoopprijs: een doorlopend gemiddelde geeft ${fmt(Math.abs(gem.kostenVerschil))} ${meer ? 'minder' : 'meer'} kosten`,
+      `De app waardeert voorraad uit ${esc(String(Number(jaar) - 1))} nu tegen de prijs van ${esc(jaar)}. Daardoor is ${fmt(Math.abs(gem.teVeelVerdeeld))} ${gem.teVeelVerdeeld > 0 ? 'meer' : 'minder'} verdeeld over kosten en voorraad dan je hebt betaald.<br>` +
+      gem.rijen.slice(0, 5).map(r => `${esc(r.artikel)}: ${r.begin} stuks uit vorig jaar van ${fmt(r.was)}, nu ${fmt(r.nu)}, doorlopend gemiddelde ${fmt(r.gemiddeld)}`).join('<br>') +
+      (gem.rijen.length > 5 ? `<br>en nog ${gem.rijen.length - 5} artikelen` : '') +
+      '<br><b>Alleen ter informatie:</b> je winst en aangifte rekenen hier niet mee. Bespreek de methode met je boekhouder.'));
+  }
 
   // 5. Eindvoorraad van een afgesloten jaar. De voorraad op de pagina Voorraad is de stand
   // van nu; voor een jaar dat voorbij is moet de eindstand vastliggen, anders rekent de
@@ -144,17 +163,18 @@ export function legEindvoorraadVast(jaar) {
 }
 
 function inkoopTabel(inkoop) {
+  const jaar = String(inkoop.jaar);
   const r = inkoop.rijen.map(x => `<tr><td>${esc(x.rekening)} ${esc(x.naam)}</td>
-    <td style="text-align:right">${fmt(x.ingekocht)}</td><td style="text-align:right"><strong>${fmt(x.aftrekbaar)}</strong></td>
+    <td style="text-align:right">${fmt(x.begin)}</td><td style="text-align:right">${fmt(x.ingekocht)}</td><td style="text-align:right"><strong>${fmt(x.aftrekbaar)}</strong></td>
     <td style="text-align:right">${fmt(x.voorraad)}</td><td style="text-align:right">${fmt(x.teVerdelen)}</td></tr>`).join('');
   const t = inkoop.totaal;
   return `<div class="card card-flush"><div class="table-wrap"><table class="tbl-compact">
-    <thead><tr><th>Inkoop</th><th style="text-align:right">Betaald</th><th style="text-align:right">Wel aftrekbaar</th>
+    <thead><tr><th>Inkoop</th><th style="text-align:right">Beginvoorraad</th><th style="text-align:right">Betaald</th><th style="text-align:right">Wel aftrekbaar</th>
     <th style="text-align:right">Nog op voorraad</th><th style="text-align:right">Niet toegerekend</th></tr></thead>
-    <tbody>${r}<tr style="font-weight:600;background:var(--accent-softer)"><td>Totaal</td>
+    <tbody>${r}<tr style="font-weight:600;background:var(--accent-softer)"><td>Totaal</td><td style="text-align:right">${fmt(t.begin)}</td>
     <td style="text-align:right">${fmt(t.ingekocht)}</td><td style="text-align:right">${fmt(t.aftrekbaar)}</td>
     <td style="text-align:right">${fmt(t.voorraad)}</td><td style="text-align:right">${fmt(t.teVerdelen)}</td></tr></tbody></table></div></div>
-    <p class="muted" style="font-size:13px;margin-top:6px">Een negatief bedrag bij “Niet toegerekend” betekent dat je dit jaar inkoop aftrekt die je in een eerder jaar hebt betaald (loten uit vorig jaar die nu zijn verkocht). “Wel aftrekbaar” is de inkoop van wat dit jaar is verkocht. “Nog op voorraad” telt pas mee in het jaar van verkoop.</p>`;
+    <p class="muted" style="font-size:13px;margin-top:6px">${jaar >= RETOUR_VANAF ? 'Beginvoorraad + betaald − aftrekbaar − voorraad hoort op ongeveer nul uit te komen; de rest staat bij “Niet toegerekend”. Retouren die weer op de plank liggen zijn van de kosten afgetrokken.' : 'Een negatief bedrag bij “Niet toegerekend” betekent dat je dit jaar inkoop aftrekt die je in een eerder jaar hebt betaald (loten uit vorig jaar die nu zijn verkocht).'} “Wel aftrekbaar” is de inkoop van wat dit jaar is verkocht. “Nog op voorraad” telt pas mee in het jaar van verkoop.</p>`;
 }
 
 function bonnetjesInfo(tx) {

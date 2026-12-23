@@ -29,15 +29,15 @@
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="theme.css?v=20261212w">
-<link rel="stylesheet" href="layout.css?v=20261212w">
-<link rel="stylesheet" href="components.css?v=20261212w">
-<link rel="stylesheet" href="systeem.css?v=20261212w">
-<link rel="stylesheet" href="glass.css?v=20261212w">
-<link rel="stylesheet" href="stijlen.css?v=20261212w">
-<link rel="stylesheet" href="polish.css?v=20261212w">
-<link rel="stylesheet" href="marge.css?v=20261212w">
-<link rel="stylesheet" href="responsive.css?v=20261212w">
+<link rel="stylesheet" href="theme.css?v=20261212x">
+<link rel="stylesheet" href="layout.css?v=20261212x">
+<link rel="stylesheet" href="components.css?v=20261212x">
+<link rel="stylesheet" href="systeem.css?v=20261212x">
+<link rel="stylesheet" href="glass.css?v=20261212x">
+<link rel="stylesheet" href="stijlen.css?v=20261212x">
+<link rel="stylesheet" href="polish.css?v=20261212x">
+<link rel="stylesheet" href="marge.css?v=20261212x">
+<link rel="stylesheet" href="responsive.css?v=20261212x">
 </head>
 <body>
 
@@ -1574,6 +1574,8 @@
     <div class="form-group"><label>Verkocht totaal (stuks)</label><input type="number" id="cv-vk" placeholder="0" min="0"></div>
     <div class="form-group"><label id="cv-ink-jaar-label">Ingekocht in 2026 (stuks)</label><input type="number" id="cv-ink-jaar" placeholder="leeg = niet vastgelegd" min="0"></div>
     <div class="form-group"><label id="cv-26-label">Verkocht in 2026 (stuks)</label><input type="number" id="cv-26" placeholder="0" min="0"></div>
+    <div class="form-group" id="cv-retour-groep"><label id="cv-retour-label">Retour in 2026, terug op de plank (stuks)</label><input type="number" id="cv-retour" placeholder="0" min="0">
+      <div style="font-size:12px;line-height:1.45;margin-top:5px;color:var(--text-secondary)">Alleen stuks die je weer kunt verkopen. Hun inkoop gaat van je kosten af. Beschadigd? Laat dan weg. Verlaag "Verkocht" niet ook nog.</div></div>
     <div class="form-group"><label id="cv-jaar-eind-label">Eindvoorraad 31-12-2026</label><input type="number" id="cv-jaar-eind" placeholder="leeg = niet vastgelegd" min="0"></div>
     <div class="form-group full" id="cv-koppel-groep"><label>Inkoopboeking koppelen <span style="color:var(--text-muted)">(optioneel, alleen bij een nieuw artikel)</span></label>
       <select id="cv-koppel" aria-label="Inkoopboeking koppelen"><option value="">— later koppelen —</option></select>
@@ -1659,6 +1661,6 @@
 </div>
 </div>
 
-<script type="module" src="app.js?v=20261212w"></script>
+<script type="module" src="app.js?v=20261212x"></script>
 </body>
 </html>

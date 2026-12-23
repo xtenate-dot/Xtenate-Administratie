@@ -3,16 +3,16 @@
 // heeft verkocht, naast wat jij als verkocht hebt vastgelegd. Zo zie je eerst of de cijfers kloppen
 // voordat iets automatisch wordt bijgewerkt.
 
-import { state, saveCoversData } from './storage.js?v=20261212w';
-import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212w';
-import { legVast } from './voorraadlog.js?v=20261212w';
-import { leesBestellingen } from './bol.js?v=20261212w';
-import { esc } from './helpers.js?v=20261212w';
-import { lopendJaar } from './jaren.js?v=20261212w';
-import { vraagAi, leesJson, zorgVoorAi, AiFout } from './ai.js?v=20261212w';
-import { bolVerkoopResultaat, voorraadNaVerwerken } from './bolwinst.js?v=20261212w';
-import { bankPrijzenNu, inkoopprijsVan } from './voorraadwaarde.js?v=20261212w';
-import { fmt } from './helpers.js?v=20261212w';
+import { state, saveCoversData } from './storage.js?v=20261212x';
+import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261212x';
+import { legVast } from './voorraadlog.js?v=20261212x';
+import { leesBestellingen } from './bol.js?v=20261212x';
+import { esc } from './helpers.js?v=20261212x';
+import { lopendJaar } from './jaren.js?v=20261212x';
+import { vraagAi, leesJson, zorgVoorAi, AiFout } from './ai.js?v=20261212x';
+import { bolVerkoopResultaat, voorraadNaVerwerken } from './bolwinst.js?v=20261212x';
+import { bankPrijzenNu, inkoopprijsVan } from './voorraadwaarde.js?v=20261212x';
+import { fmt } from './helpers.js?v=20261212x';
 
 export const eansVan = a => (Array.isArray(a.ean) ? a.ean : a.ean ? [a.ean] : []).map(String);
 
@@ -362,7 +362,7 @@ export async function verwerkBolVerkopen() {
     const j = String(jaar);
     const oud = a.jaren?.[j] || {};
     const verkochtOud = Number(oud.verkocht ?? a.verkoop) || 0;
-    const eindOud = oud.eind != null ? Number(oud.eind) : (Number(a.jaren?.[String(Number(j) - 1)]?.eind) || 0) + (Number(oud.inkoop) || 0) - verkochtOud;
+    const eindOud = oud.eind != null ? Number(oud.eind) : (Number(a.jaren?.[String(Number(j) - 1)]?.eind) || 0) + (Number(oud.inkoop) || 0) - verkochtOud + (Number(oud.retour) || 0);
     const voorraadOud = Number(a.voorraad) || 0;
     a.jaren = { ...(a.jaren || {}), [j]: { ...oud, verkocht: verkochtOud + delta, eind: eindOud - delta } };
     if (String(a.verkoop ?? '') === String(verkochtOud)) a.verkoop = verkochtOud + delta;

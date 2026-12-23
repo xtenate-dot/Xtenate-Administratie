@@ -2,9 +2,9 @@
 // tabel bol_bestellingen en uitrekenen (stuks, omzet, commissie). Alleen lezen en tonen:
 // dit raakt je boekingen en je voorraad niet.
 
-import { getClient } from './supabase.js?v=20261212w';
-import { state } from './storage.js?v=20261212w';
-import { vandaagIso } from './jaren.js?v=20261212w';
+import { getClient } from './supabase.js?v=20261212x';
+import { state } from './storage.js?v=20261212x';
+import { vandaagIso } from './jaren.js?v=20261212x';
 
 const dag = (iso, n) => { const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const r2 = n => Math.round(n * 100) / 100;
@@ -92,11 +92,13 @@ export async function haalBijBol(van, tot, voortgang = () => {}, account = 'alle
 
 /**
  * Haalt Bol-facturen met specificatie op voor een periode (Bol geeft die tot 2 jaar terug), in stukken van 31 dagen.
- * Alles wordt ruw bewaard in bol_facturen. Geeft { facturen, transacties, onvolledig, voorbeeldKop, voorbeeldSpec }.
+ * Alles wordt ruw bewaard in bol_facturen. Geeft { facturen, transacties, onvolledig, voorbeeldKop, voorbeeldSpec, overgeslagen }.
+ * Geeft Bol voor een stuk niet de gevraagde periode terug, dan gaat het ophalen door met de rest; dat stuk staat in `overgeslagen`.
  */
 export async function haalFacturenBijBol(van, tot, voortgang = () => {}, account = 'alle') {
   const sb = await getClient();
   let facturen = 0, transacties = 0, onvolledig = false, voorbeeldKop = null, voorbeeldSpec = null;
+  const overgeslagen = [];
   let start = van;
   while (start <= tot) {
     const eind = dag(start, 30) < tot ? dag(start, 30) : tot;
@@ -104,13 +106,14 @@ export async function haalFacturenBijBol(van, tot, voortgang = () => {}, account
     const { data, error } = await sb.functions.invoke('bol-koppeling', { body: { actie: 'facturen', van: start, tot: eind, account } });
     let fout = data && data.fout;
     if (error && !fout) { try { fout = (await error.context.json())?.fout; } catch { /* geen detail */ } }
+    if (/(andere|gevraagde) periode/i.test(fout || '')) { overgeslagen.push({ van: start, tot: eind }); start = dag(eind, 1); continue; }
     if (error || !data?.ok) throw new Error(fout || 'Facturen ophalen bij Bol is niet gelukt. Is de functie bol-koppeling bijgewerkt in Supabase?');
     facturen += data.facturen || 0; transacties += data.transacties || 0;
     if (data.onvolledig) onvolledig = true;
     voorbeeldKop = voorbeeldKop || data.voorbeeldKop; voorbeeldSpec = voorbeeldSpec || data.voorbeeldSpec;
     start = dag(eind, 1);
   }
-  return { facturen, transacties, onvolledig, voorbeeldKop, voorbeeldSpec };
+  return { facturen, transacties, onvolledig, voorbeeldKop, voorbeeldSpec, overgeslagen };
 }
 
 /** Aantal bewaarde Bol-facturen en de periode ervan, of null als de tabel er nog niet is. */

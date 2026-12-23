@@ -2,15 +2,15 @@
 // verkocht per artikel, en een vergelijking met wat Bol op je bankrekening heeft gestort.
 // Alleen kijken: er wordt niets geboekt en de voorraad verandert niet.
 
-import { esc, fmt, ddmm } from './helpers.js?v=20261212w';
-import { bolArtikelenHtml } from './bolartikelen.js?v=20261212w';
-import { lopendJaar } from './jaren.js?v=20261212w';
-import { state } from './storage.js?v=20261212w';
-import { leesBolFacturen, perMaand, aantalBolFacturen } from './bol-facturen.js?v=20261212w';
-import { haalFacturenBijBol, leesFacturenOverzicht, leesBestellingen, leesRetouren, retourSamenvatting, haalBijBol, samenvatting, bolUitbetalingen, standaardPeriodes, leesBolAccounts } from './bol.js?v=20261212w';
-import { orderResultaat } from './bolwinst.js?v=20261212w';
-import { bankPrijzenNu, inkoopprijsVan } from './voorraadwaarde.js?v=20261212w';
-import { eansVan } from './bolartikelen.js?v=20261212w';
+import { esc, fmt, ddmm } from './helpers.js?v=20261212x';
+import { bolArtikelenHtml } from './bolartikelen.js?v=20261212x';
+import { lopendJaar } from './jaren.js?v=20261212x';
+import { state } from './storage.js?v=20261212x';
+import { leesBolFacturen, perMaand, aantalBolFacturen } from './bol-facturen.js?v=20261212x';
+import { haalFacturenBijBol, leesFacturenOverzicht, leesBestellingen, leesRetouren, retourSamenvatting, haalBijBol, samenvatting, bolUitbetalingen, standaardPeriodes, leesBolAccounts } from './bol.js?v=20261212x';
+import { orderResultaat } from './bolwinst.js?v=20261212x';
+import { bankPrijzenNu, inkoopprijsVan } from './voorraadwaarde.js?v=20261212x';
+import { eansVan } from './bolartikelen.js?v=20261212x';
 
 const el = id => document.getElementById(id);
 const MAAND = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
@@ -259,6 +259,24 @@ function factuurTabel() {
     <p class="muted" style="font-size:13px;margin-top:8px">Bedragen excl. btw, behalve "Uitbetaald" (volgens de factuur, incl. btw). Overige kosten zijn bijvoorbeeld verzendlabels en correcties. De maand is de einddatum van de factuurperiode. ${alleFacturen().length} facturen geladen${factuurDb != null ? ` (in de database: ${factuurDb})` : ''}.${onjuist ? ` ⚠️ Bij ${onjuist} facturen komt de som van de regels niet overeen met het factuurtotaal; die cijfers zijn dan onvolledig.` : ''}</p>`;
 }
 let factuurMelding = '', factuurOverzicht = null, factuurVan = '2026-01-01', factuurTot = '2026-07-24';
+/**
+ * Uitleg bij maanden waarvoor Bol niet de gevraagde periode teruggaf. Staan de facturen al in de app, dan hoeft er
+ * niets te gebeuren; anders draait in Supabase waarschijnlijk nog een oudere versie van bol-koppeling.
+ */
+export function overgeslagenTekst(overgeslagen, facturen) {
+  if (!overgeslagen?.length) return '';
+  const maanden = [...new Set(overgeslagen.flatMap(p => {
+    const uit = []; let m = p.van.slice(0, 7);
+    while (m <= p.tot.slice(0, 7)) { uit.push(m); const [j, n] = m.split('-').map(Number); m = n === 12 ? `${j + 1}-01` : `${j}-${String(n + 1).padStart(2, '0')}`; }
+    return uit;
+  }))].sort();
+  const naam = m => `${MAAND[Number(m.slice(5)) - 1]} ${m.slice(0, 4)}`;
+  const heeft = m => (facturen || []).some(f => f.maand === m);
+  const al = maanden.filter(heeft), mist = maanden.filter(m => !heeft(m));
+  return (al.length ? `\nℹ️ Al eerder opgehaald en bewaard: ${al.map(naam).join(', ')}. Daar hoef je niets voor te doen.` : '')
+    + (mist.length ? `\n⚠ Nog geen facturen in de app: ${mist.map(naam).join(', ')}. Had je in die maanden Bol-verkopen, rol dan de functie bol-koppeling opnieuw uit in Supabase (de versie op GitHub) en haal ze nog eens op.` : '');
+}
+
 export async function haalBolFacturenOp() {
   if (bezig) return;
   factuurVan = document.getElementById('bol-fac-van')?.value || factuurVan;
@@ -269,7 +287,8 @@ export async function haalBolFacturenOp() {
     factuurLijst = await leesBolFacturen();
     factuurDb = await aantalBolFacturen();
     window.korVernieuw?.();   // de KOR-meter rekent met deze gegevens
-    factuurMelding = `✅ Klaar: ${uit.facturen} facturen met ${uit.transacties} transacties bewaard (${factuurVan} t/m ${factuurTot}).`
+    const over = overgeslagenTekst(uit.overgeslagen, factuurLijst);
+    factuurMelding = (uit.facturen || !over ? `✅ Klaar: ${uit.facturen} facturen met ${uit.transacties} transacties bewaard (${factuurVan} t/m ${factuurTot}).` : '') + over
       + (uit.onvolledig ? '\nNiet alles paste in één keer; klik nog eens op Facturen ophalen.' : '')
       + (uit.voorbeeldKop ? `\n\nVorm van een factuur (voor controle):\n${JSON.stringify(uit.voorbeeldKop)}` : '')
       + (uit.voorbeeldSpec ? `\n\nVorm van een specificatie (voor controle):\n${JSON.stringify(uit.voorbeeldSpec).slice(0, 1800)}` : '');

@@ -6,10 +6,10 @@
 // bedrijfskosten (geen balansposten, geen HNVI- of voorraadinkoop).
 // HNVI-inkoop staat apart, omdat die pas bij verkoop een kostenpost is.
 
-import { state } from './storage.js?v=20261212w';
-import { esc, fmt, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isUitgave, MND_KORT } from './helpers.js?v=20261212w';
-import { isKostenpost, inkoopOverzicht, voorraadRekeningen, aangifteModel } from './belasting.js?v=20261212w';
-import { kmTarief } from './km.js?v=20261212w';
+import { state } from './storage.js?v=20261212x';
+import { esc, fmt, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isUitgave, MND_KORT } from './helpers.js?v=20261212x';
+import { isKostenpost, inkoopOverzicht, voorraadRekeningen, aangifteModel } from './belasting.js?v=20261212x';
+import { kmTarief } from './km.js?v=20261212x';
 
 const el = id => document.getElementById(id);
 let stand = 'maand';          // 'maand' | 'kwartaal' | 'jaar'
@@ -261,7 +261,7 @@ function inkoopSectie(jaar) {
   if (!o.rijen.length) return '';
   const rijen = o.rijen.map(r => `<tr>
       <td>${esc(r.rekening)} ${esc(r.naam)}</td>
-      <td style="text-align:right">${fmt(r.ingekocht)}</td>
+      <td style="text-align:right">${fmt(r.begin)}</td><td style="text-align:right">${fmt(r.ingekocht)}</td>
       <td style="text-align:right">${fmt(r.aftrekbaar)}</td>
       <td style="text-align:right">${fmt(r.voorraad)}</td>
       <td style="text-align:right;color:${Math.abs(r.teVerdelen) > 0.005 ? 'var(--semantic-warning-bright)' : ''}">${fmt(r.teVerdelen)}</td>
@@ -269,11 +269,11 @@ function inkoopSectie(jaar) {
   const t = o.totaal;
   return `<div class="section-head"><div class="section-titel">Inkoop ${esc(jaar)}: wel en niet mee te rekenen</div></div>
     <div class="card card-flush"><div class="table-wrap"><table class="tbl-compact">
-      <thead><tr><th>Inkooprekening</th><th style="text-align:right">Ingekocht (bank)</th>
+      <thead><tr><th>Inkooprekening</th><th style="text-align:right">Beginvoorraad</th><th style="text-align:right">Ingekocht (bank)</th>
         <th style="text-align:right">Telt dit jaar mee</th><th style="text-align:right">Voorraad (telt niet)</th>
         <th style="text-align:right">Nog te verdelen</th><th>Toelichting</th></tr></thead>
       <tbody>${rijen}</tbody>
-      <tfoot><tr style="font-weight:600"><td>Totaal</td><td style="text-align:right">${fmt(t.ingekocht)}</td>
+      <tfoot><tr style="font-weight:600"><td>Totaal</td><td style="text-align:right">${fmt(t.begin)}</td><td style="text-align:right">${fmt(t.ingekocht)}</td>
         <td style="text-align:right">${fmt(t.aftrekbaar)}</td><td style="text-align:right">${fmt(t.voorraad)}</td>
         <td style="text-align:right">${fmt(t.teVerdelen)}</td><td></td></tr></tfoot></table></div></div>
     <p class="muted" style="font-size:13px;margin-top:var(--spacing-2)">
@@ -304,12 +304,12 @@ export function downloadPeriodeExcel() {
   }
 
   const jaren = [...new Set(alles.map(t => (t.datum || '').slice(0, 4)).filter(Boolean))].sort();
-  const inkoop = [['Jaar', 'Rekening', 'Naam', 'Ingekocht (bank)', 'Telt dit jaar mee', 'Voorraad (telt niet)', 'Nog te verdelen', 'Toelichting']];
+  const inkoop = [['Jaar', 'Rekening', 'Naam', 'Beginvoorraad', 'Ingekocht (bank)', 'Telt dit jaar mee', 'Voorraad (telt niet)', 'Nog te verdelen', 'Toelichting']];
   for (const j of jaren) {
-    try { inkoopOverzicht(j).rijen.forEach(r => inkoop.push([j, r.rekening, r.naam, r.ingekocht, r.aftrekbaar, r.voorraad, r.teVerdelen, r.opmerking])); }
+    try { inkoopOverzicht(j).rijen.forEach(r => inkoop.push([j, r.rekening, r.naam, r.begin, r.ingekocht, r.aftrekbaar, r.voorraad, r.teVerdelen, r.opmerking])); }
     catch (e) { console.error('Inkoop voor Excel mislukt', j, e); }
   }
-  voeg('Inkoop per jaar', inkoop, [8, 10, 24, 16, 16, 18, 14, 60]);
+  voeg('Inkoop per jaar', inkoop, [8, 10, 24, 14, 16, 16, 18, 14, 60]);
 
   const matrixBlad = (soort, jaar) => {
     const m = grootboekMatrix(jaar ? alles.filter(t => (t.datum || '').startsWith(jaar)) : alles, soort, jaar);

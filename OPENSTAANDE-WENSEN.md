@@ -546,3 +546,10 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - belasting.js is niet gewijzigd; winst en aangifte blijven gelijk.
 - Besluiten gebruiker: retourcorrectie alleen vanaf 2026; doorlopend gemiddelde alleen als waarschuwing tonen (eerst boekhouder).
 - Volgorde: 3 (klaar, wacht op oké) → 1 → 2. Vóór onderdeel 2 nog nodig: keuze 4 (privé-creditkaart A of B; was niet ingevuld).
+
+## v20261212x — onderdeel 1: retouren in de inkoopkosten
+- verkochtNetto() in belasting.js: verkocht − retour, alleen vanaf 2026 (RETOUR_VANAF); gebruikt door Belasting, aangifte en inkoopoverzicht.
+- Artikelvenster: veld 'Retour, terug op de plank'; eindstand telt retour mee. Opslaan behoudt nu ean/bolVerwerkt (ging eerder verloren!); 'Leg vast' op Voorraad behoudt inkoop en retour.
+- Jaarafsluiting vanaf 2026: begin + ingekocht − kosten − voorraad, melding naar beide kanten; doorlopend gemiddelde alleen als waarschuwing.
+- Bol-facturen: stukken waarvoor Bol een andere periode teruggeeft worden overgeslagen met uitleg. Gebruiker moet bol-koppeling opnieuw uitrollen (Supabase draait een oudere versie).
+- Wacht op oké gebruiker. Vóór onderdeel 2: keuze 4 (A of B) is nog steeds niet ingevuld.

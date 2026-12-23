@@ -9,18 +9,18 @@
 // Alleen lezen: er wordt niets in de administratie aangepast. De samenvatting gebruikt dezelfde modellen als de
 // pdf's van BTW en aangifte (btwModel, aangifteModel), dus nergens een tweede berekening.
 
-import { state, BEDRIJFSGEGEVENS } from './storage.js?v=20261212w';
-import { esc, fmt, weergaveNaam, isUitgave } from './helpers.js?v=20261212w';
-import { lopendJaar, txVanJaar, banksaldoTot } from './jaren.js?v=20261212w';
-import { bouwWerkboek } from './export.js?v=20261212w';
-import { btwModel } from './btw.js?v=20261212w';
-import { aangifteModel, inkoopOverzicht, ibOver } from './belasting.js?v=20261212w';
-import { draaiControles } from './controle.js?v=20261212w';
-import { facturenVan, restBedrag } from './facturen.js?v=20261212w';
-import { bijlagenVan, bijlageBlob, heeftBonnetje } from './bonnetjes.js?v=20261212w';
-import { leesBestellingen } from './bol.js?v=20261212w';
-import { noteerBackupGedownload } from './backupstatus.js?v=20261212w';
-import { veiligeNaam } from './bonnetjespad.js?v=20261212w';
+import { state, BEDRIJFSGEGEVENS } from './storage.js?v=20261212x';
+import { esc, fmt, weergaveNaam, isUitgave } from './helpers.js?v=20261212x';
+import { lopendJaar, txVanJaar, banksaldoTot } from './jaren.js?v=20261212x';
+import { bouwWerkboek } from './export.js?v=20261212x';
+import { btwModel } from './btw.js?v=20261212x';
+import { aangifteModel, inkoopOverzicht, ibOver } from './belasting.js?v=20261212x';
+import { draaiControles } from './controle.js?v=20261212x';
+import { facturenVan, restBedrag } from './facturen.js?v=20261212x';
+import { bijlagenVan, bijlageBlob, heeftBonnetje } from './bonnetjes.js?v=20261212x';
+import { leesBestellingen } from './bol.js?v=20261212x';
+import { noteerBackupGedownload } from './backupstatus.js?v=20261212x';
+import { veiligeNaam } from './bonnetjespad.js?v=20261212x';
 
 const JSZIP = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
 let zipBelofte = null;
@@ -148,9 +148,9 @@ export function samenvattingHtml(jaar, nu = new Date()) {
   });
   veilig('Inkoop', () => {
     const i = inkoopOverzicht(jaar);
-    return `<h2>Inkoop: wel en niet meegeteld</h2><table><thead><tr><th>Inkoop</th><th class="r">Betaald</th><th class="r">Wel aftrekbaar</th><th class="r">Op voorraad</th><th class="r">Niet toegerekend</th></tr></thead><tbody>
-      ${i.rijen.map(x => `<tr><td>${esc(x.rekening)} ${esc(x.naam)}</td><td class="r">${fmt(x.ingekocht)}</td><td class="r">${fmt(x.aftrekbaar)}</td><td class="r">${fmt(x.voorraad)}</td><td class="r">${fmt(x.teVerdelen)}</td></tr>`).join('')}
-      <tr class="totaal"><td>Totaal</td><td class="r">${fmt(i.totaal.ingekocht)}</td><td class="r">${fmt(i.totaal.aftrekbaar)}</td><td class="r">${fmt(i.totaal.voorraad)}</td><td class="r">${fmt(i.totaal.teVerdelen)}</td></tr></tbody></table>`;
+    return `<h2>Inkoop: wel en niet meegeteld</h2><table><thead><tr><th>Inkoop</th><th class="r">Beginvoorraad</th><th class="r">Betaald</th><th class="r">Wel aftrekbaar</th><th class="r">Op voorraad</th><th class="r">Niet toegerekend</th></tr></thead><tbody>
+      ${i.rijen.map(x => `<tr><td>${esc(x.rekening)} ${esc(x.naam)}</td><td class="r">${fmt(x.begin)}</td><td class="r">${fmt(x.ingekocht)}</td><td class="r">${fmt(x.aftrekbaar)}</td><td class="r">${fmt(x.voorraad)}</td><td class="r">${fmt(x.teVerdelen)}</td></tr>`).join('')}
+      <tr class="totaal"><td>Totaal</td><td class="r">${fmt(i.totaal.begin)}</td><td class="r">${fmt(i.totaal.ingekocht)}</td><td class="r">${fmt(i.totaal.aftrekbaar)}</td><td class="r">${fmt(i.totaal.voorraad)}</td><td class="r">${fmt(i.totaal.teVerdelen)}</td></tr></tbody></table>`;
   });
   veilig('BTW', () => `<h2>BTW per kwartaal ${esc(jaar)}</h2>${[1, 2, 3, 4].map(q => modelNaarHtml(btwModel(`${jaar}-Q${q}`))).join('')}`);
   veilig('Jaarafsluiting', () => `<h2>Jaarafsluiting ${esc(jaar)}</h2><ul>${jaarafsluitingPunten(jaar).map(p => `<li class="${p.ernst}">${esc(p.tekst)}</li>`).join('')}</ul>`);

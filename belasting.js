@@ -1,14 +1,14 @@
 // belasting.js — Belasting-pagina (indicatieve IB-berekening).
 
-import { splitsLoten } from './hnvilot.js?v=20261212w';
-import { tarievenVoor, ibDetail, pct, zelfstandigenaftrekAan, zetZelfstandigenaftrek, bewaarTarieven, herstelStandaardTarieven } from './tarieven.js?v=20261212w';
-import { lopendJaar, txVanJaar } from './jaren.js?v=20261212w';
-import { charts, dc, kleurVoorGb } from './charts.js?v=20261212w';
-import { ddmm, fmt, gbCode, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isPriveBetaaldeKost, isUitgave, inkoopTotalen, isRetourRegel, retourTeltMee } from './helpers.js?v=20261212w';
-import { downloadModelPdf } from './pdf.js?v=20261212w';
-import { state, grootboekNamen } from './storage.js?v=20261212w';
-import { kmAftrek, kmTarief, totaalKmVanJaar } from './km.js?v=20261212w';
-import { totaalAfschrijvingVanJaar } from './activa.js?v=20261212w';
+import { splitsLoten } from './hnvilot.js?v=20261212x';
+import { tarievenVoor, ibDetail, pct, zelfstandigenaftrekAan, zetZelfstandigenaftrek, bewaarTarieven, herstelStandaardTarieven } from './tarieven.js?v=20261212x';
+import { lopendJaar, txVanJaar } from './jaren.js?v=20261212x';
+import { charts, dc, kleurVoorGb } from './charts.js?v=20261212x';
+import { ddmm, fmt, gbCode, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isPriveBetaaldeKost, isUitgave, inkoopTotalen, isRetourRegel, retourTeltMee } from './helpers.js?v=20261212x';
+import { downloadModelPdf } from './pdf.js?v=20261212x';
+import { state, grootboekNamen } from './storage.js?v=20261212x';
+import { kmAftrek, kmTarief, totaalKmVanJaar } from './km.js?v=20261212x';
+import { totaalAfschrijvingVanJaar } from './activa.js?v=20261212x';
 
 
 /** Sleutel waaronder de handmatige posten van één jaar staan opgeslagen. */
@@ -207,6 +207,65 @@ export function kostenTerugbetalingen(belTX) {
     totaal += b;
   }
   return { totaal, perGb };
+}
+
+/** Vanaf dit jaar gaan klantretouren van de inkoopkosten af. Eerdere (ingediende) jaren blijven zoals ze waren. */
+export const RETOUR_VANAF = '2026';
+const metRetour = jaar => String(jaar) >= RETOUR_VANAF;
+
+/**
+ * Verkochte stuks waarvan de inkoop als kosten telt: verkocht min wat klanten terugstuurden en weer op de plank ligt.
+ * Dé plek voor dit getal: Belasting, de aangifte en het inkoopoverzicht gebruiken allemaal deze functie.
+ * Kan onder nul komen als een verkoop van vorig jaar dit jaar terugkomt; de kosten gaan dan dit jaar omlaag.
+ */
+export function verkochtNetto(art, jaar) {
+  const een = (jr, v) => (Number(v?.verkocht) || 0) - (metRetour(jr) ? Number(v?.retour) || 0 : 0);
+  return jaar === 'all'
+    ? Object.entries(art?.jaren || {}).reduce((n, [jr, v]) => n + een(jr, v), 0)
+    : een(jaar, art?.jaren?.[jaar]);
+}
+
+/** Stuks op 1 januari: de vastgelegde eindstand van het vorige jaar, anders teruggerekend vanaf de voorraad nu of de eindstand. */
+export function beginStuks(art, jaar) {
+  const vorig = art?.jaren?.[String(Number(jaar) - 1)]?.eind;
+  if (vorig != null && vorig !== '') return { stuks: Number(vorig) || 0, geschat: false };
+  const v = art?.jaren?.[jaar] || {};
+  const eind = String(jaar) === lopendJaar() ? art?.voorraad : v.eind;
+  if (eind == null || eind === '') return { stuks: 0, geschat: false };
+  const s = Math.max(0, (Number(eind) || 0) - (Number(v.inkoop) || 0) + (Number(v.verkocht) || 0) - (Number(v.retour) || 0));
+  return { stuks: s, geschat: s > 0 };
+}
+
+/**
+ * Vergelijkt de kosten zoals de app ze nu rekent (prijs van dit jaar, ook voor voorraad van vorig jaar) met een
+ * doorlopend gemiddelde: (waarde beginvoorraad + inkoop dit jaar) / (beginstuks + ingekochte stuks).
+ * ALLEEN ter informatie: er wordt nergens mee gerekend tot de methode met de boekhouder is afgestemd.
+ * `kostenVerschil` > 0: de app rekent nu meer kosten dan het doorlopend gemiddelde.
+ * `teVeelVerdeeld` > 0: kosten en voorraad samen zijn hoger dan wat er betaald is.
+ */
+export function gemiddeldeVergelijking(jaar) {
+  const leeg = { rijen: [], kostenVerschil: 0, teVeelVerdeeld: 0 };
+  if (!/^\d{4}$/.test(String(jaar)) || !metRetour(jaar)) return leeg;
+  const vorig = String(Number(jaar) - 1);
+  const prijzen = inkoopprijzenUitBank([...state.HIST_TX, ...state.TX], state.COVERS);
+  const rijen = [];
+  for (const art of (state.COVERS || []).filter(isHandelsvoorraad)) {
+    const begin = beginStuks(art, jaar).stuks, nu = prijsPerStuk(art, prijzen, jaar), was = prijsPerStuk(art, prijzen, vorig);
+    if (!(begin > 0) || !(nu > 0) || !(was > 0)) continue;
+    let stuks = Number(art.jaren?.[jaar]?.inkoop) || 0, bedrag = stuks * nu;
+    if (regelPrijs(art, jaar) > 0) {   // eigen inkoopregels: de prijs is al een gemiddelde over alle partijen
+      const lijst = (state.ARTIKELREGELS?.inkopen || []).filter(r => String(r.artikelId) === String(art.id));
+      const t = inkoopTotalen(lijst, `${jaar}-12-31`), v = inkoopTotalen(lijst, `${vorig}-12-31`);
+      stuks = t.n - v.n; bedrag = t.bedrag - v.bedrag;
+    }
+    if (!(begin + stuks > 0)) continue;
+    const gemiddeld = (begin * was + bedrag) / (begin + stuks);
+    const kostenVerschil = verkochtNetto(art, jaar) * (nu - gemiddeld), teVeelVerdeeld = (begin + stuks) * (nu - gemiddeld);
+    if (Math.abs(teVeelVerdeeld) >= 0.005) rijen.push({ artikel: art.artikel, begin, was, nu, gemiddeld, kostenVerschil, teVeelVerdeeld });
+  }
+  rijen.sort((a, b) => Math.abs(b.teVeelVerdeeld) - Math.abs(a.teVeelVerdeeld));
+  const som = k => rijen.reduce((s, r) => s + r[k], 0);
+  return { rijen, kostenVerschil: som('kostenVerschil'), teVeelVerdeeld: som('teVeelVerdeeld') };
 }
 
 /** Gemiddelde inkoopprijs uit de inkoopregels van een artikel (Winst per artikel), tot en met een jaar. */
@@ -578,9 +637,7 @@ export function renderBelasting() {
   const voorraadCogs = handelsartikelen.reduce((som, art) => {
     const prijs = prijsPerStuk(art, prijzenUitBank, jaar);
     if (!(prijs > 0)) return som;
-    const stuks = jaar === 'all'
-      ? Object.values(art.jaren || {}).reduce((n, j) => n + (Number(j?.verkocht) || 0), 0)
-      : Number(art.jaren?.[jaar]?.verkocht) || 0;
+    const stuks = verkochtNetto(art, jaar);
     return som + prijs * stuks;
   }, 0);
 
@@ -1115,6 +1172,9 @@ export function aangifteVelden(belTX, { cogs = 0, hnviInkoop = 0, directeInkoop 
  * verkochte stuks, met de prijs per stuk als gemiddelde uit de bank. Zijn er
  * nog geen artikelen met aantallen ingevoerd, dan blijft alles "nog te
  * verdelen" en telt die inkoop dus nog nergens mee.
+ *
+ * Vanaf 2026 telt de beginvoorraad mee: teVerdelen = begin + ingekocht − kosten − voorraad. Zonder begin zou elk
+ * jaar met voorraad uit het vorige jaar ten onrechte onder nul uitkomen. Oudere jaren houden de oude weergave (begin 0).
  */
 export function inkoopOverzicht(jaar = gekozenJaar()) {
   const alleTX = [...state.HIST_TX, ...state.TX];
@@ -1123,6 +1183,7 @@ export function inkoopOverzicht(jaar = gekozenJaar()) {
   const namen = grootboekNamen();
   const bank = gb => belTX.filter(t => isKostenBoeking(t) && gbCode(t.gb) === gb).reduce((s, t) => s + (Number(t.bedrag) || 0), 0);
   const rijen = [];
+  const metBegin = jaar !== 'all' && metRetour(jaar), vorigJaar = String(Number(jaar) - 1);
 
   // Voorraadrekeningen via de artikelen
   const prijzen = inkoopprijzenUitBank(alleTX, state.COVERS);
@@ -1130,26 +1191,30 @@ export function inkoopOverzicht(jaar = gekozenJaar()) {
   const direct = directeVoorraadInkoop(alleTX, state.COVERS);
   for (const gb of voorraadRekeningen()) {
     const eigen = artikelen.filter(a => inkoopRekeningVan(a) === gb);
-    let kosten = 0, voorraad = 0, stuksVerkocht = 0, stuksVoorraad = 0;
+    let kosten = 0, voorraad = 0, stuksVerkocht = 0, stuksVoorraad = 0, begin = 0, geschat = 0, stuksRetour = 0;
     for (const art of eigen) {
       const prijs = prijsPerStuk(art, prijzen, jaar);
       if (!(prijs > 0)) continue;
-      const verkocht = jaar === 'all'
-        ? Object.values(art.jaren || {}).reduce((n, j) => n + (Number(j?.verkocht) || 0), 0)
-        : Number(art.jaren?.[jaar]?.verkocht) || 0;
+      const verkocht = verkochtNetto(art, jaar);
       const over = jaar === 'all' || jaar === lopendJaar() ? Number(art.voorraad) || 0 : Number(art.jaren?.[jaar]?.eind ?? 0);
+      if (metBegin) {
+        const b = beginStuks(art, jaar);
+        begin += b.stuks * (prijsPerStuk(art, prijzen, vorigJaar) || prijs);
+        if (b.geschat) geschat++;
+        stuksRetour += Number(art.jaren?.[jaar]?.retour) || 0;
+      }
       kosten += prijs * verkocht; voorraad += prijs * over;
       stuksVerkocht += verkocht; stuksVoorraad += over;
     }
     // Netto: betaald min teruggekregen (retouren), anders blijft een retour altijd "nog te verdelen".
     const ingekocht = bank(gb) - belTX.filter(t => isKostenTerugbetaling(t) && gbCode(t.gb) === gb).reduce((s, t) => s + (Number(t.bedrag) || 0), 0);
     const directKosten = directeInkoopVan(direct, jaar, gb);
-    if (!ingekocht && !kosten && !voorraad && !directKosten) continue;
+    if (!ingekocht && !kosten && !voorraad && !directKosten && !begin) continue;
     const dTekst = Math.abs(directKosten) > 0.005 ? `${fmt(directKosten)} direct als kosten (handelsvoorraad: Nee)` : '';
     rijen.push({
-      rekening: gb, naam: namen[gb] || gb, soort: 'voorraad', ingekocht, aftrekbaar: kosten + directKosten, voorraad,
-      teVerdelen: ingekocht - kosten - directKosten - voorraad,
-      opmerking: [eigen.length ? `${stuksVerkocht} stuks verkocht, ${stuksVoorraad} op voorraad`
+      rekening: gb, naam: namen[gb] || gb, soort: 'voorraad', begin, ingekocht, aftrekbaar: kosten + directKosten, voorraad,
+      teVerdelen: begin + ingekocht - kosten - directKosten - voorraad,
+      opmerking: [eigen.length ? `${stuksVerkocht} stuks verkocht${stuksRetour ? ` (na aftrek van ${stuksRetour} retour)` : ''}, ${stuksVoorraad} op voorraad${geschat ? `; beginvoorraad van ${geschat} ${geschat === 1 ? 'artikel' : 'artikelen'} teruggerekend` : ''}`
         : (direct.heleRekening.includes(gb) ? '' : 'geen artikelen met aantallen ingevoerd: deze inkoop telt nog nergens mee'), dTekst].filter(Boolean).join(' · ')
     });
   }
@@ -1159,10 +1224,15 @@ export function inkoopOverzicht(jaar = gekozenJaar()) {
   const hnviBank = bank('7010');
   if (hnviBank || lotenJaar.length) {
     const verkocht = lotenJaar.filter(i => i.status === 'verkocht').reduce((s, i) => s + (Number(i.inkoop) || 0), 0);
-    const op = lotenJaar.filter(i => i.status === 'voorraad').reduce((s, i) => s + (Number(i.inkoop) || 0), 0);
+    // Vanaf 2026: wat er op 1 januari en 31 december echt lag, dus ook loten die pas later zijn verkocht.
+    const jr = x => String(x || '').slice(0, 4), som = l => l.reduce((s, i) => s + (Number(i.inkoop) || 0), 0);
+    const verkoopJaar = i => (i.status === 'verkocht' ? jr(i.verkoopDatum || i.datum) : '9999');
+    const alleLoten = metBegin ? splitsLoten(state.HNVI_LOTS || []).filter(i => i.datum) : [];
+    const begin = som(alleLoten.filter(i => jr(i.datum) < jaar && verkoopJaar(i) >= jaar));
+    const op = metBegin ? som(alleLoten.filter(i => jr(i.datum) <= jaar && verkoopJaar(i) > jaar)) : som(lotenJaar.filter(i => i.status === 'voorraad'));
     rijen.push({
-      rekening: '7010', naam: namen['7010'] || 'Inkoop HNVI', soort: 'hnvi', ingekocht: hnviBank, aftrekbaar: verkocht, voorraad: op,
-      teVerdelen: hnviBank - verkocht - op,
+      rekening: '7010', naam: namen['7010'] || 'Inkoop HNVI', soort: 'hnvi', begin, ingekocht: hnviBank, aftrekbaar: verkocht, voorraad: op,
+      teVerdelen: begin + hnviBank - verkocht - op,
       opmerking: `${lotenJaar.filter(i => i.status === 'verkocht').length} loten verkocht, ${lotenJaar.filter(i => i.status === 'voorraad').length} op voorraad (verkocht telt in het jaar van verkoop; zonder verkoopdatum het jaar van inkoop)`
     });
   }
@@ -1171,13 +1241,13 @@ export function inkoopOverzicht(jaar = gekozenJaar()) {
   for (const gb of ['7020', '7100', '7900']) {
     const ingekocht = bank(gb);
     if (!ingekocht) continue;
-    rijen.push({ rekening: gb, naam: namen[gb] || gb, soort: 'direct', ingekocht, aftrekbaar: ingekocht, voorraad: 0, teVerdelen: 0, opmerking: 'direct aftrekbaar' });
+    rijen.push({ rekening: gb, naam: namen[gb] || gb, soort: 'direct', begin: 0, ingekocht, aftrekbaar: ingekocht, voorraad: 0, teVerdelen: 0, opmerking: 'direct aftrekbaar' });
   }
 
   const totaal = rijen.reduce((s, r) => ({
-    ingekocht: s.ingekocht + r.ingekocht, aftrekbaar: s.aftrekbaar + r.aftrekbaar,
+    begin: s.begin + r.begin, ingekocht: s.ingekocht + r.ingekocht, aftrekbaar: s.aftrekbaar + r.aftrekbaar,
     voorraad: s.voorraad + r.voorraad, teVerdelen: s.teVerdelen + r.teVerdelen
-  }), { ingekocht: 0, aftrekbaar: 0, voorraad: 0, teVerdelen: 0 });
+  }), { begin: 0, ingekocht: 0, aftrekbaar: 0, voorraad: 0, teVerdelen: 0 });
   return { jaar, rijen, totaal };
 }
 
@@ -1211,9 +1281,7 @@ export function aangifteModel(jaar = gekozenJaar()) {
   const cogs = handelsartikelen.reduce((som, art) => {
     const prijs = prijsPerStuk(art, prijzenUitBank, jaar);
     if (!(prijs > 0)) return som;
-    const stuks = jaar === 'all'
-      ? Object.values(art.jaren || {}).reduce((n, j) => n + (Number(j?.verkocht) || 0), 0)
-      : Number(art.jaren?.[jaar]?.verkocht) || 0;
+    const stuks = verkochtNetto(art, jaar);
     return som + prijs * stuks;
   }, 0);
 
