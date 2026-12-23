@@ -553,3 +553,10 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Jaarafsluiting vanaf 2026: begin + ingekocht − kosten − voorraad, melding naar beide kanten; doorlopend gemiddelde alleen als waarschuwing.
 - Bol-facturen: stukken waarvoor Bol een andere periode teruggeeft worden overgeslagen met uitleg. Gebruiker moet bol-koppeling opnieuw uitrollen (Supabase draait een oudere versie).
 - Wacht op oké gebruiker. Vóór onderdeel 2: keuze 4 (A of B) is nog steeds niet ingevuld.
+
+## v20261212y — onderdeel 2: onafhankelijke balanscontrole
+- balanscontrole.js: verwacht EV = begin + winst (aangifte) + privé ± kruisposten, facturen, bedrijfsmiddelen. Het verschil wordt getoond met oorzaken en nooit weggewerkt. Vanaf 2026.
+- HNVI-loten staan op de balans. Privé betaalde kosten = keuze A (niet via Revolut): tellen als storting; staan ze op 1010, dan wordt dat gemeld.
+- Balans: veld voor het echte Revolut-saldo (BTW_INSTELLINGEN.bankControle). Jaarafsluiting toont beide uitkomsten.
+- De winst en aangifte zijn niet gewijzigd.
+- Wacht op test gebruiker. Daarna open: doorlopend gemiddelde (boekhouder), Artikeloverzicht stap 2, audit punt 3 (CSP/SheetJS), punt 4 en 5.

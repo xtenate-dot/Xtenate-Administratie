@@ -7,16 +7,19 @@
 //   bedrijfsmiddel activa.js boekwaardeEindJaar()
 //   facturen       facturen.js restBedrag()        (met alleen de betalingen tot de einddatum)
 //   btw            btw.js btwRelevant()            (het laatste kwartaal tot de einddatum)
-// Het eigen vermogen is de sluitpost: bezittingen min schulden. Het is dus het
-// totaal van wat jij in het bedrijf hebt zitten, inclusief privé-opnames en -stortingen.
+//   HNVI-loten     hnvilot.js splitsLoten()        (onverkochte loten tegen inkoop)
+// Vanaf 2026 is het eigen vermogen GEEN sluitpost meer: balanscontrole.js rekent los van deze standen uit wat het
+// hoort te zijn (begin + winst + stortingen − opnames). Wat overblijft staat als "Onverklaard verschil" op de balans.
 
-import { state, BTW_INSTELLINGEN, saveBtwInstellingen } from './storage.js?v=20261212x';
-import { esc, fmt, isInkomst, isUitgave } from './helpers.js?v=20261212x';
-import { lopendJaar, vandaagIso, isTxJaar, banksaldoTot, txVanJaar } from './jaren.js?v=20261212x';
-import { prijsPerStuk, isHandelsvoorraad } from './belasting.js?v=20261212x';
-import { bankPrijzenNu } from './voorraadwaarde.js?v=20261212x';
-import { activaLijst, boekwaardeEindJaar } from './activa.js?v=20261212x';
-import { facturenVan, restBedrag } from './facturen.js?v=20261212x';
+import { state, BTW_INSTELLINGEN, saveBtwInstellingen } from './storage.js?v=20261212y';
+import { esc, fmt, isInkomst, isUitgave } from './helpers.js?v=20261212y';
+import { splitsLoten } from './hnvilot.js?v=20261212y';
+import { vermogensControle, bankControle, zetBankControle } from './balanscontrole.js?v=20261212y';
+import { lopendJaar, vandaagIso, isTxJaar, banksaldoTot, txVanJaar } from './jaren.js?v=20261212y';
+import { prijsPerStuk, isHandelsvoorraad } from './belasting.js?v=20261212y';
+import { bankPrijzenNu } from './voorraadwaarde.js?v=20261212y';
+import { activaLijst, boekwaardeEindJaar } from './activa.js?v=20261212y';
+import { facturenVan, restBedrag } from './facturen.js?v=20261212y';
 
 const el = id => document.getElementById(id);
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
@@ -103,12 +106,20 @@ export function btwSaldoOpPeil(eind) {
   return { saldo: r2(af - voor), plichtig: true, kwartaal: `Q${k.q} ${eind.slice(0, 4)}` };
 }
 
-export function balansModel(jaarKeuze = state.huidigJaar) {
-  const peil = balansPeil(jaarKeuze);
-  const { jaar, eind } = peil;
+/** Inkoopwaarde van de HNVI-loten die op de peildatum nog niet verkocht waren (zonder verkoopdatum telt de inkoopdatum). */
+export function hnviOpPeil(eind) {
+  const lijst = splitsLoten(state.HNVI_LOTS || []).filter(l => l.datum && l.datum <= eind &&
+    !(l.status === 'verkocht' && String(l.verkoopDatum || l.datum) <= eind));
+  return { bedrag: r2(lijst.reduce((s, l) => s + (Number(l.inkoop) || 0), 0)), aantal: lijst.length };
+}
 
-  const bankBekend = isTxJaar(jaar);
+/** Alle bezittingen en schulden op één dag. */
+function standOp(peil) {
+  const { jaar, eind } = peil;
+  // Het saldo van 31-12-2025 is bekend: dat is het beginsaldo van de administratie op 1 januari 2026.
+  const bankBekend = isTxJaar(jaar) || isTxJaar(String(Number(jaar) + 1));
   const bank = bankBekend ? r2(banksaldoTot(eind)) : null;
+  const hnvi = hnviOpPeil(eind);
   const voorraad = voorraadOpPeil(peil);
   const bedrijfsmiddelen = r2(activaLijst()
     .filter(a => String(a.aanschafdatum || '') <= eind)
@@ -123,6 +134,7 @@ export function balansModel(jaarKeuze = state.huidigJaar) {
   const activa = [
     { sleutel: 'bank', label: 'Banksaldo', bedrag: bank ?? 0, onbekend: !bankBekend },
     { sleutel: 'voorraad', label: 'Handelsvoorraad', bedrag: voorraad.waarde },
+    { sleutel: 'hnvi', label: 'HNVI-loten op voorraad (inkoop)', bedrag: hnvi.bedrag, aantal: hnvi.aantal },
     { sleutel: 'bedrijfsmiddelen', label: 'Bedrijfsmiddelen (boekwaarde)', bedrag: bedrijfsmiddelen },
     { sleutel: 'debiteuren', label: 'Openstaande verkoopfacturen (debiteuren)', bedrag: deb.bedrag, aantal: deb.aantal }
   ];
@@ -133,12 +145,31 @@ export function balansModel(jaarKeuze = state.huidigJaar) {
   ];
   const totaalActiva = r2(activa.reduce((s, x) => s + x.bedrag, 0));
   const totaalSchulden = r2(schulden.reduce((s, x) => s + x.bedrag, 0));
-  const eigenVermogen = r2(totaalActiva - totaalSchulden);
-  const passiva = [...schulden, { sleutel: 'ev', label: 'Eigen vermogen (sluitpost)', bedrag: eigenVermogen }];
+  return { bankBekend, voorraad, btw, activa, schulden, totaalActiva, eigenVermogen: r2(totaalActiva - totaalSchulden),
+    posten: { bank: bank ?? 0, voorraad: voorraad.waarde, hnvi: hnvi.bedrag, bedrijfsmiddelen, facturen: r2(deb.bedrag - cred.bedrag), btw: r2(btw.saldo) } };
+}
+
+export function balansModel(jaarKeuze = state.huidigJaar) {
+  const peil = balansPeil(jaarKeuze);
+  const { jaar } = peil;
+  const { bankBekend, voorraad, btw, activa, schulden, totaalActiva, eigenVermogen, posten } = standOp(peil);
+
+  // Controle: alleen als begin- en eindstand allebei bekend zijn (vanaf 2026).
+  let controle = null;
+  if (isTxJaar(jaar)) {
+    const vorig = String(Number(jaar) - 1);
+    controle = vermogensControle({ jaar, eind: peil.eind, begin: standOp({ jaar: vorig, lopend: false, eind: `${vorig}-12-31` }), nu: { posten, eigenVermogen } });
+  }
+  const passiva = controle
+    ? [...schulden, { sleutel: 'ev', label: 'Eigen vermogen (begin + winst + privé)', bedrag: controle.verwacht },
+      ...(controle.klopt && !controle.verschil ? [] : [{ sleutel: 'verschil', label: controle.klopt ? 'Afrondingsverschil' : 'Onverklaard verschil', bedrag: controle.verschil }])]
+    : [...schulden, { sleutel: 'ev', label: 'Eigen vermogen (bezittingen min schulden)', bedrag: eigenVermogen }];
   const totaalPassiva = r2(passiva.reduce((s, x) => s + x.bedrag, 0));
 
   return { ...peil, activa, passiva, totaalActiva, totaalPassiva, eigenVermogen, voorraad, btw, bankBekend,
-    inEvenwicht: Math.abs(totaalActiva - totaalPassiva) < 0.005 };
+    controle, bank: bankControle(jaar, peil.eind),
+    // null = niet te controleren (vóór 2026); anders of het los berekende eigen vermogen bij de standen past.
+    inEvenwicht: controle ? controle.klopt : null };
 }
 
 /** Rijen voor een extra blad "Balans" in de Excel-export. */
@@ -152,7 +183,10 @@ export function balansRijen(jaarKeuze) {
     [],
     ['Passiva', 'Bedrag'], ...m.passiva.map(rij), ['Totaal passiva', m.totaalPassiva],
     [],
-    ['Voorraad op basis van', m.voorraad.bron]
+    ['Voorraad op basis van', m.voorraad.bron],
+    ...(m.controle ? [[], ['Controle eigen vermogen', 'Bedrag'], ...m.controle.regels.map(r => [r.label, r.bedrag]),
+      ['Verwacht eigen vermogen', m.controle.verwacht], ['Bezittingen min schulden', m.eigenVermogen], ['Verschil', m.controle.verschil]] : []),
+    ...(m.bank.ingevuld ? [[], [`Saldo volgens afschrift ${nl(m.bank.datum)}`, m.bank.echt], ['Saldo volgens de app', m.bank.berekend], ['Verschil', m.bank.verschil]] : [])
   ];
 }
 
@@ -164,7 +198,7 @@ const BRON_TEKST = {
 };
 
 function tabelKant(titel, rijen, totaal, totaalLabel) {
-  const r = rijen.map(x => `<tr${x.sleutel === 'ev' ? ' style="font-weight:600"' : ''}>
+  const r = rijen.map(x => `<tr${x.sleutel === 'ev' ? ' style="font-weight:600"' : x.sleutel === 'verschil' && Math.abs(x.bedrag) >= 1 ? ' style="font-weight:600;color:var(--semantic-warning-bright)"' : ''}>
     <td>${esc(x.label)}${x.aantal ? ` <span class="muted">(${x.aantal})</span>` : ''}</td>
     <td style="text-align:right">${x.onbekend ? '<span class="muted">niet beschikbaar</span>' : fmt(x.bedrag)}</td></tr>`).join('');
   return `<div class="card card-flush"><div class="card-title" style="padding:12px 14px 0">${titel}</div>
@@ -173,18 +207,70 @@ function tabelKant(titel, rijen, totaal, totaalLabel) {
     </tbody></table></div></div>`;
 }
 
+function vermogensKaart(m) {
+  const c = m.controle;
+  if (!c) return `<p style="margin:8px 0;font-size:13px">ℹ️ Voor ${esc(m.jaar)} is niet te controleren of de balans in evenwicht is: het banksaldo aan het begin van dat jaar ontbreekt.</p>`;
+  const rij = (l, b, vet = '') => `<tr${vet ? ` style="font-weight:600;${vet}"` : ''}><td>${l}</td><td style="text-align:right;white-space:nowrap">${fmt(b)}</td></tr>`;
+  const beginDatum = `1-1-${m.jaar}`;
+  return `<div class="card" style="margin-top:12px" id="balans-ev">
+    <div class="card-title">Controle: klopt het eigen vermogen?</div>
+    <p style="margin:0 0 8px;font-weight:600">${c.klopt ? '✅ De balans is in evenwicht: het eigen vermogen is van twee kanten hetzelfde.' : `⚠️ De balans is niet in evenwicht: ${fmt(Math.abs(c.verschil))} ${c.verschil > 0 ? 'meer' : 'minder'} dan verwacht.`}</p>
+    <div class="table-wrap"><table class="tbl-compact"><tbody>
+      ${c.regels.filter(r => r.altijd || Math.abs(r.bedrag) >= 0.005).map(r => rij(`${esc(r.label.replace('{begin}', beginDatum))}${r.uitleg ? `<div class="muted" style="font-size:12px;font-weight:400">${esc(r.uitleg)}</div>` : ''}`, r.bedrag)).join('')}
+      ${rij('Verwacht eigen vermogen', c.verwacht, 'background:var(--accent-softer)')}
+      ${rij('Volgens de balans (bezittingen min schulden)', m.eigenVermogen, 'background:var(--accent-softer)')}
+      ${rij('Verschil', c.verschil, c.klopt ? '' : 'color:var(--semantic-warning-bright)')}
+    </tbody></table></div>
+    ${c.oorzaken.length ? `<div style="font-weight:600;font-size:13px;margin:12px 0 4px">${c.klopt ? 'Verschillen die tegen elkaar wegvallen' : 'Waar het verschil vandaan komt'}</div>
+      <table class="tbl-compact"><tbody>${c.oorzaken.map(o => rij(`${esc(o.label)}<div class="muted" style="font-size:12px">${esc(o.uitleg)}</div>`, o.bedrag)).join('')}</tbody></table>` : ''}
+    ${c.letOp.map(t => `<p style="font-size:13px;margin:8px 0 0;color:var(--semantic-warning-bright)">⚠ ${esc(t)}</p>`).join('')}
+    <p class="muted" style="font-size:12.5px;margin:8px 0 0">Een verschil wordt getoond en niet weggewerkt. Een vergeten bankboeking vind je hier niet: daarvoor is de controle van het banksaldo hieronder.</p></div>`;
+}
+
+function bankKaart(m) {
+  if (!m.bankBekend || !m.controle) return '';
+  const b = m.bank;
+  return `<div class="card" style="margin-top:12px" id="balans-bank">
+    <div class="card-title">Controle: klopt het banksaldo met Revolut?</div>
+    <p class="muted" style="font-size:13px;margin:0 0 8px">Vul het saldo in dat Revolut aan het eind van een dag toonde. De app vergelijkt het met het saldo uit je boekingen tot en met die dag. Er wordt niets aangepast.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+      <label style="font-size:13px">Datum<br><input type="date" id="balans-bankdatum" value="${esc(b.datum)}" min="${esc(m.jaar)}-01-01" max="${esc(m.eind)}"></label>
+      <label style="font-size:13px">Echt saldo (€)<br><input type="text" inputmode="decimal" id="balans-banksaldo" style="width:130px" placeholder="bijv. 1.250,50" value="${b.ingevuld ? esc(b.echt.toFixed(2).replace('.', ',')) : ''}"></label>
+      <button class="btn btn-sm btn-primary" type="button" onclick="balansZetBank('${esc(m.jaar)}')">Controleren</button>
+      ${b.ingevuld ? `<button class="btn btn-sm" type="button" onclick="balansWisBank('${esc(m.jaar)}')">Wissen</button>` : ''}
+    </div>
+    ${b.ingevuld ? `<p style="margin:10px 0 0;font-weight:600">${b.klopt ? `✅ Klopt: op ${nl(b.datum)} staat in de app en bij Revolut ${fmt(b.echt)}.` : `⚠️ ${fmt(Math.abs(b.verschil))} verschil op ${nl(b.datum)}: Revolut ${fmt(b.echt)}, app ${fmt(b.berekend)}.`}</p>
+      ${b.tips.map(t => `<p style="font-size:13px;margin:4px 0 0">${esc(t)}</p>`).join('')}` : ''}</div>`;
+}
+
+/** Leest "1.250,50", "1250,50", "1250.50" en "-12,30". Geeft NaN bij iets anders. */
+export function leesBedrag(tekst) {
+  let t = String(tekst || '').trim().replace(/[€\s]/g, '').replace('−', '-');
+  if (/^-?\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t) || t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  return /^-?\d+(\.\d{1,2})?$/.test(t) ? Number(t) : NaN;
+}
+
+export function balansZetBank(jaar) {
+  const datum = el('balans-bankdatum')?.value || '', n = leesBedrag(el('balans-banksaldo')?.value);
+  const { eind } = balansPeil(jaar);
+  if (!(datum >= `${jaar}-01-01` && datum <= eind)) { window.alert(`Kies een datum in ${jaar}, niet later dan ${nl(eind)}.`); return; }
+  if (!Number.isFinite(n)) { window.alert('Vul het saldo in euro in, bijvoorbeeld 1250,50.'); return; }
+  zetBankControle(jaar, { datum, saldo: r2(n) }); renderBalans();
+}
+export function balansWisBank(jaar) { zetBankControle(jaar, null); renderBalans(); }
+
 export function renderBalans() {
   const doel = el('balans-inhoud');
   if (!doel) return;
   try {
     const m = balansModel();
     const noten = [];
-    if (!m.bankBekend) noten.push('Het banksaldo is pas bekend vanaf 2026 (beginsaldo 1 januari 2026). Daarom staat het hier op € 0 en is het eigen vermogen niet bruikbaar.');
+    if (!m.bankBekend) noten.push('Het banksaldo is pas bekend vanaf 31-12-2025 (het beginsaldo van 2026). Daarom staat het hier op € 0 en is het eigen vermogen niet bruikbaar.');
     noten.push(`Voorraad: ${BRON_TEKST[m.voorraad.bron]}, gewaardeerd tegen inkoopprijs${m.voorraad.zonderPrijs ? ` (${m.voorraad.zonderPrijs} artikel${m.voorraad.zonderPrijs === 1 ? '' : 'en'} zonder inkoopprijs tellen niet mee)` : ''}.`);
     noten.push(m.btw.plichtig
       ? `Btw: saldo over ${m.btw.kwartaal}, het laatste kwartaal tot de peildatum.`
       : 'Btw: je bent niet btw-plichtig (KOR), dus er is geen af te dragen of te vorderen btw.');
-    noten.push('Facturen: alleen betalingen tot en met de peildatum tellen mee. Het eigen vermogen is de sluitpost en bevat dus ook privé-opnames en -stortingen. Je boekt op kasstelsel: de balans is een overzicht, geen aangifte.');
+    noten.push('Facturen: alleen betalingen tot en met de peildatum tellen mee. Je boekt op kasstelsel: de balans is een overzicht, geen aangifte.');
 
     let handmatig = '';
     if (!m.lopend) {
@@ -206,7 +292,8 @@ export function renderBalans() {
         ${tabelKant('Activa', m.activa, m.totaalActiva, 'Totaal activa')}
         ${tabelKant('Passiva', m.passiva, m.totaalPassiva, 'Totaal passiva')}
       </div>
-      <p style="margin:8px 0;font-size:13px">${m.inEvenwicht ? '✅ De balans is in evenwicht.' : '❌ De balans is niet in evenwicht.'}</p>
+      ${vermogensKaart(m)}
+      ${bankKaart(m)}
       ${noten.map(n => `<p class="muted" style="font-size:13px;margin:4px 0">${esc(n)}</p>`).join('')}
       ${handmatig}`;
   } catch (e) {
@@ -216,9 +303,8 @@ export function renderBalans() {
 }
 
 export function balansZetVoorraad(jaar) {
-  const tekst = String(el('balans-voorraad')?.value || '').trim().replace(/\./g, '').replace(',', '.');
-  const n = Number(tekst);
-  if (tekst === '' || !Number.isFinite(n) || n < 0) { window.alert('Vul een bedrag in euro in, bijvoorbeeld 1250,50.'); return; }
+  const n = leesBedrag(el('balans-voorraad')?.value);
+  if (!Number.isFinite(n) || n < 0) { window.alert('Vul een bedrag in euro in, bijvoorbeeld 1250,50.'); return; }
   saveBtwInstellingen({ balansEindvoorraad: { ...(BTW_INSTELLINGEN.balansEindvoorraad || {}), [String(jaar)]: r2(n) } });
   renderBalans();
 }

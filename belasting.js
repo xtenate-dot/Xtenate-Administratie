@@ -1,14 +1,14 @@
 // belasting.js — Belasting-pagina (indicatieve IB-berekening).
 
-import { splitsLoten } from './hnvilot.js?v=20261212x';
-import { tarievenVoor, ibDetail, pct, zelfstandigenaftrekAan, zetZelfstandigenaftrek, bewaarTarieven, herstelStandaardTarieven } from './tarieven.js?v=20261212x';
-import { lopendJaar, txVanJaar } from './jaren.js?v=20261212x';
-import { charts, dc, kleurVoorGb } from './charts.js?v=20261212x';
-import { ddmm, fmt, gbCode, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isPriveBetaaldeKost, isUitgave, inkoopTotalen, isRetourRegel, retourTeltMee } from './helpers.js?v=20261212x';
-import { downloadModelPdf } from './pdf.js?v=20261212x';
-import { state, grootboekNamen } from './storage.js?v=20261212x';
-import { kmAftrek, kmTarief, totaalKmVanJaar } from './km.js?v=20261212x';
-import { totaalAfschrijvingVanJaar } from './activa.js?v=20261212x';
+import { splitsLoten } from './hnvilot.js?v=20261212y';
+import { tarievenVoor, ibDetail, pct, zelfstandigenaftrekAan, zetZelfstandigenaftrek, bewaarTarieven, herstelStandaardTarieven } from './tarieven.js?v=20261212y';
+import { lopendJaar, txVanJaar } from './jaren.js?v=20261212y';
+import { charts, dc, kleurVoorGb } from './charts.js?v=20261212y';
+import { ddmm, fmt, gbCode, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isPriveBetaaldeKost, isUitgave, inkoopTotalen, isRetourRegel, retourTeltMee } from './helpers.js?v=20261212y';
+import { downloadModelPdf } from './pdf.js?v=20261212y';
+import { state, grootboekNamen } from './storage.js?v=20261212y';
+import { kmAftrek, kmTarief, totaalKmVanJaar } from './km.js?v=20261212y';
+import { totaalAfschrijvingVanJaar } from './activa.js?v=20261212y';
 
 
 /** Sleutel waaronder de handmatige posten van één jaar staan opgeslagen. */
@@ -1317,6 +1317,8 @@ export function aangifteModel(jaar = gekozenJaar()) {
   return {
     jaar,
     resultaat: { omzet, winst, inkoopwaarde, overigeKosten },
+    // Losse bouwstenen voor de balanscontrole (balanscontrole.js); alleen lezen.
+    delen: { cogs, hnviInkoop, directeInkoop, hnviOmzet, kmBedrag, handmatig: handmatig.reduce((s, k) => s + (Number(k.bedrag) || 0), 0) },
     titel: 'Aangifte inkomstenbelasting — winst uit onderneming',
     ondertitel: `Boekjaar ${jaar === 'all' ? 'alle jaren' : jaar}`,
     blokken: [

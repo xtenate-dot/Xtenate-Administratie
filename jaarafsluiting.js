@@ -2,19 +2,20 @@
 // controlelijst, de inkoop die wel en niet meetelt, het resultaat en de
 // aangifte. Alleen kijken; er wordt niets aangepast.
 
-import { state, saveCoversData, zetJaarVergrendeld } from './storage.js?v=20261212x';
-import { maakHerstelpunt } from './herstelpunt.js?v=20261212x';
-import { lopendJaar, txVanJaar, vandaagIso } from './jaren.js?v=20261212x';
-import { esc, fmt, MND_KORT, isUitgave } from './helpers.js?v=20261212x';
-import { aangifteModel, inkoopOverzicht, gemiddeldeVergelijking, RETOUR_VANAF, ibOver, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261212x';
-import { totaalUren, URENCRITERIUM } from './uren.js?v=20261212x';
+import { state, saveCoversData, zetJaarVergrendeld } from './storage.js?v=20261212y';
+import { maakHerstelpunt } from './herstelpunt.js?v=20261212y';
+import { lopendJaar, txVanJaar, vandaagIso } from './jaren.js?v=20261212y';
+import { esc, fmt, MND_KORT, isUitgave } from './helpers.js?v=20261212y';
+import { aangifteModel, inkoopOverzicht, gemiddeldeVergelijking, RETOUR_VANAF, ibOver, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261212y';
+import { totaalUren, URENCRITERIUM } from './uren.js?v=20261212y';
 const nlU = n => Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 1 });
-import { heeftBonnetje } from './bonnetjes.js?v=20261212x';
-import { korStatus, korExtraRegel, korOpbouw, korKaartPlek } from './kor.js?v=20261212x';
-import { draaiControles } from './controle.js?v=20261212x';
-import { banksaldoTot } from './jaren.js?v=20261212x';
-import { telInbox } from './bankinbox.js?v=20261212x';
-import { facturenVan, restBedrag } from './facturen.js?v=20261212x';
+import { heeftBonnetje } from './bonnetjes.js?v=20261212y';
+import { balansModel } from './balans.js?v=20261212y';
+import { korStatus, korExtraRegel, korOpbouw, korKaartPlek } from './kor.js?v=20261212y';
+import { draaiControles } from './controle.js?v=20261212y';
+import { banksaldoTot } from './jaren.js?v=20261212y';
+import { telInbox } from './bankinbox.js?v=20261212y';
+import { facturenVan, restBedrag } from './facturen.js?v=20261212y';
 
 const el = id => document.getElementById(id);
 const jr = x => String(x || '').slice(0, 4);
@@ -144,6 +145,18 @@ function checks(jaar, tx, inkoop) {
     const saldo = banksaldoTot(jaar === lopendJaar() ? null : eind);
     uit.push(regel('info', `Banksaldo ${jaar === lopendJaar() ? 'nu' : 'per 31-12-' + jaar}: ${fmt(saldo)}`, 'Vergelijk dit bedrag met het saldo op je bankafschrift. Wijkt het af, dan mist er een mutatie of staat er een dubbele.'));
   } catch (e) { console.error(e); }
+
+  // Echt afschriftsaldo en eigen vermogen (Balans)
+  try {
+    const m = balansModel(jaar);
+    if (m.controle) {
+      uit.push(!m.bank.ingevuld ? regel('info', 'Echt Revolut-saldo nog niet ingevuld', 'Vul het saldo van je afschrift in bij Balans; dan zie je meteen of er een bankboeking mist.', 'balans')
+        : m.bank.klopt ? regel('ok', `Banksaldo klopt met Revolut op ${m.bank.datum.split('-').reverse().join('-')}`)
+        : regel('waarschuwing', `Banksaldo wijkt ${fmt(Math.abs(m.bank.verschil))} af van Revolut`, m.bank.tips.map(esc).join('<br>'), 'balans'));
+      uit.push(m.controle.klopt ? regel('ok', 'Het eigen vermogen sluit aan op winst en privé')
+        : regel('waarschuwing', `Eigen vermogen: ${fmt(Math.abs(m.controle.verschil))} onverklaard verschil`, m.controle.oorzaken.map(o => `${esc(o.label)}: ${fmt(o.bedrag)}`).join('<br>'), 'balans'));
+    }
+  } catch (e) { console.error('Balanscontrole mislukt:', e); }
 
   // 9. Bank-inbox, wordt na het tekenen aangevuld
   uit.push('<div id="ja-inbox-regel"></div>');
