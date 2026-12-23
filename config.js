@@ -21,8 +21,8 @@
 export const SUPABASE_URL = 'https://wmnqtukxwzbzmkmxdxrt.supabase.co';
 export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_brzIbFoa_C-qWtq2pbmWSA_gnpI7E6_';
 
-/** Versie van de Supabase-bibliotheek die van de CDN wordt gehaald. */
-export const SUPABASE_LIB = 'https://esm.sh/@supabase/supabase-js@2.45.4';
+/** De Supabase-bibliotheek (2.45.4, uit npm) staat in de repository zelf. */
+export const SUPABASE_LIB = './lib/supabase-js-2.45.4/supabase.js';
 
 /** Onder welke naam de sessie in de browser wordt bewaard. */
 export const SESSIE_SLEUTEL = 'xtenate_auth';

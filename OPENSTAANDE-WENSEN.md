@@ -574,3 +574,9 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - Nieuwe tabel met user_id in Supabase? Voeg hem toe aan volledige_backup_tabellen(); de controle onderaan het script en het exportvenster melden het als dat vergeten is. Nieuwe lijst in app_data met lokale kopie? Voeg hem toe aan CLOUD_KOPIE in herstelmarker.js.
 - Browserkopie (Opslagdiagnose) bevat geen inlogsessie of AI-sleutel meer. Factuur maken past op telefoonbreedte.
 - Volgende: onderdeel 4 (SheetJS 0.20.3 en supabase-js lokaal, SRI, CSP).
+
+## v20261223b — externe scripts (deel 1)
+- Supabase 2.45.4 staat in lib/ (uit npm), niet meer van esm.sh.
+- Content-Security-Policy in index.html. Nieuwe externe dienst of andere scriptversie? Daar toevoegen.
+- pdf.js: isEvalSupported uit (bekend lek in 3.11.174).
+- Nog open: SheetJS 0.20.3 (bestand van gebruiker nodig; 0.18.5 draait nog) en Chart.js, JSZip, pdf.js, Tesseract lokaal of met integrity-hashes.

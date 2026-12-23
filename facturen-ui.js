@@ -14,17 +14,17 @@ import {
   facturenVan, openstaandSaldo, factuurnummerInGebruik, factuurnummerVervallen, nummerSleutel, dubbeleFactuurnummers, volgendFactuurnummer,
   vindBoeking, koppelBetaling, ontkoppelBetaling,
   ouderdomsanalyse, OUDERDOM_VOLGORDE
-} from './facturen.js?v=20261223a';
-import { esc, fmt, ddmm, bedragUit, leegVlak, isInkomst, isUitgave, weergaveNaam } from './helpers.js?v=20261223a';
-import { downloadModelPdf } from './pdf.js?v=20261223a';
-import { printOpgeslagenFactuur } from './factuurmaker.js?v=20261223a';
-import { state, grootboekNamen, grootboekOptgroepen, BEDRIJFSGEGEVENS } from './storage.js?v=20261223a';
-import { zoekBoekingen } from './search.js?v=20261223a';
-import { openSplitsen } from './splitsen.js?v=20261223a';
-import { vindRelatieOpNaam, vindRelatie, zoekRelaties, maakRelatie, hernoemRelatie, voegRelatiesSamen, herlaadRelaties, bewaarRelatieAdres, relatieNummer, zorgRelatienummer } from './relaties.js?v=20261223a';
-import { maakHerinnering } from './herinnering.js?v=20261223a';
-import { bijlagenVan, voegBonnetjeToe, bonnetjesBeschikbaar } from './bonnetjes.js?v=20261223a';
-import { kiesFactuurUpload, resetFactuurUpload, wachtendFactuurBestand, toonBestaandeBijlage, kiesMeerdereFacturen, overslaanFactuur, leegRij, rij, zetRijUi, volgendeInRij } from './factuurupload.js?v=20261223a';
+} from './facturen.js?v=20261223b';
+import { esc, fmt, ddmm, bedragUit, leegVlak, isInkomst, isUitgave, weergaveNaam } from './helpers.js?v=20261223b';
+import { downloadModelPdf } from './pdf.js?v=20261223b';
+import { printOpgeslagenFactuur } from './factuurmaker.js?v=20261223b';
+import { state, grootboekNamen, grootboekOptgroepen, BEDRIJFSGEGEVENS } from './storage.js?v=20261223b';
+import { zoekBoekingen } from './search.js?v=20261223b';
+import { openSplitsen } from './splitsen.js?v=20261223b';
+import { vindRelatieOpNaam, vindRelatie, zoekRelaties, maakRelatie, hernoemRelatie, voegRelatiesSamen, herlaadRelaties, bewaarRelatieAdres, relatieNummer, zorgRelatienummer } from './relaties.js?v=20261223b';
+import { maakHerinnering } from './herinnering.js?v=20261223b';
+import { bijlagenVan, voegBonnetjeToe, bonnetjesBeschikbaar } from './bonnetjes.js?v=20261223b';
+import { kiesFactuurUpload, resetFactuurUpload, wachtendFactuurBestand, toonBestaandeBijlage, kiesMeerdereFacturen, overslaanFactuur, leegRij, rij, zetRijUi, volgendeInRij } from './factuurupload.js?v=20261223b';
 export { kiesFactuurUpload, kiesMeerdereFacturen, overslaanFactuur };
 
 const el = id => document.getElementById(id);

@@ -8,15 +8,15 @@
 // of × 1,21 als de factuurregel geen btw vermeldt (zoals in Marge).
 // Retouren/crediteringen op de factuur staan als negatieve omzet en tellen als aftrek mee.
 
-import { state } from './storage.js?v=20261223a';
-import { esc, fmt, inkoopTotalen } from './helpers.js?v=20261223a';
-import { lopendJaar } from './jaren.js?v=20261223a';
-import { leesBestellingen } from './bol.js?v=20261223a';
-import { leesBolFacturen } from './bol-facturen.js?v=20261223a';
-import { eansVan } from './bolartikelen.js?v=20261223a';
-import { inkopenVan, verkopenVan } from './artikelregels.js?v=20261223a';
-import { bankPrijzenNu, inkoopprijsVan } from './voorraadwaarde.js?v=20261223a';
-import { BOL_BTW } from './marge.js?v=20261223a';
+import { state } from './storage.js?v=20261223b';
+import { esc, fmt, inkoopTotalen } from './helpers.js?v=20261223b';
+import { lopendJaar } from './jaren.js?v=20261223b';
+import { leesBestellingen } from './bol.js?v=20261223b';
+import { leesBolFacturen } from './bol-facturen.js?v=20261223b';
+import { eansVan } from './bolartikelen.js?v=20261223b';
+import { inkopenVan, verkopenVan } from './artikelregels.js?v=20261223b';
+import { bankPrijzenNu, inkoopprijsVan } from './voorraadwaarde.js?v=20261223b';
+import { BOL_BTW } from './marge.js?v=20261223b';
 
 /** Test-haak: levert facturen en bestellingen aan zonder Supabase. */
 export const overzichtTestHaak = { facturen: undefined, bestellingen: undefined };

@@ -11,17 +11,17 @@
 //    op display:none en gaan alleen open via .open. Een eigen regel voor
 //    .modal-overlay zou dat overschrijven en elk venster tegelijk tonen.
 
-import { state, saveTxData, saveHistTxData, blokkeerVergrendeld } from './storage.js?v=20261223a';
-import { fmt } from './helpers.js?v=20261223a';
+import { state, saveTxData, saveHistTxData, blokkeerVergrendeld } from './storage.js?v=20261223b';
+import { fmt } from './helpers.js?v=20261223b';
 import {
   saveToSupabase,
   deleteFromSupabase,
   addToPendingQueue
-} from './supabase-client-v2.js?v=20261223a';
-import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking, facturenVan, isOpenstaand, factuurStatus, restBedrag, isDeelsBetaald } from './facturen.js?v=20261223a';
-import { voegRelatiesSamen, voegNaamToeAlsAlias } from './relaties.js?v=20261223a';
-import { vindRelatie, relatieNummer, vindRelatieOpNaam, zorgRelatieVoorNaam, relatieExtra, bewaarRelatieGegevens, zorgRelatienummer } from './relaties.js?v=20261223a';
-import { txVanJaar, lopendJaar } from './jaren.js?v=20261223a';
+} from './supabase-client-v2.js?v=20261223b';
+import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking, facturenVan, isOpenstaand, factuurStatus, restBedrag, isDeelsBetaald } from './facturen.js?v=20261223b';
+import { voegRelatiesSamen, voegNaamToeAlsAlias } from './relaties.js?v=20261223b';
+import { vindRelatie, relatieNummer, vindRelatieOpNaam, zorgRelatieVoorNaam, relatieExtra, bewaarRelatieGegevens, zorgRelatienummer } from './relaties.js?v=20261223b';
+import { txVanJaar, lopendJaar } from './jaren.js?v=20261223b';
 
 export const veilig = s => String(s ?? '').replace(/[&<>"']/g, c =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

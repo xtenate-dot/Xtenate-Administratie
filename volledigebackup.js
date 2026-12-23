@@ -6,12 +6,12 @@
 // veiligheidskopie (als download én in de cloud) → alles-of-niets terugzetten → schone herlaadbeurt.
 // De SQL staat in volledige_backup.sql en moet één keer in Supabase gedraaid zijn.
 
-import { getClient, heeftClient } from './supabase.js?v=20261223a';
-import { esc } from './helpers.js?v=20261223a';
-import { state, appDataStatus, duwOpenstaandeAppData } from './storage.js?v=20261223a';
-import { wachtrijStatus, syncPendingQueue } from './supabase-client-v2.js?v=20261223a';
-import { noteerBackupGedownload } from './backupstatus.js?v=20261223a';
-import { CLOUD_KOPIE, verwerkHerstelmarkering } from './herstelmarker.js?v=20261223a';
+import { getClient, heeftClient } from './supabase.js?v=20261223b';
+import { esc } from './helpers.js?v=20261223b';
+import { state, appDataStatus, duwOpenstaandeAppData } from './storage.js?v=20261223b';
+import { wachtrijStatus, syncPendingQueue } from './supabase-client-v2.js?v=20261223b';
+import { noteerBackupGedownload } from './backupstatus.js?v=20261223b';
+import { CLOUD_KOPIE, verwerkHerstelmarkering } from './herstelmarker.js?v=20261223b';
 
 const SOORT = 'xtenate-volledige-backup';
 const MELDING = 'xtenate_herstel_melding';

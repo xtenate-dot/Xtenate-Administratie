@@ -2,12 +2,12 @@
 // Foto's worden met OCR gelezen, pdf's met pdf.js (en bij een gescande pdf ook met OCR). Daarmee worden
 // de velden alvast ingevuld; jij controleert en drukt op Opslaan. Niets verlaat de browser.
 
-import { state } from './storage.js?v=20261223a';
-import { leesBon, leesFoto, laadTesseract } from './bonnetscan.js?v=20261223a';
-import { bijlagenVan, bijlageBlob } from './bonnetjes.js?v=20261223a';
-import { esc, fmt } from './helpers.js?v=20261223a';
-import { aiAan, aiKlaar } from './ai.js?v=20261223a';
-import { leesMetAiNaToestemming, leesDocumentMetAi, aiSamenvattingHtml, zelfdeNaam } from './aiscan.js?v=20261223a';
+import { state } from './storage.js?v=20261223b';
+import { leesBon, leesFoto, laadTesseract } from './bonnetscan.js?v=20261223b';
+import { bijlagenVan, bijlageBlob } from './bonnetjes.js?v=20261223b';
+import { esc, fmt } from './helpers.js?v=20261223b';
+import { aiAan, aiKlaar } from './ai.js?v=20261223b';
+import { leesMetAiNaToestemming, leesDocumentMetAi, aiSamenvattingHtml, zelfdeNaam } from './aiscan.js?v=20261223b';
 
 const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
 const PDFWORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -88,7 +88,7 @@ function laadScript(src) {
 async function leesPdf(f, voortgang) {
   if (!window.pdfjsLib) await laadScript(PDFJS);
   window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFWORKER;
-  const pdf = await window.pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise;
+  const pdf = await window.pdfjsLib.getDocument({ data: await f.arrayBuffer(), isEvalSupported: false }).promise;
   let tekst = '';
   for (let p = 1; p <= Math.min(pdf.numPages, 3); p++) {
     const pagina = await pdf.getPage(p);

@@ -4,7 +4,7 @@
 // Alle foutafhandeling rond het verbinden zit hier, zodat de rest van de app
 // alleen met een werkende client of met een duidelijke melding te maken heeft.
 
-import { SESSIE_SLEUTEL, SUPABASE_LIB, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, configProbleem, isGeconfigureerd } from './config.js?v=20261223a';
+import { SESSIE_SLEUTEL, SUPABASE_LIB, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, configProbleem, isGeconfigureerd } from './config.js?v=20261223b';
 
 let client = null;
 let bezig = null;
@@ -19,16 +19,16 @@ export class VerbindingsFout extends Error {
 }
 
 /**
- * Haalt de bibliotheek op. Eerst wordt gekeken of hij al op de pagina staat
- * (bijvoorbeeld omdat je hem zelf meelevert); anders wordt hij van de CDN
- * geladen. Zonder internet lukt dat laatste niet, en dat moet een nette
- * melding geven in plaats van een lege pagina.
+ * Haalt de bibliotheek op. Staat hij al op de pagina, dan wordt die gebruikt;
+ * anders wordt het meegeleverde bestand uit lib/ geladen. Dat bestand zet
+ * zichzelf op window.supabase.
  */
 async function haalBibliotheek() {
   if (window.supabase?.createClient) return window.supabase.createClient;
   try {
-    const module = await import(/* @vite-ignore */ SUPABASE_LIB);
-    return module.createClient;
+    await import(/* @vite-ignore */ SUPABASE_LIB);
+    if (!window.supabase?.createClient) throw new Error('createClient ontbreekt');
+    return window.supabase.createClient;
   } catch (e) {
     throw new VerbindingsFout(
       'De Supabase-bibliotheek kon niet worden geladen. Controleer je internetverbinding en probeer het opnieuw.', e);
