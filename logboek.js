@@ -41,7 +41,7 @@ export function logGebeurtenis(soort, actie, tekst) {
 }
 
 const ACTIE = { create: 'toegevoegd', update: 'gewijzigd', delete: 'verwijderd' };
-const SOORT = { boeking: 'Boeking', hnvi: 'HNVI-lot', cover: 'Voorraadartikel' };
+const SOORT = { boeking: 'Boeking', hnvi: 'Veilingkavel', cover: 'Voorraadartikel' };
 
 /** Voor de wachtrij die alle wijzigingen aan boekingen, loten en artikelen passeert. */
 export function logWachtrijWijziging(operation, item, soortHint) {
@@ -56,11 +56,11 @@ export function logWachtrijWijziging(operation, item, soortHint) {
 }
 
 const INSTELLING = {
-  marge: 'Marge-berekening', kanalen: 'Verkoopkanalen', filament: 'Filament', veiling_kosten: 'Extra kosten veiling', bol_maandcijfers: 'Bol-maandcijfers', kostenplaats: 'Kostenplaatsen', btw_verlegd: 'Btw verlegd / buitenland',
+  marge: 'Marge-berekening', kanalen: 'Verkoopkanalen', filament: 'Grondstoffen', veiling_kosten: 'Extra kosten veiling', bol_maandcijfers: 'Bol-maandcijfers', kostenplaats: 'Kostenplaatsen', btw_verlegd: 'Btw verlegd / buitenland',
   groepen: 'Groepen', grootboek: 'Grootboek', rekeningen: 'Bankrekeningen', facturen: 'Verkoopfacturen', artikelregels: 'Artikelregels',
   factuur_instellingen: 'Factuurinstellingen', controle_instellingen: 'Controle-instellingen', btw_instellingen: 'Btw-instellingen',
   bedrijfsgegevens: 'Bedrijfsgegevens', km_instellingen: 'Kilometerinstellingen', ritten: 'Ritten', voorraad: 'Voorraad',
-  uren: 'Uren', activa: 'Activa', veiling: 'Artikelvoorraad (Excel)', hnvi_datums: 'HNVI-verkoopdatums', hnvi_extra: 'HNVI-gegevens',
+  uren: 'Uren', activa: 'Activa', veiling: 'Artikelvoorraad (Excel)', hnvi_datums: 'Verkoopdatums veilingkavels', hnvi_extra: 'Gegevens veilingkavels',
   relatie_extra: 'Relatiegegevens', vergrendeld: 'Vergrendelde jaren'
 };
 export function logInstelling(sleutel) {

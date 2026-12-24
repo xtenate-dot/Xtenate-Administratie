@@ -1,16 +1,16 @@
 // hnvi.js — HNVI/Xtenate voorraadbeheer, inclusief AI-factuurimport.
 
-import { bedragUit, ddmm, esc, fmt, leegVlak } from './helpers.js?v=20261223c';
-import { maakSorteerbaar } from './tables.js?v=20261223c';
-import { vraagAi, leesJson, bestandBlok, zorgVoorAi } from './ai.js?v=20261223c';
-import { saveHnviData, state } from './storage.js?v=20261223c';
+import { bedragUit, ddmm, esc, fmt, leegVlak } from './helpers.js?v=20261224a';
+import { maakSorteerbaar } from './tables.js?v=20261224a';
+import { vraagAi, leesJson, bestandBlok, zorgVoorAi } from './ai.js?v=20261224a';
+import { saveHnviData, state } from './storage.js?v=20261224a';
 
 /** Globaal boekjaar vertaald naar het hnvi-filter: 'all' betekent hier ''. */
 const hnviJaar = () => (state.huidigJaar === 'all' ? '' : (state.huidigJaar || ''));
-import { splitsLoten, lotAantal, lotVerkochtStuks } from './hnvilot.js?v=20261223c';
-import { saveHnviToSupabase, deleteFromSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261223c';
-import { downloadModelPdf } from './pdf.js?v=20261223c';
-import { renderVeilingVergelijk } from './hnvi-veilingen.js?v=20261223c';
+import { splitsLoten, lotAantal, lotVerkochtStuks } from './hnvilot.js?v=20261224a';
+import { saveHnviToSupabase, deleteFromSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261224a';
+import { downloadModelPdf } from './pdf.js?v=20261224a';
+import { renderVeilingVergelijk } from './hnvi-veilingen.js?v=20261224a';
 
 /** De loten zoals ze nu op het scherm staan: status- en jaarfilter meegenomen. */
 function zichtbareLoten() {
@@ -68,7 +68,7 @@ export function exporteerHnviPdf() {
 
   rijen.push({
     vet: true, streep: true,
-    cellen: ['Totaal', `${loten.length} loten`, '', fmt(totInkoop), '', fmt(totVerkoop),
+    cellen: ['Totaal', `${loten.length} kavels`, '', fmt(totInkoop), '', fmt(totVerkoop),
              (resultaat >= 0 ? '+' : '\u2013') + fmt(Math.abs(resultaat)), '']
   });
 
@@ -86,10 +86,10 @@ export function exporteerHnviPdf() {
     blokken: [
       { type: 'tabel', kolommen, rijen },
       { type: 'kop', tekst: 'Samenvatting' },
-      { type: 'regel', label: `Inkoopwaarde nog op voorraad (${inVoorraad.length} loten)`, bedrag: waardeVoorraad },
-      { type: 'regel', label: `Opbrengst verkochte loten (${aantalVerkocht} loten)`, bedrag: totVerkoop },
-      { type: 'regel', label: 'Resultaat op verkochte loten', bedrag: resultaat, totaal: true },
-      { type: 'voet', tekst: 'Het resultaat is de opbrengst min de inkoopprijs van alleen de loten die verkocht zijn. Loten die nog op voorraad liggen tellen daar niet in mee; die staan als voorraadwaarde op de balans.' }
+      { type: 'regel', label: `Inkoopwaarde nog op voorraad (${inVoorraad.length} kavels)`, bedrag: waardeVoorraad },
+      { type: 'regel', label: `Opbrengst verkochte kavels (${aantalVerkocht} kavels)`, bedrag: totVerkoop },
+      { type: 'regel', label: 'Resultaat op verkochte kavels', bedrag: resultaat, totaal: true },
+      { type: 'voet', tekst: 'Het resultaat is de opbrengst min de inkoopprijs van alleen de kavels die verkocht zijn. Kavels die nog op voorraad liggen tellen daar niet in mee; die staan als voorraadwaarde op de balans.' }
     ]
   }, jaar ? `Veiling_${jaar}.pdf` : 'Veiling_alle_jaren.pdf');
 }
@@ -122,11 +122,11 @@ export function renderHNVI() {
     : null;
   const periodeLabel = jaar ? jaar : 'alle jaren';
   document.getElementById('hnvi-metrics').innerHTML = `
-    <div class="metric"><div class="lbl">In voorraad</div><div class="val">${vrd.length} loten</div></div>
+    <div class="metric"><div class="lbl">In voorraad</div><div class="val">${vrd.length} ${vrd.length === 1 ? 'kavel' : 'kavels'}</div></div>
     <div class="metric"><div class="lbl">Totaal inkoop</div><div class="val neg">${fmt(totInkoop)}</div><div class="sub">${periodeLabel}</div></div>
-    <div class="metric"><div class="lbl">Totaal verkoop</div><div class="val pos">${fmt(totVerkoop)}</div><div class="sub">${vktJaar.length} loten · ${periodeLabel}</div></div>
+    <div class="metric"><div class="lbl">Totaal verkoop</div><div class="val pos">${fmt(totVerkoop)}</div><div class="sub">${vktJaar.length} ${vktJaar.length === 1 ? 'kavel' : 'kavels'} · ${periodeLabel}</div></div>
     <div class="metric"><div class="lbl">Winst / verlies</div><div class="val ${winst>=0?'pos':'neg'}">${winst>=0?'+':''}${fmt(winst)}</div></div>
-    <div class="metric"><div class="lbl">Gem. marge</div><div class="val ${avg==null?'muted':avg>=0?'pos':'neg'}">${avg==null?'—':avg+'%'}</div><div class="sub">${metInkoop.length} loten met inkoopprijs</div></div>`;
+    <div class="metric"><div class="lbl">Gem. marge</div><div class="val ${avg==null?'muted':avg>=0?'pos':'neg'}">${avg==null?'—':avg+'%'}</div><div class="sub">${metInkoop.length} ${metInkoop.length === 1 ? 'kavel' : 'kavels'} met inkoopprijs</div></div>`;
 
   // Reset checkboxes
   const deleteBtn = document.getElementById('hnvi-delete-btn');
@@ -171,9 +171,9 @@ export function renderHNVI() {
       </td>
     </tr>`;
   }).join('') : `<tr data-geen-sort="1"><td colspan="8">${leegVlak(
-      state.HNVI_LOTS.length ? 'Geen loten binnen deze filters' : 'Nog geen loten toegevoegd',
-      state.HNVI_LOTS.length ? 'Kies een ander jaar of een andere status.' : 'Voeg een lot toe of lees een HNVI-factuur in.',
-      '<button class="btn" onclick="openHNVIModal()">Lot toevoegen</button>')}</td></tr>`;
+      state.HNVI_LOTS.length ? 'Geen kavels binnen deze filters' : 'Nog geen kavels toegevoegd',
+      state.HNVI_LOTS.length ? 'Kies een ander jaar of een andere status.' : 'Voeg een kavel toe of lees een HNVI-factuur in.',
+      '<button class="btn" onclick="openHNVIModal()">Kavel toevoegen</button>')}</td></tr>`;
 
   maakSorteerbaar(document.getElementById('tbl-hnvi'));
   renderVeilingVergelijk();
@@ -191,7 +191,7 @@ export function berekenHNVIInkoop() {
 
 export function openHNVIModal() {
   state.hnviSellId = null;
-  document.getElementById('hnvi-modal-title').textContent = 'Lot toevoegen';
+  document.getElementById('hnvi-modal-title').textContent = 'Kavel toevoegen';
   document.getElementById('hn-save-btn').textContent = 'Opslaan';
   document.getElementById('hn-d').value = state.hnviLaatsteDatum;
   document.getElementById('hn-bod').value = '';
@@ -294,7 +294,7 @@ export async function saveHNVI() {
 }
 
 export async function wisHNVIVerkoop(id) {
-  if (!window.confirm('Verkoopbedrag verwijderen en lot terug op voorraad zetten?')) return;
+  if (!window.confirm('Verkoopbedrag verwijderen en kavel terug op voorraad zetten?')) return;
   const gewijzigd = state.HNVI_LOTS.find(i => String(i.id)===String(id));
   if (!gewijzigd) return;
   
@@ -316,7 +316,7 @@ export async function wisHNVIVerkoop(id) {
 export async function verwijderHNVIItem(key) {
   console.log(`🗑️  verwijderHNVIItem called: key=${key}`);
   
-  if (!window.confirm('Dit lot verwijderen?')) {
+  if (!window.confirm('Deze kavel verwijderen?')) {
     console.log('Verwijdering geannuleerd');
     return;
   }
@@ -464,9 +464,9 @@ function beoordeelFacturen(items, bestaand) {
     const zonderNummer = bekend.filter(l => !nrSleutel(l.factuur));
     const alle = aantalBekend(g.regels, bekend);
     const los = aantalBekend(g.regels, nr ? zonderNummer : bekend);
-    if (nr && bekend.some(l => nrSleutel(l.factuur) === nr)) g.reden = `factuurnummer ${g.factuur} staat al bij je loten`;
-    else if (alle === g.regels.length) g.reden = 'alle regels staan al bij je loten (zelfde datum, omschrijving en bedrag)';
-    else if (los) g.reden = `${los} van ${g.regels.length} regels lijken al bij je loten te staan`;
+    if (nr && bekend.some(l => nrSleutel(l.factuur) === nr)) g.reden = `factuurnummer ${g.factuur} staat al bij je kavels`;
+    else if (alle === g.regels.length) g.reden = 'alle regels staan al bij je kavels (zelfde datum, omschrijving en bedrag)';
+    else if (los) g.reden = `${los} van ${g.regels.length} regels lijken al bij je kavels te staan`;
     if (!g.reden) bekend.push(...g.regels.map(r => ({ datum: r.datum, omschr: r.omschrijving, inkoop: r.inkoop, factuur: r.factuur })));
   }
   return groepen;

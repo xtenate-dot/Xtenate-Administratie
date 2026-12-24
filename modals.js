@@ -1,6 +1,6 @@
 // modals.js — beheer-acties: Excel-import, cloud sync, API-sleutel, data wissen.
 
-import { renderHome } from './dashboard.js?v=20261223c';
+import { renderHome } from './dashboard.js?v=20261224a';
 
 // De omzetrekeningen. Deze stond eerder binnen `reader.onload`, maar wordt ook
 // door `bevestigImport` gebruikt — een andere functie, dus een ander bereik.
@@ -11,12 +11,12 @@ import {
   HIST_TX_DEFAULT, HOME_TOTALS, HOME_TOTALS_DEFAULT, MAAND_SALDOS, normaliseerVoorraad, save,
   saveCoversData, saveHnviData, pasHnviDatumsToe, pasHnviExtraToe, saveTxData, state, voegJaarcijfersToe, rekeningNamen
   , blokkeerVergrendeld
-} from './storage.js?v=20261223c';
-import { bevestig, meld } from './dialoog.js?v=20261223c';
-import { telAlles, wisAlles } from './wisalles.js?v=20261223c';
-import { maakHerstelpunt } from './herstelpunt.js?v=20261223c';
-import { isTxJaar, jaarVan } from './jaren.js?v=20261223c';
-import { addToPendingQueue, deleteFromSupabase, previewWisJaren, vervangBoekingenInSupabase, wisJarenInSupabase } from './supabase-client-v2.js?v=20261223c';
+} from './storage.js?v=20261224a';
+import { bevestig, meld } from './dialoog.js?v=20261224a';
+import { telAlles, wisAlles } from './wisalles.js?v=20261224a';
+import { maakHerstelpunt } from './herstelpunt.js?v=20261224a';
+import { isTxJaar, jaarVan } from './jaren.js?v=20261224a';
+import { addToPendingQueue, deleteFromSupabase, previewWisJaren, vervangBoekingenInSupabase, wisJarenInSupabase } from './supabase-client-v2.js?v=20261224a';
 
 // Leest het "Per Periode"-tabblad (indien aanwezig): een pivot-overzicht per grootboekrekening
 // met een kolom "Totaal" voor het hele boekjaar. Dit is de brontabel van de boekhouding zelf,
@@ -563,8 +563,8 @@ function toonImportPreview() {
          ${plan.voorraadVervangen ? `<tr><td class="muted">Voorraad wordt vervangen</td>
              <td class="${plan.voorraadVervangen.naar < plan.voorraadVervangen.van ? 'neg' : ''}">
              ${plan.voorraadVervangen.van} → ${plan.voorraadVervangen.naar} artikelen</td></tr>` : ''}
-         ${plan.lotenVervangen ? `<tr><td class="muted">HNVI-loten worden vervangen</td>
-             <td>${plan.lotenVervangen.van} → ${plan.lotenVervangen.naar} loten</td></tr>` : ''}
+         ${plan.lotenVervangen ? `<tr><td class="muted">Veilingkavels worden vervangen</td>
+             <td>${plan.lotenVervangen.van} → ${plan.lotenVervangen.naar} kavels</td></tr>` : ''}
          <tr><td class="muted">Datums buiten hun eigen jaar</td>
              <td class="${plan.buitenJaar.length ? 'neg' : 'pos'}">${plan.buitenJaar.length}
              ${plan.buitenJaar.length ? `<br><span class="muted">${_esc(plan.buitenJaar.slice(0,5).map(t => t.datum + ' ' + (t.naam||'')).join(' · '))}</span>` : ''}</td></tr>
@@ -805,10 +805,10 @@ export async function bevestigImport() {
         `✅ <strong>${p.ccCount}</strong> creditkaart boekingen ingelezen<br>` +
         (p.ccStortingen > 0 ? `✅ <strong>${p.ccStortingen}</strong> gekoppelde privé stortingen aangemaakt (€ ${p.ccStortingBedrag.toFixed(2)})<br>` : '') +
         (saldoCount > 0 ? `✅ <strong>${saldoCount}</strong> maandsaldos ingelezen<br>` : '') +
-        (p.lotCount > 0 ? `✅ <strong>${p.lotCount}</strong> HNVI-loten ingelezen<br>` : '') +
-        (p.newCovers.length > 0 ? `✅ <strong>${p.coverCount}</strong> covers artikelen ingelezen<br>` : '') +
+        (p.lotCount > 0 ? `✅ <strong>${p.lotCount}</strong> veilingkavels ingelezen<br>` : '') +
+        (p.newCovers.length > 0 ? `✅ <strong>${p.coverCount}</strong> voorraadartikelen ingelezen<br>` : '') +
         (perPeriodeTotals ? `✅ Jaartotalen (omzet/kosten/privé) ingelezen uit "Per Periode" — dit is nu leidend voor de Home-cijfers van dit jaar<br>` : `⚠️ Geen "Per Periode" tabblad gevonden — Home-cijfers worden voor dit jaar nog berekend uit losse boekingen<br>`) +
-        `<br>Je data is opgeslagen. HNVI-loten blijven bewaard.`;
+        `<br>Je data is opgeslagen. Veilingkavels blijven bewaard.`;
       document.getElementById('import-actions').style.display = 'flex';
 
 
@@ -933,7 +933,7 @@ export async function doWis() {
   const ok = await bevestig({
     titel: 'Data van ' + jaren.join(', ') + ' wissen?',
     tekst: 'De boekingen van deze jaren worden verwijderd, in de cloud én in deze browser. Dit kan niet ongedaan gemaakt worden.' +
-      (wistVoorraad ? '<ul><li><b>2026 aanvinken wist ook al je voorraadartikelen</b>, met hun geschiedenis over alle jaren.</li><li>HNVI-loten blijven altijd bewaard.</li></ul>' : ''),
+      (wistVoorraad ? '<ul><li><b>2026 aanvinken wist ook al je voorraadartikelen</b>, met hun geschiedenis over alle jaren.</li><li>Veilingkavels blijven altijd bewaard.</li></ul>' : ''),
     knop: 'Ja, wissen', gevaar: true
   });
   if (!ok) return;
@@ -975,7 +975,7 @@ export async function doWis() {
       state.COVERS = [];
       state.nxtTx = 200; state.nxtCover = 100;
       saveTxData(); saveCoversData();
-      wisLog.push(`2026 gewist (${cloud.boekingenVerwijderd} boekingen, ${cloud.voorraadVerwijderd} artikelen — HNVI/Xtenate-loten blijven bewaard)`);
+      wisLog.push(`2026 gewist (${cloud.boekingenVerwijderd} boekingen, ${cloud.voorraadVerwijderd} artikelen — veilingkavels blijven bewaard)`);
     }
 
     const histJaren = jaren.filter(j => j !== '2026');

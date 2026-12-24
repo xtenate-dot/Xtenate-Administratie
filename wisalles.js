@@ -7,12 +7,12 @@
 // Blijft bewust staan: de bankkoppeling zelf (bank_koppelingen), de nachtelijke cloud-back-ups
 // (cloud_backups), het logboek, je login en je weergave-instellingen (thema, stijl, menu).
 
-import { getClient, heeftClient } from './supabase.js?v=20261223c';
-import { pendingQueue } from './supabase-client-v2.js?v=20261223c';
+import { getClient, heeftClient } from './supabase.js?v=20261224a';
+import { pendingQueue } from './supabase-client-v2.js?v=20261224a';
 
 // Volgorde: kinderen vóór ouders waar dat uitmaakt; app_data en instellingen als laatste.
 export const CLOUD_TABELLEN = [
-  ['boekingen', 'boekingen'], ['hnvi_loten', 'HNVI-loten'], ['voorraadstanden', 'voorraadstanden'], ['voorraadartikelen', 'voorraadartikelen'],
+  ['boekingen', 'boekingen'], ['hnvi_loten', 'Veilingkavels'], ['voorraadstanden', 'voorraadstanden'], ['voorraadartikelen', 'voorraadartikelen'],
   ['productgroepen', 'productgroepen'], ['relaties', 'relaties'], ['bonnetjes', 'bonnetjes'], ['bank_inbox', 'bankregels in de inbox'],
   ['controle_negeer', 'genegeerde controlepunten'], ['bol_bestellingen', 'Bol-bestellingen'], ['bol_facturen', 'Bol-facturen'],
   ['bol_retouren', 'Bol-retouren'], ['instellingen', 'instellingen'], ['app_data', 'lijsten en instellingen']

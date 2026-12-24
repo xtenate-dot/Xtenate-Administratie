@@ -1,7 +1,7 @@
 // excel-ui.js — het venster rond de Excel-export.
 
-import { beschikbareJaren, exportSamenvatting, exporteerNaarExcel } from './export.js?v=20261223c';
-import { lopendJaar } from './jaren.js?v=20261223c';
+import { beschikbareJaren, exportSamenvatting, exporteerNaarExcel } from './export.js?v=20261224a';
+import { lopendJaar } from './jaren.js?v=20261224a';
 
 const el = id => document.getElementById(id);
 
@@ -20,9 +20,9 @@ export function toonExportSamenvatting() {
   const jaar = el('export-jaar').value;
   const s = exportSamenvatting(jaar);
   el('export-samenvatting').innerHTML = s.boekingen === 0
-    ? `<div class="alert alert-warn">Er staan geen boekingen in ${jaar}. Het bestand bevat dan alleen je voorraad en loten.</div>`
+    ? `<div class="alert alert-warn">Er staan geen boekingen in ${jaar}. Het bestand bevat dan alleen je voorraad en kavels.</div>`
     : `<div class="alert alert-info">
-        <div>${s.maanden} maandbladen · ${s.bank} bankboekingen · ${s.creditkaart} creditkaartboekingen · ${s.artikelen} artikelen · ${s.loten} HNVI-loten</div>
+        <div>${s.maanden} maandbladen · ${s.bank} bankboekingen · ${s.creditkaart} creditkaartboekingen · ${s.artikelen} artikelen · ${s.loten} veilingkavels</div>
       </div>`;
 }
 

@@ -7,8 +7,8 @@
 // van die soort (pagina Filament) alleen gelezen als schatting. Er wordt niets teruggeschreven.
 // De opzet en de formules komen uit het bestand "Winst / kostprijsberekening".
 
-import { state, bewaarMarge } from './storage.js?v=20261223c';
-import { filamentPrijsPerGram } from './filament.js?v=20261223c';
+import { state, bewaarMarge } from './storage.js?v=20261224a';
+import { filamentPrijsPerGram } from './filament.js?v=20261224a';
 
 export const KANALEN = {
   nl:  { naam: 'Bol.com Nederland',        kort: 'Bol NL',  soort: 'bol' },
@@ -89,7 +89,7 @@ export function standaardMarge() {
         ]
       },
       {
-        id: 'p3', naam: 'Helm Mascotte', stuks: 1, verpakking: 'Postdoos (XS)',
+        id: 'p3', naam: 'Voorbeeldproduct', stuks: 1, verpakking: 'Postdoos (XS)',
         extras: true, perRit: 1, methode: 'Pakket', gram: 0, uur: 0,
         regels: [
           { id: 'r6',  kanaal: 'nl',  variant: 'Zonder licht', verzending: 'zelf', prijs: 24.95, inkoop: 7,   kosten: 3.94, staffels: [
@@ -350,7 +350,7 @@ export function voegProductRijToe(productId, lijst) {
   werkBij(d => {
     const l = lijstVan(d, productId, lijst); if (!l) return;
     l.push(lijst === 'filamenten'
-      ? { id: nieuwId('f'), naam: 'Filament', gram: 0, rolPrijs: nr(d.kosten.print?.rolPrijs), rolGram: nr(d.kosten.print?.rolGram) || 1000 }
+      ? { id: nieuwId('f'), naam: 'Grondstof', gram: 0, rolPrijs: nr(d.kosten.print?.rolPrijs), rolGram: nr(d.kosten.print?.rolGram) || 1000 }
       : { id: nieuwId('m'), naam: 'Materiaal', bedrag: 0 });
   });
 }

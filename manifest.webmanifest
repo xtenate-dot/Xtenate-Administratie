@@ -1,6 +1,6 @@
 {
-  "name": "Xtenate Administratie",
-  "short_name": "Xtenate",
+  "name": "Administratie",
+  "short_name": "Administratie",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

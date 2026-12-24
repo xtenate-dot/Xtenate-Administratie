@@ -586,3 +586,9 @@ Wens van de gebruiker: een eigen blok "Dagboeken" waarin hij zelf dagboeken kan 
 - CDN's uit de Content-Security-Policy, behalve twee paden op cdn.jsdelivr.net: tesseract.js-core@v5.1.1 en @tesseract.js-data (bonnetjes lezen).
 - Integrity-hashes niet meer nodig voor de eigen bestanden.
 - Nog open: Tesseract-rekenkern en taalbestanden eventueel ook lokaal (extra download, toestemming nodig).
+
+## v20261224a — algemene benamingen
+- Alleen schermtekst: Veilingpartijen/kavels, Veiling-import (Excel), Grondstoffen, inkoop handelsvoorraad; bedrijfsnaam uit factuurinstellingen (merk.js).
+- Ongewijzigd: tabellen, variabelen, rekeningnummers, opslagsleutels, back-upformaat, bankregels, AI-instructies, opgeslagen urencategorie.
+- "HNVI" staat alleen nog bij het inlezen van de HNVI-factuur.
+- Nog open: e-mails in Supabase-functies, app-iconen (letter X).

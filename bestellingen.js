@@ -4,11 +4,11 @@
 // en stelt een artikel voor. Je ziet eerst een voorbeeld; pas na "Verwerk" ontstaan de inkoopregels, op precies
 // dezelfde manier als bij "Inkoop verwerken" (txId, bedrag uit de bank). Er verandert niets aan de bank zelf.
 
-import { state } from './storage.js?v=20261223c';
-import { esc, fmt } from './helpers.js?v=20261223c';
-import { lopendJaar } from './jaren.js?v=20261223c';
-import { saveArtikelRegels } from './storage.js?v=20261223c';
-import { inkoopBetalingen, toonVenster, regelsVanTx, verwerkVoorraadVerschil, naInkoopWijziging, nieuwId, artikelVan, r2, artikelRegelsLijst } from './artikelregels.js?v=20261223c';
+import { state } from './storage.js?v=20261224a';
+import { esc, fmt } from './helpers.js?v=20261224a';
+import { lopendJaar } from './jaren.js?v=20261224a';
+import { saveArtikelRegels } from './storage.js?v=20261224a';
+import { inkoopBetalingen, toonVenster, regelsVanTx, verwerkVoorraadVerschil, naInkoopWijziging, nieuwId, artikelVan, r2, artikelRegelsLijst } from './artikelregels.js?v=20261224a';
 
 const MAP_KEY = 'xtenate_bestel_artikel';
 const DAG = 86400000;
@@ -117,13 +117,13 @@ export function openBestellingenImport() {
   rijen = []; fouten = [];
   toonVenster(`
     <div class="pm-kop"><div><h3 style="margin:0">Bestellingen importeren</h3>
-      <div class="pm-sub">AliExpress en Alibaba naast je bankbetalingen en artikelen leggen</div></div>
+      <div class="pm-sub">Bestellingen van je leverancier naast je bankbetalingen en artikelen leggen</div></div>
       <button type="button" class="pm-kruis" data-ar-sluit aria-label="Sluiten">×</button></div>
     <div class="pm-inhoud">
       <p class="muted" style="font-size:14px;margin:0 0 8px">Plak hieronder één bestelling per regel, gescheiden door <b>;</b> of een tab (bijvoorbeeld uit Excel):<br>
         <code>datum; bestelnummer; product; aantal; totaalbedrag</code> en eventueel als zesde kolom de naam van het artikel<br>
-        Bijvoorbeeld: <code>02-12-2026; 3078568939856378; Motorhelmhoezen cartoon; 4; 65,01</code>. Een bedrag in dollars (<code>USD 16,90</code>) mag ook; dan kies je zelf de betaling.</p>
-      <textarea id="bi-invoer" rows="9" style="width:100%;font-family:monospace;font-size:13px" placeholder="02-12-2026; 3078568939856378; Motorhelmhoezen cartoon; 4; 65,01">${esc(invoer)}</textarea>
+        Bijvoorbeeld: <code>02-12-2026; 3078568939856378; Telefoonhoezen zwart; 4; 65,01</code>. Een bedrag in dollars (<code>USD 16,90</code>) mag ook; dan kies je zelf de betaling.</p>
+      <textarea id="bi-invoer" rows="9" style="width:100%;font-family:monospace;font-size:13px" placeholder="02-12-2026; 3078568939856378; Telefoonhoezen zwart; 4; 65,01">${esc(invoer)}</textarea>
       <p class="muted" style="font-size:13px;margin:8px 0 0">Er wordt nog niets opgeslagen. Je ziet eerst een voorbeeld met de gevonden betaling en het voorgestelde artikel.</p>
     </div>
     <div class="pm-voet"><button type="button" class="btn" data-ar-sluit>Annuleren</button>

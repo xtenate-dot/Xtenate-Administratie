@@ -5,11 +5,11 @@
 // download je er een als bestand. De back-ups zelf worden alleen door de database
 // gemaakt (functie maak_cloud_backup); de app kan ze lezen en verwijderen, niet vervalsen.
 
-import { getClient, heeftClient } from './supabase.js?v=20261223c';
-import { esc } from './helpers.js?v=20261223c';
-import { state } from './storage.js?v=20261223c';
-import { wachtrijStatus } from './supabase-client-v2.js?v=20261223c';
-import { rondHerstelAf } from './volledigebackup.js?v=20261223c';
+import { getClient, heeftClient } from './supabase.js?v=20261224a';
+import { esc } from './helpers.js?v=20261224a';
+import { state } from './storage.js?v=20261224a';
+import { wachtrijStatus } from './supabase-client-v2.js?v=20261224a';
+import { rondHerstelAf } from './volledigebackup.js?v=20261224a';
 
 const el = id => document.getElementById(id);
 const nl = iso => new Date(iso).toLocaleString('nl-NL', { dateStyle: 'short', timeStyle: 'short' });
@@ -37,7 +37,7 @@ export const dagenSindsCloudBackup = () =>
 
 const aantalTekst = a => {
   const n = a || {};
-  return `${n.boekingen ?? 0} boekingen · ${n.hnvi_loten ?? 0} loten · ${n.app_data ?? 0} lijsten en instellingen (o.a. voorraad, facturen)`;
+  return `${n.boekingen ?? 0} boekingen · ${n.hnvi_loten ?? 0} kavels · ${n.app_data ?? 0} lijsten en instellingen (o.a. voorraad, facturen)`;
 };
 
 export function cloudBackupBlok() {
@@ -140,9 +140,9 @@ export async function vraagTerugzetten(id) {
     <div class="pm-kop"><div><h3>Terugzetten naar ${esc(nl(b.gemaakt))}</h3><p class="pm-sub">${b.reden === 'nacht' ? 'Automatische back-up' : b.reden === 'veiligheid' ? 'Veiligheidskopie van vlak voor een herstel' : 'Handmatige back-up'}</p></div><button class="pm-kruis" onclick="sluitTerugzetten()" aria-label="Sluiten">×</button></div>
     <div class="pm-inhoud" style="padding:16px 20px;font-size:14px">
       <table class="tbl-compact" style="width:100%;margin-bottom:12px"><thead><tr><th></th><th style="text-align:right">Nu</th><th style="text-align:right">Na terugzetten</th></tr></thead><tbody>
-        ${rij('Boekingen', nu.boekingen, a.boekingen)}${rij('HNVI-loten', nu.hnvi_loten, a.hnvi_loten)}${rij('Relaties', nu.relaties, a.relaties)}
+        ${rij('Boekingen', nu.boekingen, a.boekingen)}${rij('Veilingkavels', nu.hnvi_loten, a.hnvi_loten)}${rij('Relaties', nu.relaties, a.relaties)}
         <tr><td>Lijsten en instellingen (o.a. voorraad, facturen)</td><td style="text-align:right">—</td><td style="text-align:right">${a.app_data ?? 0}</td></tr></tbody></table>
-      <p>Alles wat je sinds ${esc(nl(b.gemaakt))} hebt toegevoegd of aangepast in boekingen, loten, voorraad, relaties, instellingen en facturen verdwijnt. Bonnetjes en bijlagen blijven staan.</p>
+      <p>Alles wat je sinds ${esc(nl(b.gemaakt))} hebt toegevoegd of aangepast in boekingen, kavels, voorraad, relaties, instellingen en facturen verdwijnt. Bonnetjes en bijlagen blijven staan.</p>
       <p>Eerst maakt de app een veiligheidskopie van de stand van nu (in deze lijst), zodat je dit kunt terugdraaien. Gaat er iets mis, dan blijft alles zoals het was.</p>
       ${w.vastgelopen ? `<p class="muted">Let op: ${w.vastgelopen} wijzigingen zijn eerder al niet gelukt op te slaan ("niet opgeslagen" bovenin). Die gaan bij het herladen verloren.</p>` : ''}
       ${open ? `<p style="color:var(--semantic-danger-bright)">Er zijn nog ${open} wijzigingen die niet zijn opgeslagen. Wacht tot alles is opgeslagen en probeer het opnieuw.</p>` : `

@@ -14,17 +14,17 @@ import {
   facturenVan, openstaandSaldo, factuurnummerInGebruik, factuurnummerVervallen, nummerSleutel, dubbeleFactuurnummers, volgendFactuurnummer,
   vindBoeking, koppelBetaling, ontkoppelBetaling,
   ouderdomsanalyse, OUDERDOM_VOLGORDE
-} from './facturen.js?v=20261223c';
-import { esc, fmt, ddmm, bedragUit, leegVlak, isInkomst, isUitgave, weergaveNaam } from './helpers.js?v=20261223c';
-import { downloadModelPdf } from './pdf.js?v=20261223c';
-import { printOpgeslagenFactuur } from './factuurmaker.js?v=20261223c';
-import { state, grootboekNamen, grootboekOptgroepen, BEDRIJFSGEGEVENS } from './storage.js?v=20261223c';
-import { zoekBoekingen } from './search.js?v=20261223c';
-import { openSplitsen } from './splitsen.js?v=20261223c';
-import { vindRelatieOpNaam, vindRelatie, zoekRelaties, maakRelatie, hernoemRelatie, voegRelatiesSamen, herlaadRelaties, bewaarRelatieAdres, relatieNummer, zorgRelatienummer } from './relaties.js?v=20261223c';
-import { maakHerinnering } from './herinnering.js?v=20261223c';
-import { bijlagenVan, voegBonnetjeToe, bonnetjesBeschikbaar } from './bonnetjes.js?v=20261223c';
-import { kiesFactuurUpload, resetFactuurUpload, wachtendFactuurBestand, toonBestaandeBijlage, kiesMeerdereFacturen, overslaanFactuur, leegRij, rij, zetRijUi, volgendeInRij } from './factuurupload.js?v=20261223c';
+} from './facturen.js?v=20261224a';
+import { esc, fmt, ddmm, bedragUit, leegVlak, isInkomst, isUitgave, weergaveNaam } from './helpers.js?v=20261224a';
+import { downloadModelPdf } from './pdf.js?v=20261224a';
+import { printOpgeslagenFactuur } from './factuurmaker.js?v=20261224a';
+import { state, grootboekNamen, grootboekOptgroepen, BEDRIJFSGEGEVENS, uitAdministratie } from './storage.js?v=20261224a';
+import { zoekBoekingen } from './search.js?v=20261224a';
+import { openSplitsen } from './splitsen.js?v=20261224a';
+import { vindRelatieOpNaam, vindRelatie, zoekRelaties, maakRelatie, hernoemRelatie, voegRelatiesSamen, herlaadRelaties, bewaarRelatieAdres, relatieNummer, zorgRelatienummer } from './relaties.js?v=20261224a';
+import { maakHerinnering } from './herinnering.js?v=20261224a';
+import { bijlagenVan, voegBonnetjeToe, bonnetjesBeschikbaar } from './bonnetjes.js?v=20261224a';
+import { kiesFactuurUpload, resetFactuurUpload, wachtendFactuurBestand, toonBestaandeBijlage, kiesMeerdereFacturen, overslaanFactuur, leegRij, rij, zetRijUi, volgendeInRij } from './factuurupload.js?v=20261224a';
 export { kiesFactuurUpload, kiesMeerdereFacturen, overslaanFactuur };
 
 const el = id => document.getElementById(id);
@@ -726,7 +726,7 @@ export function maakAfrondingOngedaanUi() {
 function factuurFooterTekst() {
   const g = BEDRIJFSGEGEVENS;
   if (!g?.naam) {
-    return `Interne kopie uit de Xtenate-administratie, gegenereerd op ${new Date().toLocaleDateString('nl-NL')}.`;
+    return `Interne kopie uit ${uitAdministratie()}, gegenereerd op ${new Date().toLocaleDateString('nl-NL')}.`;
   }
   const delen = [g.naam];
   if (g.adres) delen.push(g.adres);

@@ -9,13 +9,13 @@
 
 import {
   BEGINSALDO_2026, calcIB, isInkomst, isOmzet, isUitgave, teltBij
-} from './helpers.js?v=20261223c';
+} from './helpers.js?v=20261224a';
 import {
   HIST_TX_DEFAULT, HOME_TOTALS, HOME_TOTALS_DEFAULT, MAAND_SALDOS, state,
   grootboekNamen, rekeningNamen
-} from './storage.js?v=20261223c';
-import { verborgenOverzicht } from './negeren.js?v=20261223c';
-import { getClient, leesbareFout } from './supabase.js?v=20261223c';
+} from './storage.js?v=20261224a';
+import { verborgenOverzicht } from './negeren.js?v=20261224a';
+import { getClient, leesbareFout } from './supabase.js?v=20261224a';
 
 const HOOFDREKENING = '1010';
 
@@ -166,7 +166,7 @@ export function diagnoseAlsTekst(d) {
   r.push('');
   r.push('VOORRAAD');
   r.push(`  artikelen ${d.artikelen}, waarvan zonder kostprijs ${d.artikelenZonderKostprijs}`);
-  r.push(`  stuks ${d.stuks}, HNVI-loten ${d.loten}`);
+  r.push(`  stuks ${d.stuks}, veilingkavels ${d.loten}`);
   r.push(`  groepen: ${d.groepen.join(', ')}`);
 
   r.push('');
@@ -405,8 +405,8 @@ export function alsTekst({ plan, totalen, waarschuwingen, regels, inDatabase }) 
   r.push('  Voorraadwaarde artikelen : ' + totalen.voorraadwaardeArtikelen.toFixed(2) +
     ` (${totalen.artikelenZonderKostprijs} zonder kostprijs)`);
   r.push('  Stuks op voorraad        : ' + totalen.voorraadStuks);
-  r.push('  HNVI in voorraad         : ' + totalen.hnviVoorraadwaarde.toFixed(2) +
-    ` (${totalen.hnviInVoorraad} loten)`);
+  r.push('  Veilingpartijen in voorraad         : ' + totalen.hnviVoorraadwaarde.toFixed(2) +
+    ` (${totalen.hnviInVoorraad} kavels)`);
 
   r.push('');
   r.push('STAMGEGEVENS');

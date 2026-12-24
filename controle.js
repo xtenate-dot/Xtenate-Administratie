@@ -8,15 +8,15 @@
 //   'gb:<nr>'  -> die grootboekrekening
 //   'pagina:<naam>' -> die pagina
 
-import { BEGINSALDO_2026, esc, fmt, isPriveBetaaldeKost, teltBij, weergaveNaam } from './helpers.js?v=20261223c';
-import { txVanJaar, isTxJaar, banksaldoTot, lopendJaar } from './jaren.js?v=20261223c';
-import { MAAND_SALDOS, state, grootboekNamen, rekeningNamen } from './storage.js?v=20261223c';
-import { renderAiControle } from './aicontrole.js?v=20261223c';
-import { DREMPEL, vindDuplicaten } from './duplicaten.js?v=20261223c';
+import { BEGINSALDO_2026, esc, fmt, isPriveBetaaldeKost, teltBij, weergaveNaam } from './helpers.js?v=20261224a';
+import { txVanJaar, isTxJaar, banksaldoTot, lopendJaar } from './jaren.js?v=20261224a';
+import { MAAND_SALDOS, state, grootboekNamen, rekeningNamen } from './storage.js?v=20261224a';
+import { renderAiControle } from './aicontrole.js?v=20261224a';
+import { DREMPEL, vindDuplicaten } from './duplicaten.js?v=20261224a';
 import {
   REDEN_LABEL, aantalVerborgen, herstelAlles, herstelControle, herstelMelding,
   isControleUit, isVerborgen, verbergMelding, verborgenOverzicht, zetControleUit
-} from './negeren.js?v=20261223c';
+} from './negeren.js?v=20261224a';
 
 const el = id => document.getElementById(id);
 const HOOFDREKENING = '1010';
@@ -308,35 +308,35 @@ function controlesVoorraad() {
 function controlesHnvi() {
   const uit = [];
   const loten = state.HNVI_LOTS;
-  const naam = l => l.omschr || 'Lot zonder omschrijving';
+  const naam = l => l.omschr || 'Kavel zonder omschrijving';
 
-  uit.push(check('hnvi-inkoop', 'HNVI',
-    'Alle loten hebben een inkoopbedrag',
-    n => `${enkelvoud(n, 'lot', 'loten')} zonder inkoopbedrag`, 'waarschuwing',
+  uit.push(check('hnvi-inkoop', 'Veilingpartijen',
+    'Alle kavels hebben een inkoopbedrag',
+    n => `${enkelvoud(n, 'kavel', 'kavels')} zonder inkoopbedrag`, 'waarschuwing',
     loten.filter(l => !(Number(l.inkoop) > 0))
       .map(l => meld(l.id, { label: naam(l), sub: `inkoop: ${fmt(l.inkoop || 0)}`, ga: `lot:${l.id}` })),
-    'Zonder inkoopbedrag telt een lot niet mee in de voorraadwaarde en kan de marge niet worden berekend.'));
+    'Zonder inkoopbedrag telt een kavel niet mee in de voorraadwaarde en kan de marge niet worden berekend.'));
 
-  uit.push(check('hnvi-verkoopbedrag', 'HNVI',
-    'Verkochte loten hebben een verkoopbedrag',
-    n => `${enkelvoud(n, 'verkocht lot', 'verkochte loten')} zonder verkoopbedrag`, 'fout',
+  uit.push(check('hnvi-verkoopbedrag', 'Veilingpartijen',
+    'Verkochte kavels hebben een verkoopbedrag',
+    n => `${enkelvoud(n, 'verkochte kavel', 'verkochte kavels')} zonder verkoopbedrag`, 'fout',
     loten.filter(l => l.status === 'verkocht' && !(Number(l.verkoop) > 0))
       .map(l => meld(l.id, { label: naam(l), sub: 'staat op verkocht maar zonder bedrag', ga: `lot:${l.id}` })),
-    'Een verkocht lot zonder bedrag verlaagt je omzet en vertekent de marge.'));
+    'Een verkochte kavel zonder bedrag verlaagt je omzet en vertekent de marge.'));
 
-  uit.push(check('hnvi-voorraad-verkoop', 'HNVI',
-    'Loten in voorraad hebben nog geen verkoopbedrag',
-    n => `${enkelvoud(n, 'lot', 'loten')} in voorraad met een verkoopbedrag`, 'waarschuwing',
+  uit.push(check('hnvi-voorraad-verkoop', 'Veilingpartijen',
+    'Kavels in voorraad hebben nog geen verkoopbedrag',
+    n => `${enkelvoud(n, 'kavel', 'kavels')} in voorraad met een verkoopbedrag`, 'waarschuwing',
     loten.filter(l => l.status !== 'verkocht' && Number(l.verkoop) > 0)
       .map(l => meld(l.id, { label: naam(l), sub: `staat op voorraad maar heeft ${fmt(l.verkoop)} verkoop`, ga: `lot:${l.id}` })),
-    'Waarschijnlijk is het lot wel verkocht maar niet als verkocht gemarkeerd.'));
+    'Waarschijnlijk is de kavel wel verkocht maar niet als verkocht gemarkeerd.'));
 
-  uit.push(check('hnvi-datum', 'HNVI',
-    'Alle loten hebben een datum',
-    n => `${enkelvoud(n, 'lot', 'loten')} zonder geldige datum`, 'fout',
+  uit.push(check('hnvi-datum', 'Veilingpartijen',
+    'Alle kavels hebben een datum',
+    n => `${enkelvoud(n, 'kavel', 'kavels')} zonder geldige datum`, 'fout',
     loten.filter(l => !/^\d{4}-\d{2}-\d{2}$/.test(l.datum || ''))
       .map(l => meld(l.id, { label: naam(l), sub: `datum: ${l.datum || 'leeg'}`, ga: `lot:${l.id}` })),
-    'Zonder datum valt een lot buiten de jaaroverzichten.'));
+    'Zonder datum valt een kavel buiten de jaaroverzichten.'));
 
   return uit;
 }
@@ -509,7 +509,7 @@ export function renderControle() {
     <div class="kpi">
       <div class="kpi-lbl">Controles uitgevoerd</div>
       <div class="kpi-val">${totaal}</div>
-      <div class="kpi-sub">over boekingen, voorraad en HNVI</div>
+      <div class="kpi-sub">over boekingen, voorraad en veilingpartijen</div>
     </div>
     <div class="kpi">
       <div class="kpi-lbl">Geslaagd</div>

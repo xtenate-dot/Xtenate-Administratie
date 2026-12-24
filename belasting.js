@@ -1,14 +1,14 @@
 // belasting.js — Belasting-pagina (indicatieve IB-berekening).
 
-import { splitsLoten } from './hnvilot.js?v=20261223c';
-import { tarievenVoor, ibDetail, pct, zelfstandigenaftrekAan, zetZelfstandigenaftrek, bewaarTarieven, herstelStandaardTarieven } from './tarieven.js?v=20261223c';
-import { lopendJaar, txVanJaar } from './jaren.js?v=20261223c';
-import { charts, dc, kleurVoorGb } from './charts.js?v=20261223c';
-import { ddmm, fmt, gbCode, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isPriveBetaaldeKost, isUitgave, inkoopTotalen, isRetourRegel, retourTeltMee } from './helpers.js?v=20261223c';
-import { downloadModelPdf } from './pdf.js?v=20261223c';
-import { state, grootboekNamen } from './storage.js?v=20261223c';
-import { kmAftrek, kmTarief, totaalKmVanJaar } from './km.js?v=20261223c';
-import { totaalAfschrijvingVanJaar } from './activa.js?v=20261223c';
+import { splitsLoten } from './hnvilot.js?v=20261224a';
+import { tarievenVoor, ibDetail, pct, zelfstandigenaftrekAan, zetZelfstandigenaftrek, bewaarTarieven, herstelStandaardTarieven } from './tarieven.js?v=20261224a';
+import { lopendJaar, txVanJaar } from './jaren.js?v=20261224a';
+import { charts, dc, kleurVoorGb } from './charts.js?v=20261224a';
+import { ddmm, fmt, gbCode, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isPriveBetaaldeKost, isUitgave, inkoopTotalen, isRetourRegel, retourTeltMee } from './helpers.js?v=20261224a';
+import { downloadModelPdf } from './pdf.js?v=20261224a';
+import { state, grootboekNamen, uitAdministratie } from './storage.js?v=20261224a';
+import { kmAftrek, kmTarief, totaalKmVanJaar } from './km.js?v=20261224a';
+import { totaalAfschrijvingVanJaar } from './activa.js?v=20261224a';
 
 
 /** Sleutel waaronder de handmatige posten van één jaar staan opgeslagen. */
@@ -525,7 +525,7 @@ export function controlereBelasting() {
   // HNVI
   for (const lot of state.HNVI_LOTS || []) {
     if (!lot.datum || !Number.isFinite(lot.inkoop)) {
-      problemen.push(`HNVI-lot ${lot.id || '?'} mist datum of inkoop`);
+      problemen.push(`Veilingkavel ${lot.id || '?'} mist datum of inkoop`);
     }
   }
   
@@ -696,7 +696,7 @@ export function renderBelasting() {
     <div class="metric"><div class="lbl">Aftrekbare kosten</div><div class="val neg">${fmt(kostenAftrekbaar)}</div></div>
     <div class="metric"><div class="lbl">Winst / verlies</div><div class="val ${winst>=0?'pos':'neg'}">${fmt(winst)}</div></div>
     <div class="metric"><div class="lbl">${ib<=0?'Geschatte teruggave':'Geschatte IB'}</div><div class="val ${ib<=0?'pos':'neg'}">${ib<=0?'+':''}${fmt(Math.abs(Math.round(ib)))}</div></div>
-    <div class="metric"><div class="lbl">HNVI voorraad (niet aftrekbaar)</div><div class="val" style="color:var(--text-secondary)">${fmt(hnviNietAftrekbaar)}</div><div class="sub">${hnviVoorraadAantal} loten nog in voorraad</div></div>
+    <div class="metric"><div class="lbl">Voorraad veilingpartijen (niet aftrekbaar)</div><div class="val" style="color:var(--text-secondary)">${fmt(hnviNietAftrekbaar)}</div><div class="sub">${hnviVoorraadAantal} kavels nog in voorraad</div></div>
     <div class="metric"><div class="lbl">Voorraad eind ${jaar === 'all' ? 'nu' : jaar}</div><div class="val" style="color:var(--text-secondary)">${fmt(voorraadEind)}</div><div class="sub">bezitting, geen kostenpost</div></div>
     <div class="metric"><div class="lbl">Projectie heel jaar</div><div class="val ${winstJaar>=0?'pos':'neg'}">${fmt(winstJaar)}</div><div class="sub">op basis van ${maandenMet} mnd</div></div>`;
 
@@ -730,7 +730,7 @@ export function renderBelasting() {
   if (hnviSplit.aantalAlInBank > 0) {
     punten.push({
       soort: 'gunstig',
-      tekst: `${hnviSplit.aantalAlInBank} verkochte HNVI-loten (samen ${fmt(hnviSplit.alInBank)}) staan al als inkomst in de bank. Die zijn niet nog eens als omzet bijgeteld.`
+      tekst: `${hnviSplit.aantalAlInBank} verkochte veilingkavels (samen ${fmt(hnviSplit.alInBank)}) staan al als inkomst in de bank. Die zijn niet nog eens als omzet bijgeteld.`
     });
   }
   if (omzetSplit.af > 0) {
@@ -752,12 +752,12 @@ export function renderBelasting() {
   if (hnviMissing > 0.01) {
     punten.unshift({
       soort: 'waarschuwing',
-      tekst: `HNVI-inkoop niet volledig ingevoerd: ${fmt(bank7010)} op GB 7010, maar ${fmt(hnviLoten)} in loten. Nog in te voeren: ${fmt(hnviMissing)}.`
+      tekst: `Inkoop veilingpartijen niet volledig ingevoerd: ${fmt(bank7010)} op GB 7010, maar ${fmt(hnviLoten)} in kavels. Nog in te voeren: ${fmt(hnviMissing)}.`
     });
   } else if (bank7010 > 0) {
     punten.unshift({
       soort: 'gunstig',
-      tekst: `HNVI-controle OK: ${fmt(bank7010)} op GB 7010 = ${fmt(hnviLoten)} in loten ingevoerd.`
+      tekst: `Controle veilingpartijen OK: ${fmt(bank7010)} op GB 7010 = ${fmt(hnviLoten)} in kavels ingevoerd.`
     });
   }
 
@@ -843,14 +843,14 @@ export function renderBelasting() {
   if (hnviNietAftrekbaar > 0) {
     punten.push({
       soort: 'let-op',
-      tekst: `${fmt(hnviNietAftrekbaar)} aan HNVI-inkoop zit nog in voorraad en is daarom niet aftrekbaar. Zodra je die loten op verkocht zet, verschuift dit vanzelf.`
+      tekst: `${fmt(hnviNietAftrekbaar)} aan inkoop veilingpartijen zit nog in voorraad en is daarom niet aftrekbaar. Zodra je die kavels op verkocht zet, verschuift dit vanzelf.`
     });
   }
 
   if (!state.HNVI_LOTS.length && hnviTotaalBank > 0) {
     punten.push({
       soort: 'waarschuwing',
-      tekst: `Er staat ${fmt(hnviTotaalBank)} aan HNVI-inkoop (7010) in de bank, maar er zijn geen loten vastgelegd. Nu wordt dat volledige bedrag als aftrekbaar gerekend, wat te gunstig is als een deel nog in voorraad ligt. Voeg de loten toe in de HNVI-tab.`
+      tekst: `Er staat ${fmt(hnviTotaalBank)} aan inkoop veilingpartijen (7010) in de bank, maar er zijn geen kavels vastgelegd. Nu wordt dat volledige bedrag als aftrekbaar gerekend, wat te gunstig is als een deel nog in voorraad ligt. Voeg de kavels toe op de pagina Veilingpartijen.`
     });
   }
 
@@ -897,13 +897,13 @@ export function renderBelasting() {
   document.getElementById('bel-calc').innerHTML = `
     <div class="ib-row"><span>Bruto omzet</span><span>${fmt(omzetTotal)}</span></div>
     <div class="ib-row"><span>Overige kosten & inkoop</span><span class="neg">– ${fmt(kostenOverig)}</span></div>
-    <div class="ib-row"><span>HNVI inkoop (verkochte loten)</span><span class="neg">– ${fmt(hnviAftrekbaar)}</span></div>
+    <div class="ib-row"><span>Inkoop veilingpartijen (verkochte kavels)</span><span class="neg">– ${fmt(hnviAftrekbaar)}</span></div>
     <div class="ib-row"><span>Voorraad (inkoopprijs verkochte artikelen)</span><span class="neg">– ${fmt(voorraadCogs)}</span></div>
     ${Math.abs(directeInkoop) > 0.005 ? `<div class="ib-row"><span>Inkoop direct als kosten (handelsvoorraad: Nee)</span><span class="neg">– ${fmt(directeInkoop)}</span></div>` : ''}
     ${handmatig.map(k => `<div class="ib-row"><span>${escHtml(k.label) || 'Overige post'}</span><span class="neg">– ${fmt(Number(k.bedrag) || 0)}</span></div>`).join('')}
     ${kmBedrag > 0 ? `<div class="ib-row"><span>Kilometervergoeding (${totaalKmVanJaar(jaar).toLocaleString('nl-NL')} km × ${fmt(kmTarief())})</span><span class="neg">– ${fmt(kmBedrag)}</span></div>` : ''}
     ${activaBedrag > 0 ? `<div class="ib-row"><span>Afschrijving bedrijfsmiddelen</span><span class="neg">– ${fmt(activaBedrag)}</span></div>` : ''}
-    <div class="ib-row" style="color:var(--text-secondary);font-size:12px"><span>HNVI inkoop (voorraad, niet aftrekbaar)</span><span>${fmt(hnviNietAftrekbaar)}</span></div>
+    <div class="ib-row" style="color:var(--text-secondary);font-size:12px"><span>Inkoop veilingpartijen (voorraad, niet aftrekbaar)</span><span>${fmt(hnviNietAftrekbaar)}</span></div>
     <div class="ib-row" style="color:var(--text-secondary);font-size:12px"><span>Voorraad nog op de plank (bezitting)</span><span>${fmt(voorraadEind)}</span></div>
     ${voorraadInkoopBank - directeInkoop > 0.005 ? `<div class="ib-row" style="color:var(--text-secondary);font-size:12px"><span>Inkoop voorraad dit jaar (${vrdRek.join(', ')}) — geen kostenpost</span><span>${fmt(voorraadInkoopBank - directeInkoop)}</span></div>` : ''}
     <div class="ib-row"><span style="font-weight:600">Winst / verlies</span><span style="font-weight:600" class="${winst>=0?'pos':'neg'}">${fmt(winst)}</span></div>
@@ -945,7 +945,7 @@ export function renderBelasting() {
     belTX.filter(t=>isInkomst(t)&&t.gb==='8010').reduce((s,t)=>s+t.bedrag,0),
     belTX.filter(t=>isInkomst(t)&&t.gb==='8020').reduce((s,t)=>s+t.bedrag,0),
   ];
-  const omzLabels = ['Xtenate (8000)','Bol.com covers (8010)','Helmetstore (8020)'];
+  const omzLabels = ['Eigen verkoop (8000)','Bol.com (8010)','Webshop (8020)'];
   // Vaste kleur per kanaal, niet op volgorde: Xtenate blijft cyaan, Bol.com
   // roze en Helmetstore limoen, ook als de bedragen van plaats wisselen.
   const colors = ['8000', '8010', '8020'].map(kleurVoorGb);
@@ -1052,13 +1052,13 @@ export function renderBelasting() {
   const r7010Rows = heeftLoten
     ? rij('7010', hnviVktTot2, 'min', 'aftrekbaar — verkocht', 'neg') +
       (hnviVrdTot2 > 0 ? rij('7010', hnviVrdTot2, 'min', 'niet aftrekbaar — voorraad', '') : '')
-    : rij('7010', hnviBankTot, 'min', 'voeg loten toe in HNVI-tab', '');
+    : rij('7010', hnviBankTot, 'min', 'voeg kavels toe bij Veilingpartijen', '');
 
   document.getElementById("bel-kosten").innerHTML =
     subkop('Baten') + omzetRows +
     subkop('Rubriek 4 — altijd aftrekbaar') + r4Rows +
     subkop('Inkoop — aftrekbaar voor zover verkocht') + r7AltijdRows +
-    subkop('Inkoop HNVI (7010) — gekoppeld aan HNVI-tab') + r7010Rows;
+    subkop('Inkoop veilingpartijen (7010) — gekoppeld aan Veilingpartijen') + r7010Rows;
   
   // Voetnoot over aftrekbaarheid van inkoopposten
   const notaDiv = document.getElementById('bel-nota');
@@ -1139,7 +1139,7 @@ export function aangifteVelden(belTX, { cogs = 0, hnviInkoop = 0, directeInkoop 
 
   // Inkoop is de inkoopwaarde van wat verkocht is, niet wat je betaalde.
   if (cogs > 0) voegToe('Inkoop', cogs, 'voorraad — verkochte artikelen');
-  if (hnviInkoop > 0) voegToe('Inkoop', hnviInkoop, 'HNVI — verkochte loten');
+  if (hnviInkoop > 0) voegToe('Inkoop', hnviInkoop, 'Veilingpartijen — verkochte kavels');
   if (Math.abs(directeInkoop) > 0.005) voegToe('Inkoop', directeInkoop, 'inkoop zonder handelsvoorraad — direct kosten');
 
   for (const k of handmatig || []) {
@@ -1231,9 +1231,9 @@ export function inkoopOverzicht(jaar = gekozenJaar()) {
     const begin = som(alleLoten.filter(i => jr(i.datum) < jaar && verkoopJaar(i) >= jaar));
     const op = metBegin ? som(alleLoten.filter(i => jr(i.datum) <= jaar && verkoopJaar(i) > jaar)) : som(lotenJaar.filter(i => i.status === 'voorraad'));
     rijen.push({
-      rekening: '7010', naam: namen['7010'] || 'Inkoop HNVI', soort: 'hnvi', begin, ingekocht: hnviBank, aftrekbaar: verkocht, voorraad: op,
+      rekening: '7010', naam: namen['7010'] || 'Inkoop veilingpartijen', soort: 'hnvi', begin, ingekocht: hnviBank, aftrekbaar: verkocht, voorraad: op,
       teVerdelen: begin + hnviBank - verkocht - op,
-      opmerking: `${lotenJaar.filter(i => i.status === 'verkocht').length} loten verkocht, ${lotenJaar.filter(i => i.status === 'voorraad').length} op voorraad (verkocht telt in het jaar van verkoop; zonder verkoopdatum het jaar van inkoop)`
+      opmerking: `${lotenJaar.filter(i => i.status === 'verkocht').length} kavels verkocht, ${lotenJaar.filter(i => i.status === 'voorraad').length} op voorraad (verkocht telt in het jaar van verkoop; zonder verkoopdatum het jaar van inkoop)`
     });
   }
 
@@ -1327,7 +1327,7 @@ export function aangifteModel(jaar = gekozenJaar()) {
 
       { type: 'kop', tekst: 'Inkoopwaarde van de omzet' },
       { type: 'regel', label: 'Verkochte voorraad', bedrag: cogs },
-      { type: 'regel', label: 'Verkochte HNVI-loten', bedrag: hnviInkoop },
+      { type: 'regel', label: 'Verkochte veilingkavels', bedrag: hnviInkoop },
       ...(Math.abs(directeInkoop) > 0.005 ? [{ type: 'regel', label: 'Inkoop direct als kosten (geen handelsvoorraad)', bedrag: directeInkoop }] : []),
       { type: 'regel', label: 'Totaal inkoopwaarde', bedrag: inkoopwaarde, totaal: true },
 
@@ -1360,8 +1360,8 @@ export function aangifteModel(jaar = gekozenJaar()) {
         label: 'Omzet',
         bedrag: omzet,
         tekst: omzetSplit.af > 0
-          ? `Ontvangen op de omzetrekeningen ${bedragTekst(omzetSplit.bij)}, minus ${bedragTekst(omzetSplit.af)} aan terugbetalingen aan klanten${hnviOmzet > 0 ? `, plus ${bedragTekst(hnviOmzet)} uit verkochte HNVI-loten` : ''}.`
-          : `Ontvangen op de omzetrekeningen${hnviOmzet > 0 ? `, plus ${bedragTekst(hnviOmzet)} uit verkochte HNVI-loten` : ''}.`
+          ? `Ontvangen op de omzetrekeningen ${bedragTekst(omzetSplit.bij)}, minus ${bedragTekst(omzetSplit.af)} aan terugbetalingen aan klanten${hnviOmzet > 0 ? `, plus ${bedragTekst(hnviOmzet)} uit verkochte veilingkavels` : ''}.`
+          : `Ontvangen op de omzetrekeningen${hnviOmzet > 0 ? `, plus ${bedragTekst(hnviOmzet)} uit verkochte veilingkavels` : ''}.`
       },
       ...velden.map(v => ({
         type: 'toelichting', label: v.veld, bedrag: v.bedrag,
@@ -1371,7 +1371,7 @@ export function aangifteModel(jaar = gekozenJaar()) {
       { type: 'kop', tekst: 'Balans per 31 december' },
       { type: 'regel', label: 'Voorraad (inkoopwaarde)', bedrag: eind },
 
-      { type: 'voet', tekst: `Opgesteld met de Xtenate-administratie op ${new Date().toLocaleDateString('nl-NL')}. Indicatie op basis van je eigen invoer; laat de aangifte controleren.` }
+      { type: 'voet', tekst: `Opgesteld uit ${uitAdministratie()} op ${new Date().toLocaleDateString('nl-NL')}. Indicatie op basis van je eigen invoer; laat de aangifte controleren.` }
     ]
   };
 }

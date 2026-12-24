@@ -1,23 +1,23 @@
 // voorraad.js — Voorraad: kerncijfers, groepen per tab en voorraad per jaar.
 
-import { inkoopTotalen, esc, fmt, gbCode } from './helpers.js?v=20261223c';
-import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261223c';
+import { inkoopTotalen, esc, fmt, gbCode } from './helpers.js?v=20261224a';
+import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261224a';
 import {
   standaardMinVoorraad, groepId, groepNaam, saveCoversData, saveGroepen, standaardGroep, state,
   grootboekNamen
-} from './storage.js?v=20261223c';
-import { maakSorteerbaar } from './tables.js?v=20261223c';
-import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad, inkoopprijzenUitBank, RETOUR_VANAF } from './belasting.js?v=20261223c';
+} from './storage.js?v=20261224a';
+import { maakSorteerbaar } from './tables.js?v=20261224a';
+import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad, inkoopprijzenUitBank, RETOUR_VANAF } from './belasting.js?v=20261224a';
 import {
   bankPrijzenNu, inkoopprijsVan as _inkoopprijsVan, verkoopprijsVan,
   inkoopwaardeVan as _inkoopwaardeVan, verkoopwaardeVan as _verkoopwaardeVan,
   margeVan as _margeVan, omzetVan as _omzetVan, totalenVan
-} from './voorraadwaarde.js?v=20261223c';
-import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261223c';
-import { downloadModelPdf } from './pdf.js?v=20261223c';
-import { lopendJaar } from './jaren.js?v=20261223c';
-import { losseInkoopBetalingen, koppelInkoopAanArtikel, inkopenVan } from './artikelregels.js?v=20261223c';
-import { meld } from './dialoog.js?v=20261223c';
+} from './voorraadwaarde.js?v=20261224a';
+import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261224a';
+import { downloadModelPdf } from './pdf.js?v=20261224a';
+import { lopendJaar } from './jaren.js?v=20261224a';
+import { losseInkoopBetalingen, koppelInkoopAanArtikel, inkopenVan } from './artikelregels.js?v=20261224a';
+import { meld } from './dialoog.js?v=20261224a';
 
 const el = id => document.getElementById(id);
 
@@ -462,7 +462,7 @@ export function renderCovers() {
           <td style="text-align:right" data-label="${jaarModus ? 'Retour' : 'Omzet'}" class="${!jaarModus && omzet ? 'pos' : ''}" data-v="${jaarModus ? (stand.retour || 0) : (omzet ?? 0)}">${rechts}</td>
           <td class="cel-status" data-v="${status(c, stand)}">${STATUS_BADGE[status(c, stand)]}</td>
           <td class="cel-zoek kol-detail">${c.zoekterm
-            ? `<a href="https://www.aliexpress.com/wholesale?SearchText=${encodeURIComponent(c.zoekterm)}" target="_blank" rel="noopener" style="font-size:12px;white-space:nowrap">Zoek op AliExpress</a>`
+            ? `<a href="https://www.aliexpress.com/wholesale?SearchText=${encodeURIComponent(c.zoekterm)}" target="_blank" rel="noopener" style="font-size:12px;white-space:nowrap">Zoek bij leverancier</a>`
             : ''}</td>
           <td class="cel-acties" style="padding-right:16px;white-space:nowrap">
             <button type="button" class="details-knop" onclick="wisselVoorraadDetails(this)">Meer details</button>
@@ -822,7 +822,7 @@ export function openVoorraadSyncModal() {
   doel.innerHTML =
     regel('boekingen', 'Boekingen', aantallen.boekingen, mv(aantallen.boekingen, 'boeking', 'boekingen')) +
     regel('voorraad', 'Voorraadartikelen', aantallen.voorraad, mv(aantallen.voorraad, 'artikel', 'artikelen')) +
-    regel('hnvi', 'HNVI-loten', aantallen.hnvi, mv(aantallen.hnvi, 'lot', 'loten'));
+    regel('hnvi', 'Veilingkavels', aantallen.hnvi, mv(aantallen.hnvi, 'kavel', 'kavels'));
 
   el('modal-voorraad-sync').classList.add('open');
 }
@@ -856,7 +856,7 @@ export async function startVoorraadSync() {
 
   const regels = [];
   let mislukt = 0;
-  for (const [sleutel, naam] of [['boekingen', 'Boekingen'], ['voorraad', 'Voorraad'], ['hnvi', 'HNVI-loten']]) {
+  for (const [sleutel, naam] of [['boekingen', 'Boekingen'], ['voorraad', 'Voorraad'], ['hnvi', 'Veilingkavels']]) {
     const r = uitkomst[sleutel];
     if (!r) continue;
     mislukt += r.mislukt;

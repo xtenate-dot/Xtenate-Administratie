@@ -11,11 +11,11 @@
 // Een vergeten bankboeking is hier onzichtbaar (hij ontbreekt aan beide kanten). Daarom staat ernaast bankControle():
 // het echte saldo van het afschrift tegenover het saldo uit de boekingen.
 
-import { state, BTW_INSTELLINGEN, saveBtwInstellingen, grootboekNamen } from './storage.js?v=20261223c';
-import { fmt, gbCode, isInkomst, isPriveBetaaldeKost, isUitgave, saldoDelta } from './helpers.js?v=20261223c';
-import { HOOFDREKENING, banksaldoTot, txVanJaar } from './jaren.js?v=20261223c';
-import { aangifteModel, aftrekbaarBedrag, aftrekPercentages, gemiddeldeVergelijking, inkoopOverzicht, isKostenpost } from './belasting.js?v=20261223c';
-import { activaLijst } from './activa.js?v=20261223c';
+import { state, BTW_INSTELLINGEN, saveBtwInstellingen, grootboekNamen } from './storage.js?v=20261224a';
+import { fmt, gbCode, isInkomst, isPriveBetaaldeKost, isUitgave, saldoDelta } from './helpers.js?v=20261224a';
+import { HOOFDREKENING, banksaldoTot, txVanJaar } from './jaren.js?v=20261224a';
+import { aangifteModel, aftrekbaarBedrag, aftrekPercentages, gemiddeldeVergelijking, inkoopOverzicht, isKostenpost } from './belasting.js?v=20261224a';
+import { activaLijst } from './activa.js?v=20261224a';
 
 const num = n => Number(n) || 0;
 const r2 = n => Math.round(num(n) * 100) / 100 || 0;
@@ -73,14 +73,14 @@ export function vermogensControle({ jaar, eind, begin, nu }) {
   const kruisSom = Object.values(kruis).reduce((s, x) => s + x, 0);
   const regels = [
     { label: 'Eigen vermogen op {begin}', bedrag: begin.eigenVermogen, altijd: true,
-      uitleg: `bank ${fmt(begin.posten.bank)}, voorraad ${fmt(begin.posten.voorraad)}, HNVI-loten ${fmt(begin.posten.hnvi)}, bedrijfsmiddelen ${fmt(begin.posten.bedrijfsmiddelen)}, facturen ${fmt(begin.posten.facturen)}` },
+      uitleg: `bank ${fmt(begin.posten.bank)}, voorraad ${fmt(begin.posten.voorraad)}, veilingkavels ${fmt(begin.posten.hnvi)}, bedrijfsmiddelen ${fmt(begin.posten.bedrijfsmiddelen)}, facturen ${fmt(begin.posten.facturen)}` },
     { label: 'Winst volgens de aangifte', bedrag: resultaat.winst, altijd: true },
     { label: 'Privé gestort op de bank', bedrag: stort, altijd: true },
     { label: 'Privé opgenomen van de bank', bedrag: -opname, altijd: true },
     { label: 'Zakelijke kosten die je privé betaalde', bedrag: priveBetaald, uitleg: 'bijvoorbeeld met je privé-creditkaart; telt als storting' },
     { label: 'Kilometervergoeding en handmatige kosten', bedrag: delen.kmBedrag + delen.handmatig, uitleg: 'kosten zonder bankbetaling; tellen als storting' },
     { label: 'Privédeel van deels aftrekbare kosten', bedrag: -priveDeel, uitleg: 'telt als opname' },
-    { label: 'HNVI-verkopen die niet op de bank kwamen', bedrag: -delen.hnviOmzet, uitleg: 'telt als omzet; het geld hield je privé' },
+    { label: 'Veilingverkopen die niet op de bank kwamen', bedrag: -delen.hnviOmzet, uitleg: 'telt als omzet; het geld hield je privé' },
     { label: 'Zelf ingebrachte bedrijfsmiddelen', bedrag: aanschaf.prive, uitleg: 'geen bankbetaling met dit bedrag gevonden; telt als storting' },
     { label: 'Bedrijfsmiddelen gekocht via een balansrekening', bedrag: aanschaf.balans },
     { label: 'Kruisposten en andere balansrekeningen', bedrag: kruisSom,
@@ -101,8 +101,8 @@ export function vermogensControle({ jaar, eind, begin, nu }) {
     { label: 'Inkoopprijs van de beginvoorraad', bedrag: prijs, uitleg: 'voorraad uit vorig jaar is gewaardeerd tegen de prijs van dit jaar; zie de melding bij Jaarafsluiting (methode afstemmen met je boekhouder)' },
     { label: 'Artikelvoorraad', bedrag: vrd - prijs, uitleg: vrd - prijs > 0 ? 'er ligt meer dan begin + inkoop − verkocht: retour niet ingevuld, voorraad te hoog of zelf ingevulde inkoopprijs'
       : 'er ligt minder dan begin + inkoop − verkocht: stuks kwijt of beschadigd, verkoop niet ingevuld of inkoop nog niet verdeeld' },
-    { label: 'HNVI-loten', bedrag: hnvi, uitleg: hnvi > 0 ? 'loten zonder (volledige) betaling op 7010' : 'betaald op 7010, maar het lot is nog niet of lager ingevoerd' },
-    { label: 'Terugbetaling op 7010', bedrag: retour7010, uitleg: 'dit geld kwam binnen, maar telt nergens in de winst mee; verlaag de inkoop van het lot' },
+    { label: 'Veilingkavels', bedrag: hnvi, uitleg: hnvi > 0 ? 'kavels zonder (volledige) betaling op 7010' : 'betaald op 7010, maar de kavel is nog niet of lager ingevoerd' },
+    { label: 'Terugbetaling op 7010', bedrag: retour7010, uitleg: 'dit geld kwam binnen, maar telt nergens in de winst mee; verlaag de inkoop van de kavel' },
     { label: 'Bedrijfsmiddel ook als kosten geboekt', bedrag: aanschaf.dubbel, uitleg: 'de aankoop staat op een kostenrekening én wordt afgeschreven: de kosten tellen dubbel' },
     { label: 'Privé betaalde kosten in het bankdagboek', bedrag: opBankPrive, uitleg: 'staan als ontvangst op 1010, terwijl het geld niet via Revolut liep; zet ze in het creditcard-dagboek' },
     { label: 'Boekingen met een datum na vandaag', bedrag: -later, uitleg: 'tellen al in de winst, nog niet in het banksaldo' }

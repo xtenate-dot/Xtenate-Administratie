@@ -11,8 +11,8 @@
  * Fase 3A Implementation
  */
 
-import { logWachtrijWijziging } from './logboek.js?v=20261223c';
-import { getClient, heeftClient, leesbareFout } from './supabase.js?v=20261223c';
+import { logWachtrijWijziging } from './logboek.js?v=20261224a';
+import { getClient, heeftClient, leesbareFout } from './supabase.js?v=20261224a';
 
 // ===== NOODREM =====
 export function syncIsAangezet() {
@@ -1102,7 +1102,7 @@ export async function syncAllesNaarSupabase(data, keuze, onVoortgang) {
 
   if (keuze.hnvi) {
     const records = (data.HNVI_LOTS || []).map(l => hnviRecord(l, userId));
-    uitkomst.hnvi = await stuurInBlokken(sb, 'hnvi_loten', records, userId, onVoortgang, 'HNVI-loten');
+    uitkomst.hnvi = await stuurInBlokken(sb, 'hnvi_loten', records, userId, onVoortgang, 'Veilingkavels');
   }
 
   return uitkomst;

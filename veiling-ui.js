@@ -4,11 +4,11 @@
 // Alleen kijken en importeren. Er wordt niets in HNVI, Voorraad of de
 // boekingen aangepast; de Excel blijft de bron.
 
-import { state, saveVeiling } from './storage.js?v=20261223c';
-import { esc, fmt } from './helpers.js?v=20261223c';
+import { state, saveVeiling } from './storage.js?v=20261224a';
+import { esc, fmt } from './helpers.js?v=20261224a';
 import {
   leesVeilingWerkboek, voorraadRegels
-} from './veiling.js?v=20261223c';
+} from './veiling.js?v=20261224a';
 
 const el = id => document.getElementById(id);
 let melding = '';
@@ -117,7 +117,7 @@ export function renderVeiling() {
   if (!data || !data.voorraad) {
     doel.innerHTML = knop + `<div class="card"><p>Kies je Excel (Administratie 2026) met het tabblad
       <strong>Veiling Voorraad</strong>. Het verschijnt hier zoals in je Excel.
-      Je HNVI- en voorraadgegevens blijven ongemoeid.</p></div>`;
+      Je veiling- en voorraadgegevens blijven ongemoeid.</p></div>`;
     return;
   }
 

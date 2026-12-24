@@ -4,9 +4,9 @@
 // Controleren, Geslaagd. Een fase gaat pas open als de vorige is afgerond.
 // Migreren is in deze versie nog niet gebouwd en blijft dus op slot.
 
-import { maakVolledigeReservekopie, beschikbareJaren } from './export.js?v=20261223c';
-import { alsTekst, diagnose, diagnoseAlsTekst, dryRun } from './migratie.js?v=20261223c';
-import { herstelPreview } from './herstel.js?v=20261223c';
+import { maakVolledigeReservekopie, beschikbareJaren } from './export.js?v=20261224a';
+import { alsTekst, diagnose, diagnoseAlsTekst, dryRun } from './migratie.js?v=20261224a';
+import { herstelPreview } from './herstel.js?v=20261224a';
 
 const el = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
@@ -179,7 +179,7 @@ function renderDryRunUitkomst({ plan, totalen, waarschuwingen, regels, inDatabas
       <div class="kpi kpi--secondary"><div class="kpi-lbl">Banksaldo</div><div class="kpi-val">${geld(totalen.banksaldo)}</div></div>
       <div class="kpi kpi--secondary"><div class="kpi-lbl">Voorraadwaarde artikelen</div><div class="kpi-val">${geld(totalen.voorraadwaardeArtikelen)}</div><div class="kpi-sub">${totalen.artikelenZonderKostprijs} zonder kostprijs</div></div>
       <div class="kpi kpi--secondary"><div class="kpi-lbl">Stuks op voorraad</div><div class="kpi-val">${totalen.voorraadStuks}</div></div>
-      <div class="kpi kpi--secondary"><div class="kpi-lbl">HNVI in voorraad</div><div class="kpi-val">${geld(totalen.hnviVoorraadwaarde)}</div><div class="kpi-sub">${totalen.hnviInVoorraad} loten</div></div>
+      <div class="kpi kpi--secondary"><div class="kpi-lbl">Veilingpartijen in voorraad</div><div class="kpi-val">${geld(totalen.hnviVoorraadwaarde)}</div><div class="kpi-sub">${totalen.hnviInVoorraad} kavels</div></div>
     </div>
 
     ${waarschuwingen.length ? `
@@ -373,7 +373,7 @@ function renderHerstelPreview() {
         <div class="kpi-val">${p.maandsaldi.nu} → ${p.maandsaldi.na}</div></div>
       <div class="kpi kpi--secondary"><div class="kpi-lbl">Voorraadartikelen</div>
         <div class="kpi-val">${p.onaangeroerd.voorraadartikelen}</div><div class="kpi-sub">blijft</div></div>
-      <div class="kpi kpi--secondary"><div class="kpi-lbl">HNVI-loten</div>
+      <div class="kpi kpi--secondary"><div class="kpi-lbl">Veilingkavels</div>
         <div class="kpi-val">${p.onaangeroerd.hnviLoten}</div><div class="kpi-sub">blijft</div></div>
       <div class="kpi kpi--secondary"><div class="kpi-lbl">Totaal boekingen</div>
         <div class="kpi-val">${p.totaalNu} → ${p.totaalNa}</div></div>

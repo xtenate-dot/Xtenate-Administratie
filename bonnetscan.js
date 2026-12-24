@@ -8,12 +8,12 @@
 //      passende naam, en tonen de beste voorstellen. Jij kiest er één: de foto wordt dan als bijlage bewaard.
 // Je kunt het bedrag en de datum altijd zelf corrigeren als de tekst niet goed is gelezen.
 
-import { state } from './storage.js?v=20261223c';
-import { esc, fmt, ddmm, isUitgave } from './helpers.js?v=20261223c';
-import { heeftBonnetje, voegBonnetjeToe, bonnetjesBeschikbaar } from './bonnetjes.js?v=20261223c';
-import { haalInboxOp } from './bankinbox.js?v=20261223c';
-import { aiAan, aiKlaar } from './ai.js?v=20261223c';
-import { leesMetAiNaToestemming, leesDocumentMetAi, aiSamenvattingHtml } from './aiscan.js?v=20261223c';
+import { state } from './storage.js?v=20261224a';
+import { esc, fmt, ddmm, isUitgave } from './helpers.js?v=20261224a';
+import { heeftBonnetje, voegBonnetjeToe, bonnetjesBeschikbaar } from './bonnetjes.js?v=20261224a';
+import { haalInboxOp } from './bankinbox.js?v=20261224a';
+import { aiAan, aiKlaar } from './ai.js?v=20261224a';
+import { leesMetAiNaToestemming, leesDocumentMetAi, aiSamenvattingHtml } from './aiscan.js?v=20261224a';
 
 const TESSERACT = new URL('./lib/tesseract.js-5.1.1/tesseract.min.js', import.meta.url).href;
 // Zonder workerPath haalt Tesseract de worker alsnog van een CDN. De rekenkern en

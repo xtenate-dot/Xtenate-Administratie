@@ -3,9 +3,9 @@
 // balans en niet in de handelsvoorraad. Deze module is alleen een overzicht (rollen op
 // voorraad, wat je per soort betaalde) en verandert niets aan bankregels of berekeningen.
 
-import { state, saveFilament } from './storage.js?v=20261223c';
-import { esc, fmt, isFilamentRetour, isKoppelbaarFilament, FILAMENT_REKENING } from './helpers.js?v=20261223c';
-import { lopendJaar } from './jaren.js?v=20261223c';
+import { state, saveFilament } from './storage.js?v=20261224a';
+import { esc, fmt, isFilamentRetour, isKoppelbaarFilament, FILAMENT_REKENING } from './helpers.js?v=20261224a';
+import { lopendJaar } from './jaren.js?v=20261224a';
 
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
 const el = id => document.getElementById(id);
@@ -70,8 +70,8 @@ export function verwijderFilament(id) {
   const d = filamentData();
   const i = filamentVan(id);
   if (!i) return false;
-  if (d.regels.some(r => String(r.itemId) === String(id))) { alert('Aan dit filament hangen nog betalingen. Haal die koppelingen eerst weg (bij de betaling: Filament verdelen → Koppeling weghalen).'); return false; }
-  if (!confirm(`"${filamentNaam(i)}" verwijderen uit de filamentlijst?`)) return false;
+  if (d.regels.some(r => String(r.itemId) === String(id))) { alert('Aan deze grondstof hangen nog betalingen. Haal die koppelingen eerst weg (bij de betaling: Grondstof verdelen → Koppeling weghalen).'); return false; }
+  if (!confirm(`"${filamentNaam(i)}" verwijderen uit de grondstoffenlijst?`)) return false;
   d.items = d.items.filter(x => x !== i);
   bewaar();
   return true;
@@ -208,7 +208,7 @@ export function filamentProblemen(jaar) {
     if (!String(t.datum || '').startsWith(String(jaar))) continue;
     const rg = filamentRegelsVanTx(t.id);
     const retour = isFilamentRetour(t);
-    if (!rg.length) { uit.push({ soort: 'filament', tx: t, reden: retour ? 'Geld terug op 7030, nog niet over filament verdeeld' : 'Filament op 7030, nog niet over soorten verdeeld' }); continue; }
+    if (!rg.length) { uit.push({ soort: 'filament', tx: t, reden: retour ? 'Geld terug op 7030, nog niet over grondstoffen verdeeld' : 'Grondstof op 7030, nog niet over soorten verdeeld' }); continue; }
     const som = r2(rg.reduce((s, r) => s + Math.abs(Number(r.bedrag) || 0), 0));
     const verschil = r2(Math.abs(Number(t.bedrag) || 0) - som);
     if (Math.abs(verschil) > 0.01) uit.push({ soort: 'filamentDeels', tx: t, reden: `Verdeeld voor ${fmt(som)} van ${fmt(Math.abs(t.bedrag))}: ${fmt(Math.abs(verschil))} ${verschil > 0 ? 'niet verdeeld' : 'te veel verdeeld'}` });
@@ -222,15 +222,15 @@ export function filamentProblemen(jaar) {
 export function filamentKnopHtml(t) {
   if (!isKoppelbaarFilament(t)) return '';
   const klaar = filamentRegelsVanTx(t.id).length > 0;
-  return ` <button type="button" class="btn-details" style="margin-left:6px;padding:1px 8px;font-size:12px" title="Deze betaling over je filamentsoorten verdelen" onclick="event.stopPropagation();openFilamentVerdelen('${esc(String(t.id))}')">Filament${klaar ? ' ✓' : ''}</button>`;
+  return ` <button type="button" class="btn-details" style="margin-left:6px;padding:1px 8px;font-size:12px" title="Deze betaling over je grondstoffen verdelen" onclick="event.stopPropagation();openFilamentVerdelen('${esc(String(t.id))}')">Filament${klaar ? ' ✓' : ''}</button>`;
 }
 
 /** Blok in het detailpaneel van een boeking. */
 export function filamentBlokHtml(t) {
   if (!isKoppelbaarFilament(t)) return '';
   const rg = filamentRegelsVanTx(t.id);
-  return `<div class="dl-row"><span class="dl-key">Filament</span><span class="dl-val">${rg.length ? esc(rg.map(r => `${Math.abs(Number(r.aantal) || 0)}\u00d7 ${filamentNaam(filamentVan(r.itemId))}`).join(', ')) : 'nog niet verdeeld'}</span></div>
-    <button type="button" class="btn" style="width:100%;justify-content:center;margin-top:var(--spacing-5)" onclick="sluitDrawer();openFilamentVerdelen('${esc(String(t.id))}')">${rg.length ? 'Filament-verdeling wijzigen' : 'Filament verdelen'}</button>`;
+  return `<div class="dl-row"><span class="dl-key">Grondstof</span><span class="dl-val">${rg.length ? esc(rg.map(r => `${Math.abs(Number(r.aantal) || 0)}\u00d7 ${filamentNaam(filamentVan(r.itemId))}`).join(', ')) : 'nog niet verdeeld'}</span></div>
+    <button type="button" class="btn" style="width:100%;justify-content:center;margin-top:var(--spacing-5)" onclick="sluitDrawer();openFilamentVerdelen('${esc(String(t.id))}')">${rg.length ? 'Grondstofverdeling wijzigen' : 'Grondstof verdelen'}</button>`;
 }
 
 // ─── Vensters ──────────────────────────────────────────────────────────────
@@ -260,7 +260,7 @@ export function openFilamentSoort(id = null) {
   const v = i || { naam: '', materiaal: 'PLA', kleur: '', gewicht: 1000, voorraad: 0, minimum: '', notitie: '' };
   const veld = (k, label, type = 'text', extra = '') => `<label style="display:block;margin-bottom:10px;font-size:14px">${label}
     <input id="fil-${k}" type="${type}" value="${esc(v[k] ?? '')}" ${extra} style="display:block;width:100%;margin-top:4px"></label>`;
-  toonVenster(`${kop(i ? 'Filament wijzigen' : 'Filament toevoegen')}
+  toonVenster(`${kop(i ? 'Grondstof wijzigen' : 'Grondstof toevoegen')}
     <div class="pm-inhoud" style="padding:14px 20px">
       ${veld('naam', 'Naam (bijv. "PLA zwart 1 kg")', 'text', 'autofocus')}
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${veld('materiaal', 'Materiaal')}${veld('kleur', 'Kleur')}</div>
@@ -276,7 +276,7 @@ export function openFilamentSoort(id = null) {
 export function bewaarFilamentSoort(id) {
   const w = k => el(`fil-${k}`)?.value ?? '';
   const v = { naam: w('naam'), materiaal: w('materiaal'), kleur: w('kleur'), gewicht: w('gewicht'), minimum: w('minimum'), notitie: w('notitie') };
-  if (!String(v.naam).trim()) { alert('Geef het filament een naam.'); return; }
+  if (!String(v.naam).trim()) { alert('Geef de grondstof een naam.'); return; }
   if (id) wijzigFilament(id, v); else voegFilamentToe({ ...v, voorraad: w('voorraad') });
   sluitFilamentVenster();
 }
@@ -295,7 +295,7 @@ export function openFilamentHistorie(id) {
       ${rg.length ? `<table class="pm-tabel"><thead><tr><th>Datum</th><th>Leverancier</th><th style="text-align:right">Rollen</th><th style="text-align:right">Bedrag</th><th></th></tr></thead><tbody>
         ${rg.map(r => `<tr><td>${esc(dm(r.datum))}</td><td>${esc(r.leverancier || '—')}</td><td style="text-align:right">${Number(r.aantal) || 0}</td><td style="text-align:right">${fmt(r.bedrag)}</td>
           <td style="text-align:right"><button type="button" class="btn-details" onclick="openFilamentVerdelen('${esc(String(r.txId))}')">Wijzig</button></td></tr>`).join('')}</tbody></table>`
-        : '<p class="muted">Nog geen betalingen aan dit filament gekoppeld.</p>'}
+        : '<p class="muted">Nog geen betalingen aan deze grondstof gekoppeld.</p>'}
       <h4 style="margin:16px 0 6px">Voorraad-logboek</h4>
       ${log.length ? `<table class="pm-tabel"><thead><tr><th>Datum</th><th style="text-align:right">Van</th><th style="text-align:right">Naar</th><th>Reden</th></tr></thead><tbody>
         ${log.map(l => `<tr><td>${esc(dm(l.datum))}</td><td style="text-align:right">${l.van}</td><td style="text-align:right">${l.naar}</td><td>${esc(l.reden || '')}</td></tr>`).join('')}</tbody></table>`
@@ -306,8 +306,8 @@ export function openFilamentHistorie(id) {
 
 // Verdeel-venster
 let fvTx = null, fvRijen = [];
-const opties = gekozen => `<option value="">— kies filament —</option>${[...filamentData().items].sort((a, b) => filamentNaam(a).localeCompare(filamentNaam(b), 'nl'))
-  .map(i => `<option value="${esc(i.id)}"${String(i.id) === String(gekozen) ? ' selected' : ''}>${esc(filamentNaam(i))}</option>`).join('')}<option value="__nieuw">+ Nieuw filament…</option>`;
+const opties = gekozen => `<option value="">— kies grondstof —</option>${[...filamentData().items].sort((a, b) => filamentNaam(a).localeCompare(filamentNaam(b), 'nl'))
+  .map(i => `<option value="${esc(i.id)}"${String(i.id) === String(gekozen) ? ' selected' : ''}>${esc(filamentNaam(i))}</option>`).join('')}<option value="__nieuw">+ Nieuwe grondstof…</option>`;
 
 function fvRijenHtml() {
   return fvRijen.map((r, n) => `<tr>
@@ -333,7 +333,7 @@ export function fvRekenen() {
 export function fvKies(n, waarde) {
   fvLees();
   if (waarde === '__nieuw') {
-    const naam = prompt('Naam van het nieuwe filament (bijv. "PLA zwart 1 kg"):', '');
+    const naam = prompt('Naam van de nieuwe grondstof (bijv. "PLA zwart 1 kg"):', '');
     const item = naam && naam.trim() ? voegFilamentToe({ naam, gewicht: 1000 }, { opslaan: false }) : null;
     if (item) saveFilament();
     fvRijen[n].itemId = item ? item.id : '';
@@ -355,18 +355,18 @@ export function openFilamentVerdelen(txId) {
     ? bestaand.map(r => ({ itemId: String(r.itemId), aantal: String(Math.abs(Number(r.aantal) || 0)), bedrag: String(Math.abs(Number(r.bedrag) || 0)) }))
     : [{ itemId: '', aantal: '', bedrag: '' }];
   const aan = bestaand.length ? bestaand.some(r => r.opVoorraad) : true;
-  toonVenster(`${kop(R ? 'Filament-retour verdelen' : 'Filament verdelen', `${R ? 'Geld terug · ' : ''}${esc(t.datum)} · ${esc(t.naam || '—')} · <b>${fmt(Math.abs(t.bedrag))}</b>${t.omschr ? ' · ' + esc(String(t.omschr).slice(0, 50)) : ''}`)}
+  toonVenster(`${kop(R ? 'Retour grondstof verdelen' : 'Grondstof verdelen', `${R ? 'Geld terug · ' : ''}${esc(t.datum)} · ${esc(t.naam || '—')} · <b>${fmt(Math.abs(t.bedrag))}</b>${t.omschr ? ' · ' + esc(String(t.omschr).slice(0, 50)) : ''}`)}
     <div class="pm-inhoud" style="padding:14px 20px">
-      <p class="muted" style="font-size:14px;margin:0 0 10px">${R ? 'Voor welk filament kreeg je geld terug, en hoeveel rollen stuurde je terug? Vul 0 rollen in als je alleen geld terugkreeg.' : 'Welke rollen zaten in deze bestelling? Laat het bedrag leeg om het naar rato van het aantal rollen te verdelen (bijv. verzendkosten gaan dan mee).'}</p>
-      <table class="pm-tabel"><thead><tr><th>Filament</th><th style="text-align:right">${R ? 'Teruggestuurd' : 'Rollen'}</th><th style="text-align:right">Bedrag</th><th style="text-align:right">Wordt</th><th></th></tr></thead>
+      <p class="muted" style="font-size:14px;margin:0 0 10px">${R ? 'Voor welke grondstof kreeg je geld terug, en hoeveel rollen stuurde je terug? Vul 0 rollen in als je alleen geld terugkreeg.' : 'Welke rollen zaten in deze bestelling? Laat het bedrag leeg om het naar rato van het aantal rollen te verdelen (bijv. verzendkosten gaan dan mee).'}</p>
+      <table class="pm-tabel"><thead><tr><th>Grondstof</th><th style="text-align:right">${R ? 'Teruggestuurd' : 'Rollen'}</th><th style="text-align:right">Bedrag</th><th style="text-align:right">Wordt</th><th></th></tr></thead>
         <tbody id="fv-rijen">${fvRijenHtml()}</tbody></table>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px;flex-wrap:wrap">
-        <button type="button" class="btn btn-sm" onclick="fvRijToevoegen()">+ Filament</button>
+        <button type="button" class="btn btn-sm" onclick="fvRijToevoegen()">+ Grondstof</button>
         <div id="fv-samen" style="font-size:14px"></div></div>
       <label style="display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:12px 0 0">
         <input type="checkbox" id="fv-voorraad" ${aan ? 'checked' : ''} style="margin-top:3px">
         <span>${R ? 'Teruggestuurde rollen van de voorraad afhalen' : 'Rollen bij de voorraad optellen'} <span class="muted">(laat uit als je de voorraad al zelf hebt bijgewerkt)</span></span></label>
-      <p class="muted" style="font-size:13px;margin:10px 0 0">Dit is alleen je filament-overzicht. De betaling blijft op ${FILAMENT_REKENING} staan en telt als kosten in ${esc(String(t.datum).slice(0, 4))}.</p>
+      <p class="muted" style="font-size:13px;margin:10px 0 0">Dit is alleen je grondstoffenoverzicht. De betaling blijft op ${FILAMENT_REKENING} staan en telt als kosten in ${esc(String(t.datum).slice(0, 4))}.</p>
     </div>
     <div class="pm-voet"><button type="button" class="btn" data-fil-sluit>Annuleren</button>
       ${bestaand.length ? `<button type="button" class="btn" style="margin-right:auto" onclick="fvWeghalen()">Koppeling weghalen</button>` : ''}
@@ -378,7 +378,7 @@ export function fvBewaar() {
   fvLees();
   if (!fvTx) return;
   const rijen = fvRijen.filter(r => r.itemId);
-  if (!rijen.length) { alert('Kies minstens één filament.'); return; }
+  if (!rijen.length) { alert('Kies minstens één grondstof.'); return; }
   bewaarFilamentVerdeling(fvTx.id, rijen, !!el('fv-voorraad')?.checked);
   sluitFilamentVenster();
 }
@@ -442,17 +442,17 @@ export function renderFilament() {
         <div><div class="muted" style="font-size:12px">Betaald op ${FILAMENT_REKENING} in ${esc(jaar)}</div><b>${fmt(netto)}</b></div>
         <div><div class="muted" style="font-size:12px">Nog te verdelen</div><b>${open}</b></div>
         <span style="flex:1"></span>
-        <button type="button" class="btn btn-primary btn-sm" onclick="openFilamentSoort()">+ Filament toevoegen</button>
+        <button type="button" class="btn btn-primary btn-sm" onclick="openFilamentSoort()">+ Grondstof toevoegen</button>
       </div>
-      <p class="muted" style="font-size:13px;margin:8px 0 0">Filament is grondstof: betalingen op ${FILAMENT_REKENING} tellen als kosten in het jaar dat je betaalt (in de aangifte bij Inkoop). Het staat niet op de balans en niet in je handelsvoorraad; deze lijst is alleen je eigen overzicht.</p>
+      <p class="muted" style="font-size:13px;margin:8px 0 0">Dit zijn je grondstoffen: betalingen op ${FILAMENT_REKENING} tellen als kosten in het jaar dat je betaalt (in de aangifte bij Inkoop). Het staat niet op de balans en niet in je handelsvoorraad; deze lijst is alleen je eigen overzicht.</p>
     </div>
-    <div class="section-head"><div class="section-titel">Filament op voorraad</div></div>
+    <div class="section-head"><div class="section-titel">Grondstoffen op voorraad</div></div>
     <div class="card card-flush" style="margin-bottom:var(--spacing-4)"><div class="table-wrap"><table class="tbl-compact">
-      <thead><tr><th>Filament</th><th style="text-align:right">Rollen</th><th style="text-align:right">Minimum</th><th style="text-align:right">Ingekocht</th><th style="text-align:right">Gem. per rol</th><th>Laatst gekocht</th><th></th></tr></thead>
-      <tbody>${rijen || `<tr><td colspan="7" class="muted" style="padding:16px">Nog geen filament. Voeg een soort toe, of kies "+ Nieuw filament…" bij het verdelen van een betaling.</td></tr>`}</tbody></table></div></div>
+      <thead><tr><th>Grondstof</th><th style="text-align:right">Rollen</th><th style="text-align:right">Minimum</th><th style="text-align:right">Ingekocht</th><th style="text-align:right">Gem. per rol</th><th>Laatst gekocht</th><th></th></tr></thead>
+      <tbody>${rijen || `<tr><td colspan="7" class="muted" style="padding:16px">Nog geen grondstoffen. Voeg een soort toe, of kies "+ Nieuwe grondstof…" bij het verdelen van een betaling.</td></tr>`}</tbody></table></div></div>
     <div class="section-head" style="display:flex;align-items:center;gap:10px"><div class="section-titel">Betalingen op ${FILAMENT_REKENING}</div>
       <select onchange="zetFilamentJaar(this.value)" aria-label="Jaar">${jaren.map(y => `<option${y === jaar ? ' selected' : ''}>${esc(y)}</option>`).join('')}</select></div>
     <div class="card card-flush" style="margin-bottom:var(--spacing-4)"><div class="table-wrap"><table class="tbl-compact">
-      <thead><tr><th>Datum</th><th>Leverancier</th><th style="text-align:right">Bedrag</th><th>Filament</th><th></th></tr></thead>
-      <tbody>${betRijen || `<tr><td colspan="5" class="muted" style="padding:16px">Geen betalingen op ${FILAMENT_REKENING} in ${esc(jaar)}. Zet een filamentaankoop in Bank op grootboekrekening ${FILAMENT_REKENING}; dan verschijnt hij hier.</td></tr>`}</tbody></table></div></div>`;
+      <thead><tr><th>Datum</th><th>Leverancier</th><th style="text-align:right">Bedrag</th><th>Grondstof</th><th></th></tr></thead>
+      <tbody>${betRijen || `<tr><td colspan="5" class="muted" style="padding:16px">Geen betalingen op ${FILAMENT_REKENING} in ${esc(jaar)}. Zet een aankoop van grondstof in Bank op grootboekrekening ${FILAMENT_REKENING}; dan verschijnt hij hier.</td></tr>`}</tbody></table></div></div>`;
 }

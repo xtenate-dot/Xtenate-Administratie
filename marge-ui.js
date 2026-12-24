@@ -4,15 +4,15 @@
 // opgeslagen (app_data "marge"), zodat een wijziging van een inkoopprijs
 // nergens anders cijfers verandert.
 
-import { esc, fmt } from './helpers.js?v=20261223c';
-import { filamentData, filamentNaam, filamentVan, filamentPrijsPerGram } from './filament.js?v=20261223c';
+import { esc, fmt } from './helpers.js?v=20261224a';
+import { filamentData, filamentNaam, filamentVan, filamentPrijsPerGram } from './filament.js?v=20261224a';
 import {
   KANALEN, GEEN_VERZENDING, leesMarge, alleUitkomsten, samenvatting, productiekosten, productieDelen,
   voegProductRijToe, zetProductRij, verwijderProductRij,
   zetKosten, zetKostenRij, voegKostenRijToe, verwijderKostenRij,
   zetProduct, voegProductToe, verwijderProduct, zetRegel, voegRegelToe, verwijderRegel, nr,
   rekenStaffel, zetStaffel, voegStaffelToe, verwijderStaffel
-} from './marge.js?v=20261223c';
+} from './marge.js?v=20261224a';
 
 const el = id => document.getElementById(id);
 const pct = x => (x * 100).toLocaleString('nl-NL', { maximumFractionDigits: 1 }) + '%';
@@ -53,7 +53,7 @@ function kpiHtml(uit) {
 
 function uitleg(u) {
   const p = u.productie;   // alleen als de kosten uit de print komen (geen eigen inkoopbedrag ingevuld)
-  const inkoopDelen = p ? [['Filament', p.filament], ['Printtijd', p.printtijd], ['Materiaal', p.materiaal], ['Eigen tijd', p.eigenTijd + p.vast]] : [['Inkoop of productie', u.inkoop]];
+  const inkoopDelen = p ? [['Grondstof', p.filament], ['Printtijd', p.printtijd], ['Materiaal', p.materiaal], ['Eigen tijd', p.eigenTijd + p.vast]] : [['Inkoop of productie', u.inkoop]];
   const delen = [
     ...inkoopDelen, ['Kanaalkosten', u.kanaalKosten], ['Verzending', u.verzend],
     ['Verpakking', u.verpakking], ["Extra's", u.extras], ['Rit naar PostNL', u.rit], ['Retourreservering', u.retour]
@@ -110,15 +110,15 @@ function soortOpties() {
 function soortHint(id) {
   if (!id) return '';
   const s = filamentPrijsPerGram(id);
-  if (!filamentVan(id)) return 'Dit filament bestaat niet meer: de eigen prijs wordt gebruikt.';
+  if (!filamentVan(id)) return 'Deze grondstof bestaat niet meer: de eigen prijs wordt gebruikt.';
   return s ? `Gemiddelde rolprijs ${fmt(s.perRol)} · ${fmt(s.perGram)} per gram. De velden "Prijs per rol" worden dan niet gebruikt.`
-    : 'Aan dit filament zijn nog geen ingekochte rollen gekoppeld (of het gewicht per rol ontbreekt): de eigen prijs wordt gebruikt.';
+    : 'Aan deze grondstof zijn nog geen ingekochte rollen gekoppeld (of het gewicht per rol ontbreekt): de eigen prijs wordt gebruikt.';
 }
 
 /** De opbouw van de productiekosten in één regel. */
 function prodTekst(d) {
   if (!(d.totaal > 0)) return 'Leeg laten als je het niet zelf maakt';
-  const delen = [['filament', d.filament], ['printtijd', d.printtijd], ['materiaal', d.materiaal], ['eigen tijd', d.eigenTijd + d.vast]].filter(([, b]) => b > 0.0000001);
+  const delen = [['grondstof', d.filament], ['printtijd', d.printtijd], ['materiaal', d.materiaal], ['eigen tijd', d.eigenTijd + d.vast]].filter(([, b]) => b > 0.0000001);
   return `Productiekosten ${fmt(d.totaal)} per verkoop: ` + delen.map(([n, b]) => `${n} ${fmt(b)}`).join(' · ') + ' (voor regels zonder eigen inkoop)';
 }
 const inkoopHint = (kosten, p) => { const d = productieDelen(kosten, p); return d.ingevuld ? fmt(d.totaal) : '0'; };
@@ -128,14 +128,14 @@ function productRijen(p, lijst, titel, knop) {
   const rijen = (p[lijst] || []).map(x => `<tr>
       <td>${veld({ a: 'prrij', p: p.id, r: x.id, x: lijst, k: 'naam', soort: 'txt', waarde: x.naam, breed: 210, ariaLabel: 'Omschrijving' })}</td>
       ${lijst === 'filamenten'
-        ? `<td>${keuze({ a: 'prrij', p: p.id, r: x.id, x: lijst, k: 'filamentId', opties: soortOpties(), waarde: x.filamentId || '', breed: 190, ariaLabel: 'Filamentsoort uit je Filament-lijst' })}${x.filamentId ? `<div class="muted" style="font-size:12px;max-width:190px">${esc(soortHint(x.filamentId))}</div>` : ''}</td>
+        ? `<td>${keuze({ a: 'prrij', p: p.id, r: x.id, x: lijst, k: 'filamentId', opties: soortOpties(), waarde: x.filamentId || '', breed: 190, ariaLabel: 'Soort uit je lijst Grondstoffen' })}${x.filamentId ? `<div class="muted" style="font-size:12px;max-width:190px">${esc(soortHint(x.filamentId))}</div>` : ''}</td>
            <td>${veld({ a: 'prrij', p: p.id, r: x.id, x: lijst, k: 'gram', waarde: x.gram, breed: 70, ariaLabel: 'Gram per stuk' })}</td>
            <td>${veld({ a: 'prrij', p: p.id, r: x.id, x: lijst, k: 'rolPrijs', waarde: x.rolPrijs, breed: 80, ariaLabel: 'Prijs per rol in euro' })}</td>
            <td>${veld({ a: 'prrij', p: p.id, r: x.id, x: lijst, k: 'rolGram', waarde: x.rolGram, breed: 80, ariaLabel: 'Gram per rol' })}</td>`
         : `<td>${veld({ a: 'prrij', p: p.id, r: x.id, x: lijst, k: 'bedrag', waarde: x.bedrag, breed: 80, ariaLabel: 'Bedrag per stuk in euro' })}</td>`}
       <td style="text-align:right"><button type="button" class="btn-details" onclick="margeVerwijderProductRij('${esc(p.id)}','${lijst}','${esc(x.id)}')" title="Verwijderen">&times;</button></td>
     </tr>`).join('');
-  const kop = lijst === 'filamenten' ? '<th>Omschrijving</th><th>Soort (Filament)</th><th>Gram</th><th>€ per rol</th><th>Gram per rol</th><th></th>' : '<th>Omschrijving</th><th>€ per stuk</th><th></th>';
+  const kop = lijst === 'filamenten' ? '<th>Omschrijving</th><th>Soort (grondstof)</th><th>Gram</th><th>€ per rol</th><th>Gram per rol</th><th></th>' : '<th>Omschrijving</th><th>€ per stuk</th><th></th>';
   return `<div class="mg-blok" style="margin:6px 0"><div class="muted" style="margin-bottom:4px">${titel}</div>
     ${rijen ? `<div class="table-wrap"><table class="tbl-compact"><thead><tr>${kop}</tr></thead><tbody>${rijen}</tbody></table></div>` : ''}
     <button type="button" class="btn btn-sm" onclick="margeVoegProductRijToe('${esc(p.id)}','${lijst}')">${knop}</button></div>`;
@@ -203,17 +203,17 @@ function productHtml(kosten, p) {
     </div>
     <div class="mg-velden">
       <span class="muted mg-printkop">3D-print, per stuk:</span>
-      <label title="Kies een soort uit je Filament-lijst om de gemiddelde rolprijs automatisch te gebruiken. Alleen een schatting in Marge; er wordt niets geboekt.">Filamentsoort ${keuze({ a: 'prod', p: p.id, k: 'filamentId', opties: soortOpties(), waarde: p.filamentId || '', breed: 250, ariaLabel: 'Filamentsoort uit je Filament-lijst' })}</label>
-      <label>Filament (gram) ${veld({ a: 'prod', p: p.id, k: 'gram', waarde: p.gram || '', breed: 70, ariaLabel: 'Filament in gram per stuk' })}</label>
+      <label title="Kies een soort uit je lijst Grondstoffen om de gemiddelde rolprijs automatisch te gebruiken. Alleen een schatting in Marge; er wordt niets geboekt.">Grondstofsoort ${keuze({ a: 'prod', p: p.id, k: 'filamentId', opties: soortOpties(), waarde: p.filamentId || '', breed: 250, ariaLabel: 'Soort uit je lijst Grondstoffen' })}</label>
+      <label>Grondstof (gram) ${veld({ a: 'prod', p: p.id, k: 'gram', waarde: p.gram || '', breed: 70, ariaLabel: 'Grondstof in gram per stuk' })}</label>
       <label>Printtijd (uur) ${veld({ a: 'prod', p: p.id, k: 'uur', waarde: p.uur || '', breed: 70, ariaLabel: 'Printtijd in uur per stuk' })}</label>
-      <label title="Leeg = de prijs uit Vaste kosten. Vul in als dit artikel een andere rol gebruikt.">Prijs per rol (€) ${veld({ a: 'prod', p: p.id, k: 'rolPrijs', waarde: p.rolPrijs || '', breed: 64, placeholder: getal(kosten.print.rolPrijs), ariaLabel: 'Filamentprijs per rol voor dit artikel' })}</label>
-      <label title="Support, purge en mislukte prints: een percentage extra filament">Afval en misprints (%) ${veld({ a: 'prod', p: p.id, k: 'afvalPct', waarde: p.afvalPct || '', breed: 60, ariaLabel: 'Afval en misprints in procenten' })}</label>
+      <label title="Leeg = de prijs uit Vaste kosten. Vul in als dit artikel een andere rol gebruikt.">Prijs per rol (€) ${veld({ a: 'prod', p: p.id, k: 'rolPrijs', waarde: p.rolPrijs || '', breed: 64, placeholder: getal(kosten.print.rolPrijs), ariaLabel: 'Grondstofprijs per rol voor dit artikel' })}</label>
+      <label title="Support, purge en mislukte prints: een percentage extra grondstof">Afval en misprints (%) ${veld({ a: 'prod', p: p.id, k: 'afvalPct', waarde: p.afvalPct || '', breed: 60, ariaLabel: 'Afval en misprints in procenten' })}</label>
       <label>Eigen tijd per stuk (min) ${veld({ a: 'prod', p: p.id, k: 'minPerStuk', waarde: p.minPerStuk || '', breed: 60, ariaLabel: 'Eigen tijd per stuk in minuten' })}</label>
       <label title="Bijvoorbeeld inpakken en etiket; telt één keer per bestelling">Eigen tijd per bestelling (min) ${veld({ a: 'prod', p: p.id, k: 'minPerBestelling', waarde: p.minPerBestelling || '', breed: 60, ariaLabel: 'Eigen tijd per bestelling in minuten' })}</label>
       ${p.filamentId ? `<span class="muted" style="flex-basis:100%;font-size:13px">${esc(soortHint(p.filamentId))}</span>` : ''}
       <span class="muted" id="mg-prod-${esc(p.id)}">${prodTekst(prod)}</span>
     </div>
-    ${productRijen(p, 'filamenten', 'Extra filament (andere kleur of rol), per stuk', 'Filament toevoegen')}
+    ${productRijen(p, 'filamenten', 'Extra grondstof (andere kleur of rol), per stuk', 'Grondstof toevoegen')}
     ${productRijen(p, 'materiaal', 'Overig materiaal, per stuk (magneetjes, schroefjes, lijm, sticker)', 'Materiaal toevoegen')}
     <div class="table-wrap"><table class="tbl-compact mg-regels"><thead><tr>
       <th>Variant</th><th>Kanaal</th><th>Verzending</th><th>Verkoopprijs</th><th>Inkoop / productie</th>
@@ -269,7 +269,7 @@ function losseKosten(kosten) {
       <span class="muted">Per verkoop wordt dit percentage van de heen- en terugverzending gereserveerd. Voor hoezen is meer dan 3% verstandig (verkeerd model besteld).</span>
     </div>
     <div class="mg-velden">
-      ${f('print.rolPrijs', print.rolPrijs, 'Filament per rol (€)')}
+      ${f('print.rolPrijs', print.rolPrijs, 'Grondstof per rol (€)')}
       ${f('print.rolGram', print.rolGram, 'Gram per rol')}
       ${f('print.afschrijving', print.afschrijving, 'Afschrijving printer per uur (€)')}
       ${f('print.stroom', print.stroom, 'Stroom per uur (€)')}

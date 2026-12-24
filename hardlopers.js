@@ -9,12 +9,12 @@
 // Verkopen zonder datum (alleen jaartotalen, bijv. webshop of veiling) kunnen niet in de snelheid
 // worden meegenomen; per artikel tonen we hoeveel stuks dit jaar zonder datum zijn vastgelegd.
 
-import { state } from './storage.js?v=20261223c';
-import { esc } from './helpers.js?v=20261223c';
-import { lopendJaar } from './jaren.js?v=20261223c';
-import { leesBestellingen } from './bol.js?v=20261223c';
-import { eansVan } from './bolartikelen.js?v=20261223c';
-import { heleLog } from './voorraadlog.js?v=20261223c';
+import { state } from './storage.js?v=20261224a';
+import { esc } from './helpers.js?v=20261224a';
+import { lopendJaar } from './jaren.js?v=20261224a';
+import { leesBestellingen } from './bol.js?v=20261224a';
+import { eansVan } from './bolartikelen.js?v=20261224a';
+import { heleLog } from './voorraadlog.js?v=20261224a';
 
 export const HARDLOPER_MIN_STUKS = 3;
 export const HARDLOPER_TOP = 0.2;

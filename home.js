@@ -8,23 +8,23 @@
 // nodig is. Alle gebruikte functies zijn alleen-lezend; deze module wijzigt
 // nooit data.
 
-import { draaiControles } from './controle.js?v=20261223c';
-import { factuurSamenvatting } from './facturen.js?v=20261223c';
-import { esc, fmt } from './helpers.js?v=20261223c';
-import { filamentOnderMinimum } from './filament.js?v=20261223c';
-import { standaardMinVoorraad, state } from './storage.js?v=20261223c';
-import { telInbox } from './bankinbox.js?v=20261223c';
-import { onverwerkteInkoop } from './artikelregels.js?v=20261223c';
-import { nogTeVerwerken } from './bolartikelen.js?v=20261223c';
-import { leesBestellingen } from './bol.js?v=20261223c';
-import { berekenJaarMetrics, berekenBanksaldo, vorigJaarMetrics, berekenVoorraad, kpi, kpiTrend } from './dashboard.js?v=20261223c';
-import { txVanJaar, lopendJaar } from './jaren.js?v=20261223c';
-import { charts, cssVar, dc, baseOpts, lijn } from './charts.js?v=20261223c';
-import { korStatus, korExtraRegel, korKaartPlek } from './kor.js?v=20261223c';
-import { leesBolFacturen, perMaand } from './bol-facturen.js?v=20261223c';
-import { backupHerinnering, verbergBackupHerinnering } from './backupstatus.js?v=20261223c';
-import { totaalBonnetjes } from './bonnetjes.js?v=20261223c';
-import { fmtKort, isInkomst, isOmzet, ddmm, weergaveNaam } from './helpers.js?v=20261223c';
+import { draaiControles } from './controle.js?v=20261224a';
+import { factuurSamenvatting } from './facturen.js?v=20261224a';
+import { esc, fmt } from './helpers.js?v=20261224a';
+import { filamentOnderMinimum } from './filament.js?v=20261224a';
+import { standaardMinVoorraad, state, bedrijfsNaam } from './storage.js?v=20261224a';
+import { telInbox } from './bankinbox.js?v=20261224a';
+import { onverwerkteInkoop } from './artikelregels.js?v=20261224a';
+import { nogTeVerwerken } from './bolartikelen.js?v=20261224a';
+import { leesBestellingen } from './bol.js?v=20261224a';
+import { berekenJaarMetrics, berekenBanksaldo, vorigJaarMetrics, berekenVoorraad, kpi, kpiTrend } from './dashboard.js?v=20261224a';
+import { txVanJaar, lopendJaar } from './jaren.js?v=20261224a';
+import { charts, cssVar, dc, baseOpts, lijn } from './charts.js?v=20261224a';
+import { korStatus, korExtraRegel, korKaartPlek } from './kor.js?v=20261224a';
+import { leesBolFacturen, perMaand } from './bol-facturen.js?v=20261224a';
+import { backupHerinnering, verbergBackupHerinnering } from './backupstatus.js?v=20261224a';
+import { totaalBonnetjes } from './bonnetjes.js?v=20261224a';
+import { fmtKort, isInkomst, isOmzet, ddmm, weergaveNaam } from './helpers.js?v=20261224a';
 
 const el = id => document.getElementById(id);
 
@@ -115,7 +115,7 @@ function kpiRij(jaar) {
     const groei = (nu, toen) =>
       (vorig && Number.isFinite(toen) && toen !== 0) ? ((nu - toen) / Math.abs(toen)) * 100 : NaN;
     const pas = `<div class="bankpas-stack"><div class="bankpas" aria-label="Bankrekening">
-      <div class="bankpas-top"><span class="bankpas-merk">Xtenate</span>
+      <div class="bankpas-top"><span class="bankpas-merk">${esc(bedrijfsNaam() || 'Administratie')}</span>
         <svg class="bankpas-nfc" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 8c2.5 2.5 2.5 5.5 0 8"/><path d="M12 5c4.5 4 4.5 10 0 14"/><path d="M16 2.5c6.5 5.5 6.5 13.500 0 19"/></svg></div>
       <div class="bankpas-chip"></div>
       <div><div class="bankpas-saldo-label">Saldo</div>
@@ -123,7 +123,7 @@ function kpiRij(jaar) {
       <div class="bankpas-voet"><span class="bankpas-nr">\u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022</span><span>${esc(bank.label || 'Zakelijke rekening')}</span></div>
     </div></div>`;
     return `<div class="home-top">` + pas + `<div class="kpi-grid home-kpi-rij">` +
-      kpi(`Omzet ${jaar}`, fmt(m.omzet), 'pos', `Xtenate ${fmt(m.omzXt)} \u00b7 Bol ${fmt(m.omzBol)}`, '',
+      kpi(`Omzet ${jaar}`, fmt(m.omzet), 'pos', `Eigen verkoop ${fmt(m.omzXt)} \u00b7 Bol ${fmt(m.omzBol)}`, '',
           { icoon: 'omzet', trend: kpiTrend(groei(m.omzet, vorig?.omzet), true), primair: true }) +
       kpi('Totale kosten', fmt(m.kosten), 'neg', '', '',
           { icoon: 'kosten', trend: kpiTrend(groei(m.kosten, vorig?.kosten), false) }) +
@@ -181,7 +181,7 @@ function bijzakenBalk(fac) {
     const vrd = berekenVoorraad();
     const open = f => `${f.aantal} open${f.teLaat ? ` \u00b7 ${f.teLaat} te laat` : ''}`;
     return `<div class="kpi-grid home-kpi-rij">` +
-      kpi('Voorraadwaarde', fmt(vrd.waarde), '', `Covers ${fmt(vrd.coversWaarde)} \u00b7 HNVI ${fmt(vrd.lotenWaarde)}`, ' kpi--secondary') +
+      kpi('Voorraadwaarde', fmt(vrd.waarde), '', `Artikelen ${fmt(vrd.coversWaarde)} \u00b7 Veiling ${fmt(vrd.lotenWaarde)}`, ' kpi--secondary') +
       kpi('Te ontvangen', fmt(fac.debiteuren.bedrag), '', open(fac.debiteuren), ' kpi--secondary') +
       kpi('Te betalen', fmt(fac.crediteuren.bedrag), '', open(fac.crediteuren), ' kpi--secondary') +
       `</div>`;
@@ -232,7 +232,7 @@ function zetBanner(punten) {
 function aandachtsBalk() {
   return `<div class="home-banner">
     <div>
-      <h2>${groet()}, <em>Xtenate</em></h2>
+      <h2>${groet()}${bedrijfsNaam() ? `, <em>${esc(bedrijfsNaam())}</em>` : ''}</h2>
       <p id="hb-tekst">Even kijken wat er klaarstaat\u2026</p>
     </div>
     <button type="button" class="banner-knop" id="hb-knop" style="display:none"></button>
@@ -398,7 +398,7 @@ export function backupKaart(nu = new Date()) {
 window.verbergBackupMelding = () => { verbergBackupHerinnering(); renderPortaal(); };
 window.downloadBackupVanHome = async () => {
   try {
-    const { exporteerNaarExcel } = await import('./export.js?v=20261223c');
+    const { exporteerNaarExcel } = await import('./export.js?v=20261224a');
     exporteerNaarExcel(homeJaar());   // noteert zelf de datum van de download
   } catch (e) {
     console.error('Reservekopie downloaden mislukt:', e);
@@ -441,7 +441,7 @@ export function renderPortaal() {
       regels: [`${fac.debiteuren.aantal} open bij klanten`, `${fac.crediteuren.aantal} open bij leveranciers`]
     }),
     tegel({
-      titel: 'Handel en voorraad', uitleg: 'Bol, voorraad, veiling en HNVI-loten', icoon: I.voorraad,
+      titel: 'Handel en voorraad', uitleg: 'Bol, voorraad, veiling en veilingkavels', icoon: I.voorraad,
       // Is er iets onder het minimum, dan opent de tegel meteen die lijst; anders gewoon de pagina Voorraad.
       ...(vrd.op + vrd.bijna > 0 ? { actie: "toonVoorraadStatus('onder')" } : { pagina: 'voorraad' }),
       nadruk: vrd.op + vrd.bijna > 0
@@ -449,7 +449,7 @@ export function renderPortaal() {
         : null,
       regels: [vrd.op + vrd.bijna > 0
         ? `${vrd.bijna} bijna op \u00b7 ${vrd.op} uitverkocht`
-        : `${vrd.totaal} artikelen`, `${hn.voorraad} HNVI-loten in voorraad`]
+        : `${vrd.totaal} artikelen`, `${hn.voorraad} veilingkavels in voorraad`]
     }),
     tegel({
       titel: 'Overzichten', uitleg: 'Resultaat, perioden en grootboek', icoon: I.boekhouding,
@@ -475,7 +475,7 @@ export function renderPortaal() {
   if (teLaat > 0) taken.push(taak(`${teLaat} factuur${teLaat === 1 ? '' : 'en'} te laat`, 'inkoopfacturen'));
   const openInkoop = onverwerkteInkoop(String(state.huidigJaar));
   const filOp = filamentOnderMinimum().length;
-  if (filOp > 0) taken.push(taak(`${filOp} filament${filOp === 1 ? '' : 'soorten'} bijna op`, 'filament'));
+  if (filOp > 0) taken.push(taak(`${filOp} grondstof${filOp === 1 ? '' : 'fen'} bijna op`, 'filament'));
   if (openInkoop > 0) taken.push(`<li><button type="button" class="btn-details" onclick="openInkoopLijst()">${openInkoop} inkoopbetaling${openInkoop === 1 ? '' : 'en'} zonder artikelen \u2192</button></li>`);
   if (ctr && ctr.fout > 0) taken.push(taak(`${ctr.fout} fout${ctr.fout === 1 ? '' : 'en'} in de controle`, 'controle'));
   if (ctr && ctr.waarschuwing > 0) taken.push(taak(`${ctr.waarschuwing} aandachtspunt${ctr.waarschuwing === 1 ? '' : 'en'} in de controle`, 'controle'));

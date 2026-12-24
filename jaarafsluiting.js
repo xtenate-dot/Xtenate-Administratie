@@ -2,20 +2,20 @@
 // controlelijst, de inkoop die wel en niet meetelt, het resultaat en de
 // aangifte. Alleen kijken; er wordt niets aangepast.
 
-import { state, saveCoversData, zetJaarVergrendeld } from './storage.js?v=20261223c';
-import { maakHerstelpunt } from './herstelpunt.js?v=20261223c';
-import { lopendJaar, txVanJaar, vandaagIso } from './jaren.js?v=20261223c';
-import { esc, fmt, MND_KORT, isUitgave } from './helpers.js?v=20261223c';
-import { aangifteModel, inkoopOverzicht, gemiddeldeVergelijking, RETOUR_VANAF, ibOver, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261223c';
-import { totaalUren, URENCRITERIUM } from './uren.js?v=20261223c';
+import { state, saveCoversData, zetJaarVergrendeld } from './storage.js?v=20261224a';
+import { maakHerstelpunt } from './herstelpunt.js?v=20261224a';
+import { lopendJaar, txVanJaar, vandaagIso } from './jaren.js?v=20261224a';
+import { esc, fmt, MND_KORT, isUitgave } from './helpers.js?v=20261224a';
+import { aangifteModel, inkoopOverzicht, gemiddeldeVergelijking, RETOUR_VANAF, ibOver, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261224a';
+import { totaalUren, URENCRITERIUM } from './uren.js?v=20261224a';
 const nlU = n => Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 1 });
-import { heeftBonnetje } from './bonnetjes.js?v=20261223c';
-import { balansModel } from './balans.js?v=20261223c';
-import { korStatus, korExtraRegel, korOpbouw, korKaartPlek } from './kor.js?v=20261223c';
-import { draaiControles } from './controle.js?v=20261223c';
-import { banksaldoTot } from './jaren.js?v=20261223c';
-import { telInbox } from './bankinbox.js?v=20261223c';
-import { facturenVan, restBedrag } from './facturen.js?v=20261223c';
+import { heeftBonnetje } from './bonnetjes.js?v=20261224a';
+import { balansModel } from './balans.js?v=20261224a';
+import { korStatus, korExtraRegel, korOpbouw, korKaartPlek } from './kor.js?v=20261224a';
+import { draaiControles } from './controle.js?v=20261224a';
+import { banksaldoTot } from './jaren.js?v=20261224a';
+import { telInbox } from './bankinbox.js?v=20261224a';
+import { facturenVan, restBedrag } from './facturen.js?v=20261224a';
 
 const el = id => document.getElementById(id);
 const jr = x => String(x || '').slice(0, 4);
@@ -60,21 +60,21 @@ function checks(jaar, tx, inkoop) {
   const loten = state.HNVI_LOTS || [];
   const zonderDatum = loten.filter(l => l.status === 'verkocht' && !l.verkoopDatum && jr(l.datum) <= jaar);
   uit.push(zonderDatum.length
-    ? regel('waarschuwing', `${zonderDatum.length} verkochte HNVI-loten zonder verkoopdatum`, 'Zonder verkoopdatum telt het lot in het jaar van inkoop, niet in het jaar van verkoop.', 'hnvi')
-    : regel('ok', 'Alle verkochte HNVI-loten hebben een verkoopdatum'));
+    ? regel('waarschuwing', `${zonderDatum.length} verkochte veilingkavels zonder verkoopdatum`, 'Zonder verkoopdatum telt de kavel in het jaar van inkoop, niet in het jaar van verkoop.', 'hnvi')
+    : regel('ok', 'Alle verkochte veilingkavels hebben een verkoopdatum'));
   const omgekeerd = loten.filter(l => l.verkoopDatum && l.datum && l.verkoopDatum < l.datum);
-  if (omgekeerd.length) uit.push(regel('fout', `${omgekeerd.length} HNVI-loten met verkoopdatum vóór de inkoopdatum`, '', 'hnvi'));
+  if (omgekeerd.length) uit.push(regel('fout', `${omgekeerd.length} veilingkavels met verkoopdatum vóór de inkoopdatum`, '', 'hnvi'));
   const metOmzetGeenPrijs = loten.filter(l => l.status === 'verkocht' && !(Number(l.verkoop) > 0));
-  if (metOmzetGeenPrijs.length) uit.push(regel('waarschuwing', `${metOmzetGeenPrijs.length} verkochte loten zonder verkoopprijs`, '', 'hnvi'));
+  if (metOmzetGeenPrijs.length) uit.push(regel('waarschuwing', `${metOmzetGeenPrijs.length} verkochte kavels zonder verkoopprijs`, '', 'hnvi'));
 
   // HNVI-verkopen die niet in de bank te vinden zijn tellen als extra omzet
   const belTX = txVanJaar(jaar);
   const buiten = hnviOmzetBuitenBank(hnviLotenVanJaar(jaar), belTX).buitenBank || [];
   uit.push(buiten.length
-    ? regel('waarschuwing', `${buiten.length} verkochte HNVI-loten niet terug te vinden in de bank (${fmt(buiten.reduce((s, l) => s + Number(l.verkoop), 0))})`,
+    ? regel('waarschuwing', `${buiten.length} verkochte veilingkavels niet terug te vinden in de bank (${fmt(buiten.reduce((s, l) => s + Number(l.verkoop), 0))})`,
         'Deze verkoopprijzen tellen als extra omzet. Klopt dat niet, bijvoorbeeld omdat het geld onder een ander bedrag is binnengekomen, dan staat de omzet te hoog.<br>' +
         buiten.map(l => esc(l.omschr || l.id) + ': ' + fmt(l.verkoop)).join('<br>'), 'hnvi')
-    : regel('ok', 'Alle verkochte HNVI-loten zijn in de bank terug te vinden'));
+    : regel('ok', 'Alle verkochte veilingkavels zijn in de bank terug te vinden'));
 
   // 4. Voorraadinkoop verdeeld
   // Vanaf 2026 beide kanten op: begin + ingekocht − kosten − voorraad hoort (ongeveer) nul te zijn.
@@ -86,7 +86,7 @@ function checks(jaar, tx, inkoop) {
     uit.push(regel('waarschuwing', `Kosten en voorraad zijn samen ${fmt(-teVeel.reduce((s, r) => s + r.teVerdelen, 0))} hoger dan wat je had en kocht`,
       teVeel.map(r => `${esc(r.rekening)} ${esc(r.naam)}: ${som(r)}`).join('<br>') +
       (gem.teVeelVerdeeld >= 1 && teVeel.some(r => r.rekening === '7000') ? `<br>Daarvan komt ${fmt(gem.teVeelVerdeeld)} door de prijs van de beginvoorraad, zie hieronder.` : '') +
-      '<br>Kijk verder naar: een retour die niet is ingevuld, een voorraad die te hoog staat, een zelf ingevulde inkoopprijs, een inkoop die niet op 7000 of 7010 is geboekt, of loten zonder bankbetaling.', 'voorraad'));
+      '<br>Kijk verder naar: een retour die niet is ingevuld, een voorraad die te hoog staat, een zelf ingevulde inkoopprijs, een inkoop die niet op 7000 of 7010 is geboekt, of kavels zonder bankbetaling.', 'voorraad'));
   }
   if (nietVerdeeld.length) {
     uit.push(regel('waarschuwing', `Nog ${fmt(nietVerdeeld.reduce((s, r) => s + r.teVerdelen, 0))} inkoop niet toegerekend`,
@@ -187,7 +187,7 @@ function inkoopTabel(inkoop) {
     <tbody>${r}<tr style="font-weight:600;background:var(--accent-softer)"><td>Totaal</td><td style="text-align:right">${fmt(t.begin)}</td>
     <td style="text-align:right">${fmt(t.ingekocht)}</td><td style="text-align:right">${fmt(t.aftrekbaar)}</td>
     <td style="text-align:right">${fmt(t.voorraad)}</td><td style="text-align:right">${fmt(t.teVerdelen)}</td></tr></tbody></table></div></div>
-    <p class="muted" style="font-size:13px;margin-top:6px">${jaar >= RETOUR_VANAF ? 'Beginvoorraad + betaald − aftrekbaar − voorraad hoort op ongeveer nul uit te komen; de rest staat bij “Niet toegerekend”. Retouren die weer op de plank liggen zijn van de kosten afgetrokken.' : 'Een negatief bedrag bij “Niet toegerekend” betekent dat je dit jaar inkoop aftrekt die je in een eerder jaar hebt betaald (loten uit vorig jaar die nu zijn verkocht).'} “Wel aftrekbaar” is de inkoop van wat dit jaar is verkocht. “Nog op voorraad” telt pas mee in het jaar van verkoop.</p>`;
+    <p class="muted" style="font-size:13px;margin-top:6px">${jaar >= RETOUR_VANAF ? 'Beginvoorraad + betaald − aftrekbaar − voorraad hoort op ongeveer nul uit te komen; de rest staat bij “Niet toegerekend”. Retouren die weer op de plank liggen zijn van de kosten afgetrokken.' : 'Een negatief bedrag bij “Niet toegerekend” betekent dat je dit jaar inkoop aftrekt die je in een eerder jaar hebt betaald (kavels uit vorig jaar die nu zijn verkocht).'} “Wel aftrekbaar” is de inkoop van wat dit jaar is verkocht. “Nog op voorraad” telt pas mee in het jaar van verkoop.</p>`;
 }
 
 function bonnetjesInfo(tx) {

@@ -6,13 +6,13 @@
 // importfunctie leest; de overige kolommen zijn ingevuld met gegevens die het
 // bestand voor jou leesbaar maken maar bij het inlezen worden overgeslagen.
 
-import { noteerBackupGedownload } from './backupstatus.js?v=20261223c';
-import { balansRijen } from './balans.js?v=20261223c';
-import { isInkomst, maandLabel } from './helpers.js?v=20261223c';
-import { HOME_TOTALS, MAAND_SALDOS, groepNaam, state, grootboekNamen, rekeningNamen } from './storage.js?v=20261223c';
-import { bankPrijzenNu, inkoopwaardeVan } from './voorraadwaarde.js?v=20261223c';
-import { btwRelevant } from './btw.js?v=20261223c';
-import { txVanJaar, lopendJaar, berekendMaandSaldo } from './jaren.js?v=20261223c';
+import { noteerBackupGedownload } from './backupstatus.js?v=20261224a';
+import { balansRijen } from './balans.js?v=20261224a';
+import { isInkomst, maandLabel } from './helpers.js?v=20261224a';
+import { HOME_TOTALS, MAAND_SALDOS, groepNaam, state, grootboekNamen, rekeningNamen } from './storage.js?v=20261224a';
+import { bankPrijzenNu, inkoopwaardeVan } from './voorraadwaarde.js?v=20261224a';
+import { btwRelevant } from './btw.js?v=20261224a';
+import { txVanJaar, lopendJaar, berekendMaandSaldo } from './jaren.js?v=20261224a';
 
 const CREDITKAART = '1030';
 
@@ -242,8 +242,8 @@ function voorraadPerJaarBlad() {
  * ze onaangeroerd, en de import gebruikt dit blad met voorrang.
  */
 function jaartotalenBlad() {
-  const kolommen = ['Jaar', 'Omzet', 'Kosten', 'Omzet Xtenate', 'Omzet Bol', 'Omzet Helmetstore',
-                    'Prive opname', 'Prive storting', 'Inkoop HNVI'];
+  const kolommen = ['Jaar', 'Omzet', 'Kosten', 'Omzet eigen verkoop', 'Omzet Bol', 'Omzet webshop',
+                    'Prive opname', 'Prive storting', 'Inkoop veilingpartijen'];
   const rijen = [kolommen];
   Object.keys(HOME_TOTALS).sort().forEach(jaar => {
     const t = HOME_TOTALS[jaar];
@@ -291,7 +291,7 @@ export function bouwWerkboek(jaar) {
   XLSX.utils.book_append_sheet(wb, jaartotalenBlad(), 'Jaartotalen');
   XLSX.utils.book_append_sheet(wb, voorraadBlad(), 'Voorraad & Mutaties');
   XLSX.utils.book_append_sheet(wb, voorraadPerJaarBlad(), 'Voorraad per jaar');
-  XLSX.utils.book_append_sheet(wb, hnviBlad(), 'HNVI Loten');
+  XLSX.utils.book_append_sheet(wb, hnviBlad(), 'Veilingkavels');
   XLSX.utils.book_append_sheet(wb, schemaBlad(), 'Grootboekschema');
   // Extra blad achteraan; mislukt het, dan blijft de rest van de export gewoon intact.
   try {

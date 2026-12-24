@@ -6,10 +6,10 @@
 // bedrijfskosten (geen balansposten, geen HNVI- of voorraadinkoop).
 // HNVI-inkoop staat apart, omdat die pas bij verkoop een kostenpost is.
 
-import { state } from './storage.js?v=20261223c';
-import { esc, fmt, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isUitgave, MND_KORT } from './helpers.js?v=20261223c';
-import { isKostenpost, inkoopOverzicht, voorraadRekeningen, aangifteModel } from './belasting.js?v=20261223c';
-import { kmTarief } from './km.js?v=20261223c';
+import { state, bedrijfsNaam } from './storage.js?v=20261224a';
+import { esc, fmt, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isUitgave, MND_KORT } from './helpers.js?v=20261224a';
+import { isKostenpost, inkoopOverzicht, voorraadRekeningen, aangifteModel } from './belasting.js?v=20261224a';
+import { kmTarief } from './km.js?v=20261224a';
 
 const el = id => document.getElementById(id);
 let stand = 'maand';          // 'maand' | 'kwartaal' | 'jaar'
@@ -127,7 +127,7 @@ function winstVerliesBlok(jaren) {
       <thead><tr><th>Jaar</th><th style="text-align:right">Omzet</th><th style="text-align:right">Inkoopwaarde</th><th style="text-align:right">Overige kosten</th>
         <th style="text-align:right">Winst</th><th style="text-align:right">Brutomarge</th><th style="text-align:right">Omzet t.o.v. vorig jaar</th></tr></thead>
       <tbody>${body}</tbody></table></div></div>
-    <p class="muted" style="font-size:13px;margin-top:var(--spacing-2)">Dit is de fiscale winst, op dezelfde manier berekend als op de pagina Belasting: HNVI-inkoop en voorraad tellen pas mee zodra ze verkocht zijn, en de kilometervergoeding en afschrijvingen zitten in de overige kosten. Het resultaat (kas) hierboven kan daardoor afwijken.</p>`;
+    <p class="muted" style="font-size:13px;margin-top:var(--spacing-2)">Dit is de fiscale winst, op dezelfde manier berekend als op de pagina Belasting: inkoop van veilingpartijen en voorraad tellen pas mee zodra ze verkocht zijn, en de kilometervergoeding en afschrijvingen zitten in de overige kosten. Het resultaat (kas) hierboven kan daardoor afwijken.</p>`;
 }
 
 export function kiesPeriodeSoort(s) {
@@ -252,7 +252,7 @@ function matrixHtml(m, soort) {
   return `<div class="card card-flush"><div class="table-wrap"><table class="tbl-compact" style="font-size:13px">
     <thead>${kop}</thead><tbody>${body}</tbody></table></div></div>
     <p class="muted" style="font-size:13px;margin-top:var(--spacing-2)">
-      Zoals in je Excel: omzet en inkomsten zijn negatief, kosten positief. Een negatief resultaat betekent winst. HNVI- en AliExpress-inkoop staan hier voor het volle bankbedrag; wat fiscaal meetelt staat op Belasting.</p>`;
+      Zoals in je Excel: omzet en inkomsten zijn negatief, kosten positief. Een negatief resultaat betekent winst. Inkoop van veilingpartijen en handelsvoorraad staan hier voor het volle bankbedrag; wat fiscaal meetelt staat op Belasting.</p>`;
 }
 
 function inkoopSectie(jaar) {
@@ -285,7 +285,7 @@ export function downloadPeriodeExcel() {
   const X = window.XLSX;
   if (!X) { alert('De Excel-bibliotheek is niet geladen. Ververs de pagina en probeer opnieuw.'); return; }
   const alles = alleBoekingen();
-  const kop = ['Periode', 'Omzet', 'Kosten', 'HNVI-inkoop (bank)', 'Inkoop voorraad (bank)', 'Resultaat (kas)', 'Privé gestort', 'Privé opgenomen', 'Boekingen'];
+  const kop = ['Periode', 'Omzet', 'Kosten', 'Inkoop veilingpartijen (bank)', 'Inkoop voorraad (bank)', 'Resultaat (kas)', 'Privé gestort', 'Privé opgenomen', 'Boekingen'];
   const blad = soort => [kop, ...perPeriode(alles, soort).map(r => [labelVan(r.sleutel, soort), r.omzet, r.kosten, r.hnviInkoop, r.voorraadInkoop, r.resultaat, r.priveSt, r.priveOp, r.aantal])];
   const wb = X.utils.book_new();
   const voeg = (naam, rijen, breedtes) => {
@@ -334,7 +334,7 @@ export function downloadPeriodeExcel() {
   const loten = [['Datum inkoop', 'Omschrijving', 'Factuur', 'Inkoop', 'Verkoopdatum', 'Verkoop', 'Winst', 'Status']];
   (state.HNVI_LOTS || []).forEach(l => loten.push([l.datum || '', l.omschr || '', l.factuur || '', Number(l.inkoop) || 0, l.verkoopDatum || '',
     l.verkoop == null ? '' : Number(l.verkoop), l.status === 'verkocht' ? (Number(l.verkoop) || 0) - (Number(l.inkoop) || 0) : '', l.status || '']));
-  voeg('HNVI loten', loten, [12, 44, 10, 11, 13, 11, 11, 11]);
+  voeg('Veilingkavels', loten, [12, 44, 10, 11, 13, 11, 11, 11]);
 
   const v = state.VEILING && state.VEILING.voorraad;
   if (v) {
@@ -342,7 +342,7 @@ export function downloadPeriodeExcel() {
     v.artikelen.filter(a => a.soort === 'artikel').forEach(a => vr.push([a.artikel, a.groep, a.ingekocht, a.eerder, a.log, a.ingekocht - a.eerder - a.log]));
     voeg('Artikelvoorraad', vr, [22, 20, 11, 15, 16, 10]);
   }
-  X.writeFile(wb, `Xtenate-administratie-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  X.writeFile(wb, `${bedrijfsNaam().replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'Administratie'}-${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
 
 const kleur = n => n > 0.005 ? 'var(--semantic-success-bright)' : n < -0.005 ? 'var(--semantic-danger-bright)' : '';
@@ -386,13 +386,13 @@ export function renderPeriode() {
     <div class="kpi-grid" style="margin-bottom:var(--spacing-4)">
       ${kpi('Omzet', fmt(tot.omzet))}
       ${kpi('Kosten', fmt(tot.kosten))}
-      ${kpi('HNVI-inkoop (bank)', fmt(tot.hnviInkoop))}
+      ${kpi('Inkoop veilingpartijen (bank)', fmt(tot.hnviInkoop))}
       ${kpi('Inkoop voorraad (bank)', fmt(tot.voorraadInkoop))}
       ${kpi('Resultaat (kas)', fmt(tot.resultaat), kleur(tot.resultaat))}
     </div>
     ${rijen.length ? `<div class="card card-flush"><div class="table-wrap"><table class="tbl-compact">
       <thead><tr><th>Periode</th><th style="text-align:right">Omzet</th><th style="text-align:right">Kosten</th>
-        <th style="text-align:right">HNVI-inkoop</th><th style="text-align:right">Inkoop voorraad</th><th style="text-align:right">Resultaat</th>
+        <th style="text-align:right">Inkoop veilingpartijen</th><th style="text-align:right">Inkoop voorraad</th><th style="text-align:right">Resultaat</th>
         <th style="text-align:right">Privé gestort</th><th style="text-align:right">Privé opgenomen</th>
         <th style="text-align:right">Kilometers</th><th style="text-align:right">Boekingen</th></tr></thead>
       <tbody>${lijst}</tbody>
@@ -403,8 +403,8 @@ export function renderPeriode() {
         <td style="text-align:right">${rijen.reduce((s, r) => s + (r.km || 0), 0).toLocaleString('nl-NL')} km</td><td style="text-align:right">${tot.aantal}</td></tr></tfoot></table></div></div>`
       : '<div class="card"><p>Geen boekingen gevonden.</p></div>'}
     <p class="muted" style="font-size:13px;margin-top:var(--spacing-2)">
-      Resultaat (kas) = omzet min kosten min HNVI-inkoop en voorraadinkoop (AliExpress enz.) zoals die in de bank staan. Terugbetalingen op kostenrekeningen zijn van de kosten afgehaald. De kosten bevatten de kilometervergoeding (kilometers × tarief uit de pagina Kilometers). Het fiscale resultaat staat op de pagina Belasting:
-      daar telt HNVI-inkoop pas mee zodra het lot is verkocht.</p>
+      Resultaat (kas) = omzet min kosten min inkoop van veilingpartijen en handelsvoorraad zoals die in de bank staan. Terugbetalingen op kostenrekeningen zijn van de kosten afgehaald. De kosten bevatten de kilometervergoeding (kilometers × tarief uit de pagina Kilometers). Het fiscale resultaat staat op de pagina Belasting:
+      daar telt inkoop veilingpartijen pas mee zodra de kavel is verkocht.</p>
     ${stand === 'jaar' ? winstVerliesBlok(jaren) : inkoopSectie(gekozenJaar)}`;
 
   // Het grootboek toont altijd de maanden (of kwartalen) van één jaar, ook als

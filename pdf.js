@@ -327,7 +327,7 @@ function bouwPdf(paginas, titel, logo = null) {
     schrijf(`${String(posities[nr]).padStart(10, '0')} 00000 n \n`);
   }
   schrijf(`trailer\n<< /Size ${hoogste + 1} /Root 1 0 R /Info << /Title (${
-    String(titel).replace(/[()\\]/g, '')}) /Producer (Xtenate administratie) >> >>\nstartxref\n${xref}\n%%EOF\n`);
+    String(titel).replace(/[()\\]/g, '')}) /Producer (Administratie) >> >>\nstartxref\n${xref}\n%%EOF\n`);
 
   return new Uint8Array(uit);
 }

@@ -13,13 +13,13 @@
 // Twee standen: `omzet` (na retouren, de hoofdstand) en `omzetVoor` (vóór retouren, de waarschuwing).
 // Welke omzet precies meetelt (buitenland, bedrijfsmiddelen, retouren) bepaalt de Belastingdienst.
 
-import { state } from './storage.js?v=20261223c';
-import { esc, fmt, gbCode, isInkomst, isOmzet, isUitgave, MND_KORT } from './helpers.js?v=20261223c';
-import { hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261223c';
-import { kanaalInstellingen } from './kanalen.js?v=20261223c';
-import { leesBolFacturen } from './bol-facturen.js?v=20261223c';
-import { leesBestellingen, leesRetouren } from './bol.js?v=20261223c';
-import { txVanJaar, vandaagIso } from './jaren.js?v=20261223c';
+import { state } from './storage.js?v=20261224a';
+import { esc, fmt, gbCode, isInkomst, isOmzet, isUitgave, MND_KORT } from './helpers.js?v=20261224a';
+import { hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261224a';
+import { kanaalInstellingen } from './kanalen.js?v=20261224a';
+import { leesBolFacturen } from './bol-facturen.js?v=20261224a';
+import { leesBestellingen, leesRetouren } from './bol.js?v=20261224a';
+import { txVanJaar, vandaagIso } from './jaren.js?v=20261224a';
 
 export const KOR_GRENS = 20000;
 
@@ -218,7 +218,7 @@ export function korOpbouw(k, open = false) {
   return `<details${open ? ' open' : ''} style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Opbouw per maand</summary>
     ${k.noten.map(n => `<p style="font-size:13px;margin:8px 0;color:var(--semantic-warning-bright)">⚠ ${esc(n)}</p>`).join('')}
     <div class="table-wrap" style="margin-top:8px"><table class="tbl-compact"><thead><tr><th>Maand</th><th style="text-align:right">Bol bruto</th><th style="text-align:right">Bol-retouren</th><th>Bron Bol</th>
-      <th style="text-align:right">Andere kanalen</th><th style="text-align:right">HNVI buiten bank</th><th style="text-align:right">Na retouren</th></tr></thead>
+      <th style="text-align:right">Andere kanalen</th><th style="text-align:right">Veiling buiten bank</th><th style="text-align:right">Na retouren</th></tr></thead>
     <tbody>${rijen.map(r => `<tr><td>${MND_KORT[Number(r.maand.slice(5)) - 1]}</td>${c(r.bolVoor)}${c(r2(r.bolNa - r.bolVoor))}<td class="muted">${esc(r.bron || '—')}</td>${c(r.anderNa)}${c(r.hnvi)}<td style="text-align:right;white-space:nowrap"><b>${fmt(r.na)}</b></td></tr>`).join('')}
       <tr style="font-weight:700"><td>Totaal</td>${c(d.bolVoor)}${c(r2(d.bolNa - d.bolVoor))}<td></td>${c(d.anderNa)}${c(d.hnvi)}<td style="text-align:right;white-space:nowrap">${fmt(k.omzet)}</td></tr></tbody></table></div>
     <p class="muted" style="font-size:12.5px;margin:8px 0 0">Bol telt in de verkoop- of factuurmaand, niet bij de uitbetaling (op de bank kwam ${fmt(d.bankBol)} binnen). "Andere kanalen" is wat op de bank kwam, min terugbetalingen: houdt Mollie of Shopify kosten in vóór de uitbetaling, dan is die omzet iets hoger.

@@ -8,11 +8,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Xtenate">
+<meta name="apple-mobile-web-app-title" content="Administratie">
 <meta name="theme-color" content="#0f0b1e">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="color-scheme" content="dark light">
-<title>Xtenate Administratie</title>
+<title>Administratie</title>
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <script>
@@ -31,15 +31,15 @@
 </script>
 <script src="lib/chart.js-4.4.1/chart.umd.js"></script>
 <script src="lib/xlsx-0.20.3/xlsx.full.min.js"></script>
-<link rel="stylesheet" href="theme.css?v=20261223c">
-<link rel="stylesheet" href="layout.css?v=20261223c">
-<link rel="stylesheet" href="components.css?v=20261223c">
-<link rel="stylesheet" href="systeem.css?v=20261223c">
-<link rel="stylesheet" href="glass.css?v=20261223c">
-<link rel="stylesheet" href="stijlen.css?v=20261223c">
-<link rel="stylesheet" href="polish.css?v=20261223c">
-<link rel="stylesheet" href="marge.css?v=20261223c">
-<link rel="stylesheet" href="responsive.css?v=20261223c">
+<link rel="stylesheet" href="theme.css?v=20261224a">
+<link rel="stylesheet" href="layout.css?v=20261224a">
+<link rel="stylesheet" href="components.css?v=20261224a">
+<link rel="stylesheet" href="systeem.css?v=20261224a">
+<link rel="stylesheet" href="glass.css?v=20261224a">
+<link rel="stylesheet" href="stijlen.css?v=20261224a">
+<link rel="stylesheet" href="polish.css?v=20261224a">
+<link rel="stylesheet" href="marge.css?v=20261224a">
+<link rel="stylesheet" href="responsive.css?v=20261224a">
 </head>
 <body>
 
@@ -47,9 +47,9 @@
 <div class="auth-scherm" id="auth-scherm" style="display:none">
   <div class="auth-kaart">
     <div class="auth-merk">
-      <div class="brand-mark" aria-hidden="true">X</div>
+      <div class="brand-mark" aria-hidden="true">A</div>
       <div>
-        <div class="auth-naam">Xtenate</div>
+        <div class="auth-naam">Administratie</div>
         <div class="auth-sub">Administratie</div>
       </div>
     </div>
@@ -140,10 +140,10 @@
 
 <nav class="sidebar" aria-label="Hoofdmenu">
   <div class="brand">
-    <div class="brand-mark" aria-hidden="true">X</div>
+    <div class="brand-mark" aria-hidden="true">A</div>
     <div class="brand-text">
-      <div class="brand-name">Xtenate</div>
-      <div class="brand-sub">Administratie</div>
+      <div class="brand-name">Administratie</div>
+      <div class="brand-sub">Boekhouding</div>
     </div>
   </div>
 
@@ -241,17 +241,17 @@
     <span class="nav-label">Artikeloverzicht</span>
   </div>
   <div class="nav-subkop">Specialistisch</div>
-  <div class="nav-item" data-page="filament" onclick="nav('filament',this)" title="Filament (grondstof op rekening 7030): rollen op voorraad en wat je per soort betaalde">
+  <div class="nav-item" data-page="filament" onclick="nav('filament',this)" title="Grondstoffen &amp; Verbruik (rekening 7030): rollen op voorraad en wat je per soort betaalde">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 4v5.5M20 12h-5.5"/></svg>
-    <span class="nav-label">Filament</span>
+    <span class="nav-label">Grondstoffen</span>
   </div>
   <div class="nav-item" data-page="veiling" onclick="nav('veiling',this)" title="Veilingartikelen uit je Excel: ingekocht, verkocht en nog op voorraad">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4l6 6-3 3-6-6z"/><path d="M11 7L4 14l3 3 7-7"/><path d="M4 21h9"/></svg>
-    <span class="nav-label">Veilingvoorraad</span>
+    <span class="nav-label">Veiling-import (Excel)</span>
   </div>
-  <div class="nav-item" data-page="hnvi" onclick="nav('hnvi',this)" title="HNVI / Xtenate">
+  <div class="nav-item" data-page="hnvi" onclick="nav('hnvi',this)" title="Veilingpartijen">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4"/><path d="M3 17l9 4 9-4"/></svg>
-    <span class="nav-label">HNVI / Xtenate</span>
+    <span class="nav-label">Veilingpartijen</span>
   </div>
   </div>
   </div>
@@ -472,7 +472,7 @@
     <div class="table-wrap"><table>
       <thead><tr>
         <th style="width:72px;padding-left:16px">Datum</th>
-        <th>Lot</th>
+        <th>Kavel</th>
         <th style="width:110px">Status</th>
         <th style="width:110px;text-align:right;padding-right:16px">Inkoop</th>
       </tr></thead>
@@ -891,8 +891,8 @@
 <div id="p-filament" class="page">
   <div class="page-head">
     <div>
-      <div class="page-title">Filament</div>
-      <div class="page-sub">Grondstof op rekening 7030: welke rollen je hebt liggen en wat je per soort betaalde. Los van je gewone artikelen.</div>
+      <div class="page-title">Grondstoffen &amp; Verbruik</div>
+      <div class="page-sub">Grondstof op rekening 7030: welke voorraad je hebt liggen en wat je per soort betaalde. Los van je gewone artikelen.</div>
     </div>
   </div>
   <div id="filament-inhoud"></div>
@@ -902,7 +902,7 @@
 <div id="p-veiling" class="page">
   <div class="page-head">
     <div>
-      <div class="page-title">Veilingvoorraad</div>
+      <div class="page-title">Veiling-import (Excel)</div>
       <div class="page-sub">Voor veilingpartijen uit je Excel: wat je per artikel hebt ingekocht, verkocht en nog op voorraad hebt.</div>
     </div>
   </div>
@@ -1019,23 +1019,23 @@
 <div id="p-hnvi" class="page">
   <div class="page-head">
     <div>
-      <div class="page-title">HNVI / Xtenate</div>
-      <div class="page-sub">Voor HNVI-veilingfacturen: leest ze in en koppelt de loten aan je eigen artikelen.</div>
+      <div class="page-title">Veilingpartijen</div>
+      <div class="page-sub">Voor HNVI-veilingfacturen: leest ze in en koppelt de kavels aan je eigen artikelen.</div>
     </div>
   </div>
   <div class="metrics" id="hnvi-metrics"></div>
   <div class="toolbar">
     
     <select id="f-hnvi-status" onchange="renderHNVI()" aria-label="Status">
-      <option value="">Alle loten</option>
+      <option value="">Alle kavels</option>
       <option value="voorraad">In voorraad</option>
       <option value="verkocht">Verkocht</option>
     </select>
     <button class="btn btn-danger" id="hnvi-delete-btn" onclick="verwijderGeselecteerdeHNVI()" style="display:none">Verwijder selectie</button>
-    <button class="btn btn-ml" onclick="exporteerHnviPdf()" title="Druk de zichtbare loten af als pdf">PDF</button>
+    <button class="btn btn-ml" onclick="exporteerHnviPdf()" title="Druk de zichtbare kavels af als pdf">PDF</button>
     <button class="btn" onclick="document.getElementById('hnvi-factuur-input').click()" title="Laat AI een HNVI-veilingfactuur uitlezen; je controleert eerst het voorbeeld">Factuur inlezen (PDF)</button>
     <input type="file" id="hnvi-factuur-input" accept=".pdf,application/pdf" multiple style="display:none" onchange="importHNVIFactuur(this)">
-    <button class="btn btn-primary btn-ml" onclick="openHNVIModal()">+ Lot toevoegen</button>
+    <button class="btn btn-primary btn-ml" onclick="openHNVIModal()">+ Kavel toevoegen</button>
   </div>
   <div class="card card-flush">
     <div class="table-wrap"><table id="tbl-hnvi" class="js-sorteerbaar tbl-compact">
@@ -1311,7 +1311,7 @@
       </div>
       <div class="muted" style="font-size:12.5px;margin-top:4px">Voor zakelijke diensten van een buitenlandse leverancier die geen btw berekent, zoals advertenties of software. Het bedrag hierboven is het factuurbedrag zonder btw; de btw wordt daar bovenop berekend en komt op het BTW-overzicht. Bij de KOR trek je die btw niet af (rubriek 5b blijft € 0,00). Goederen van bijvoorbeeld AliExpress hebben meestal al btw aan de kassa of bij de douane betaald; die horen hier meestal niet bij.</div>
     </div>
-    <div class="form-group full"><label>Naam / tegenpartij</label><input type="text" id="tx-n" placeholder="bijv. HNVI, Bol.com..."></div>
+    <div class="form-group full"><label>Naam / tegenpartij</label><input type="text" id="tx-n" placeholder="bijv. leverancier, Bol.com..."></div>
     <div class="form-sectie">Indeling</div>
     <div class="form-group"><label>Type</label>
       <select id="tx-t" aria-label="Soort mutatie" onchange="syncTxGrootboek()">
@@ -1560,8 +1560,8 @@
     <div class="form-group">
       <label>Inkooprekening</label>
       <select id="cv-inkoop-gb" aria-label="Inkooprekening">
-        <option value="7000">7000 — Inkoop AliExpress</option>
-        <option value="7020">7020 — Inkoop MijnMagie (direct kosten)</option>
+        <option value="7000">7000 — Inkoop handelsvoorraad</option>
+        <option value="7020">7020 — Directe inkoopkosten</option>
         
       </select>
     </div>
@@ -1583,7 +1583,7 @@
       <select id="cv-koppel" aria-label="Inkoopboeking koppelen"><option value="">— later koppelen —</option></select>
       <div style="font-size:12px;line-height:1.45;margin-top:5px;color:var(--text-secondary)">Kies de bankbetaling (rekening 7000) waarmee je dit artikel hebt ingekocht. Het hele bedrag wordt verdeeld over de stuks bij "Ingekocht in" hierboven en bepaalt de kostprijs. Zaten er meer artikelen in de betaling? Laat dit leeg en gebruik later Inkoop verwerken.</div></div>
     <div class="form-sectie">Zoeken</div>
-    <div class="form-group full"><label>Zoekterm AliExpress</label><input type="text" id="cv-zoek" placeholder="bijv. stitch helmet cover plush"></div>
+    <div class="form-group full"><label>Zoekterm leverancier</label><input type="text" id="cv-zoek" placeholder="bijv. telefoonhoes zwart"></div>
   </div>
   <div class="modal-actions">
     <button class="btn" onclick="closeCoverModal()">Annuleren</button>
@@ -1595,7 +1595,7 @@
 <!-- MODAL: HNVI LOT -->
 <div class="modal-overlay" id="modal-hnvi">
 <div class="modal">
-  <h3 id="hnvi-modal-title">Lot toevoegen</h3>
+  <h3 id="hnvi-modal-title">Kavel toevoegen</h3>
   <div class="form-grid">
     <div class="form-group" style="display:flex;flex-direction:column;justify-content:flex-end">
       <label style="min-height:32px;display:flex;align-items:flex-end;margin-bottom:4px">Bod excl. (€)</label>
@@ -1607,12 +1607,12 @@
       </label>
       <input type="text" inputmode="decimal" id="hn-ik" placeholder="automatisch">
     </div>
-    <div class="form-group full"><label>Omschrijving</label><input type="text" id="hn-o" placeholder="bijv. HNVI lot 482 — sieradenset"></div>
+    <div class="form-group full"><label>Omschrijving</label><input type="text" id="hn-o" placeholder="bijv. kavel 482 — sieradenset"></div>
     <div class="form-group"><label>Datum</label><input type="date" id="hn-d"></div>
     <div class="form-group full"><label>Notitie <span style="font-size:11px;color:var(--text-secondary)">(optioneel)</span></label><input type="text" id="hn-noot" placeholder="bijv. defect, ophalen dinsdag..."></div>
     <div class="form-group" id="hn-vk-wrap"><label>Verkoopprijs (€) <span style="font-size:11px;color:var(--text-secondary)">leeg = nog niet verkocht</span></label><input type="text" inputmode="decimal" id="hn-vk" placeholder="0,00"></div>
     <div class="form-group" id="hn-vd-wrap"><label>Verkoopdatum</label><input type="date" id="hn-vd"></div>
-    <div class="form-group"><label>Aantal stuks in dit lot</label><input type="number" min="1" step="1" id="hn-aantal" value="1"></div>
+    <div class="form-group"><label>Aantal stuks in deze kavel</label><input type="number" min="1" step="1" id="hn-aantal" value="1"></div>
     <div class="form-group"><label>Hiervan verkocht <span style="font-size:11px;color:var(--text-secondary)">leeg = alles</span></label><input type="number" min="0" step="1" id="hn-vaantal"></div>
     <div class="form-group full"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="hn-inbank"> Opbrengst staat al in de bank <span style="font-size:11px;color:var(--text-secondary)">(bijv. in meerdere betalingen of na aftrek van kosten)</span></label></div>
   </div>
@@ -1642,7 +1642,7 @@
   <h3>Data wissen</h3>
   <p class="modal-sub" style="font-size:13px;margin:-6px 0 14px">Kies welke jaren je wilt wissen. Dit kan niet ongedaan worden gemaakt.</p>
   <div class="wis-keuzes">
-    <label class="wis-keuze"><input type="checkbox" id="wis-2026" checked><span><b>2026</b> — huidige boekingen en alle voorraadartikelen<small>Voorraadartikelen verdwijnen met hun volledige geschiedenis. HNVI-loten blijven altijd bewaard.</small></span></label>
+    <label class="wis-keuze"><input type="checkbox" id="wis-2026" checked><span><b>2026</b> — huidige boekingen en alle voorraadartikelen<small>Voorraadartikelen verdwijnen met hun volledige geschiedenis. Veilingkavels blijven altijd bewaard.</small></span></label>
     <label class="wis-keuze"><input type="checkbox" id="wis-2025"><span><b>2025</b> <span style="color:var(--text-secondary)">— historisch</span></span></label>
     <label class="wis-keuze"><input type="checkbox" id="wis-2024"><span><b>2024</b> <span style="color:var(--text-secondary)">— historisch</span></span></label>
     <label class="wis-keuze"><input type="checkbox" id="wis-2023"><span><b>2023</b> <span style="color:var(--text-secondary)">— historisch</span></span></label>
@@ -1652,7 +1652,7 @@
   <div id="wis-preview" style="font-size:13px;margin-bottom:.5rem"></div>
   <div class="wis-gevaarzone">
     <b>Echt alles wissen</b>
-    <p>Wist ook bank-inbox, relaties, Bol-gegevens, bonnetjes, facturen, instellingen en HNVI-loten — in de cloud én in deze browser. Handig voor een testaccount.</p>
+    <p>Wist ook bank-inbox, relaties, Bol-gegevens, bonnetjes, facturen, instellingen en veilingkavels — in de cloud én in deze browser. Handig voor een testaccount.</p>
     <button class="btn btn-danger" id="wis-alles-knop" onclick="doWisAlles()">Alles wissen…</button>
   </div>
   <div class="modal-actions">
@@ -1663,6 +1663,6 @@
 </div>
 </div>
 
-<script type="module" src="app.js?v=20261223c"></script>
+<script type="module" src="app.js?v=20261224a"></script>
 </body>
 </html>

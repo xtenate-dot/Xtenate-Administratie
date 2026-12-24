@@ -5,18 +5,18 @@
 // ongewijzigd: elke tegel roept dezelfde globale functie aan als het
 // zijbalk-item, dus er verandert niets aan wat ze doen.
 
-import { herstelpuntenBlok } from './herstelpunt.js?v=20261223c';
-import { logLijst, soortLabel, actieLabel } from './logboek.js?v=20261223c';
-import { haalCloudLogboek, controleerCloudLogboek, cloudStatus } from './logboek-cloud.js?v=20261223c';
-import { cloudBackupBlok } from './cloudbackup.js?v=20261223c';
-import { draaiControles } from './controle.js?v=20261223c';
-import { esc } from './helpers.js?v=20261223c';
-import { aiInstellingenBlok } from './ai.js?v=20261223c';
-import { saveVoorraadInstellingen, standaardMinVoorraad, saveControleInstellingen, CONTROLE_INSTELLINGEN, saveBtwInstellingen, BTW_INSTELLINGEN, saveBedrijfsgegevens, BEDRIJFSGEGEVENS, saveKmInstellingen, KM_INSTELLINGEN, saveFactuurInstellingen, FACTUUR_INSTELLINGEN, appDataStatus, state, rekeningenLijst, bankKoppelingDagenTotVerval } from './storage.js?v=20261223c';
-import { werkBankKoppelingRekBijInSupabase } from './supabase-client-v2.js?v=20261223c';
-import { hertekenHuidigePagina } from './ui.js?v=20261223c';
-import { getPendingItems } from './supabase-client-v2.js?v=20261223c';
-import { syncNu } from './autosync.js?v=20261223c';
+import { herstelpuntenBlok } from './herstelpunt.js?v=20261224a';
+import { logLijst, soortLabel, actieLabel } from './logboek.js?v=20261224a';
+import { haalCloudLogboek, controleerCloudLogboek, cloudStatus } from './logboek-cloud.js?v=20261224a';
+import { cloudBackupBlok } from './cloudbackup.js?v=20261224a';
+import { draaiControles } from './controle.js?v=20261224a';
+import { esc } from './helpers.js?v=20261224a';
+import { aiInstellingenBlok } from './ai.js?v=20261224a';
+import { saveVoorraadInstellingen, standaardMinVoorraad, saveControleInstellingen, CONTROLE_INSTELLINGEN, saveBtwInstellingen, BTW_INSTELLINGEN, saveBedrijfsgegevens, BEDRIJFSGEGEVENS, saveKmInstellingen, KM_INSTELLINGEN, saveFactuurInstellingen, FACTUUR_INSTELLINGEN, appDataStatus, state, rekeningenLijst, bankKoppelingDagenTotVerval } from './storage.js?v=20261224a';
+import { werkBankKoppelingRekBijInSupabase } from './supabase-client-v2.js?v=20261224a';
+import { hertekenHuidigePagina } from './ui.js?v=20261224a';
+import { getPendingItems } from './supabase-client-v2.js?v=20261224a';
+import { syncNu } from './autosync.js?v=20261224a';
 
 const el = id => document.getElementById(id);
 
@@ -90,7 +90,7 @@ function logboekBlok() {
     <div class="card-title">Logboek <span class="muted" style="font-weight:400;font-size:12.5px">laatste ${regels.length} wijzigingen in deze browser</span></div>
     ${regels.length
       ? `<div class="table-wrap" style="max-height:340px;overflow:auto"><table class="tbl-compact"><thead><tr><th>Wanneer</th><th>Wat</th><th>Welk item</th></tr></thead><tbody>${body}</tbody></table></div>`
-      : '<div class="leeg">Nog geen wijzigingen vastgelegd. Vanaf nu verschijnen hier nieuwe, gewijzigde en verwijderde boekingen, loten, artikelen en instellingen.</div>'}
+      : '<div class="leeg">Nog geen wijzigingen vastgelegd. Vanaf nu verschijnen hier nieuwe, gewijzigde en verwijderde boekingen, kavels, artikelen en instellingen.</div>'}
   </div>
   <div class="card" style="margin-top:var(--spacing-3);padding:var(--spacing-4)" id="logboek-cloud">
     <div style="font-weight:600;margin-bottom:4px">Logboek in de cloud</div>
@@ -186,7 +186,7 @@ export function renderBeheer() {
           icoon: I.sync, actie: 'openSyncModal()'
         }),
         tegel({
-          titel: 'Alles naar cloud', uitleg: 'Boekingen, voorraad en loten in een keer naar Supabase',
+          titel: 'Alles naar cloud', uitleg: 'Boekingen, voorraad en kavels in een keer naar Supabase',
           icoon: I.sync, actie: 'openVoorraadSyncModal()', nadruk: true
         }),
         tegel({

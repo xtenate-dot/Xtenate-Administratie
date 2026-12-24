@@ -9,18 +9,18 @@
 // Alleen lezen: er wordt niets in de administratie aangepast. De samenvatting gebruikt dezelfde modellen als de
 // pdf's van BTW en aangifte (btwModel, aangifteModel), dus nergens een tweede berekening.
 
-import { state, BEDRIJFSGEGEVENS } from './storage.js?v=20261223c';
-import { esc, fmt, weergaveNaam, isUitgave } from './helpers.js?v=20261223c';
-import { lopendJaar, txVanJaar, banksaldoTot } from './jaren.js?v=20261223c';
-import { bouwWerkboek } from './export.js?v=20261223c';
-import { btwModel } from './btw.js?v=20261223c';
-import { aangifteModel, inkoopOverzicht, ibOver } from './belasting.js?v=20261223c';
-import { draaiControles } from './controle.js?v=20261223c';
-import { facturenVan, restBedrag } from './facturen.js?v=20261223c';
-import { bijlagenVan, bijlageBlob, heeftBonnetje } from './bonnetjes.js?v=20261223c';
-import { leesBestellingen } from './bol.js?v=20261223c';
-import { noteerBackupGedownload } from './backupstatus.js?v=20261223c';
-import { veiligeNaam } from './bonnetjespad.js?v=20261223c';
+import { state, BEDRIJFSGEGEVENS, uitAdministratie } from './storage.js?v=20261224a';
+import { esc, fmt, weergaveNaam, isUitgave } from './helpers.js?v=20261224a';
+import { lopendJaar, txVanJaar, banksaldoTot } from './jaren.js?v=20261224a';
+import { bouwWerkboek } from './export.js?v=20261224a';
+import { btwModel } from './btw.js?v=20261224a';
+import { aangifteModel, inkoopOverzicht, ibOver } from './belasting.js?v=20261224a';
+import { draaiControles } from './controle.js?v=20261224a';
+import { facturenVan, restBedrag } from './facturen.js?v=20261224a';
+import { bijlagenVan, bijlageBlob, heeftBonnetje } from './bonnetjes.js?v=20261224a';
+import { leesBestellingen } from './bol.js?v=20261224a';
+import { noteerBackupGedownload } from './backupstatus.js?v=20261224a';
+import { veiligeNaam } from './bonnetjespad.js?v=20261224a';
 
 const JSZIP = new URL('./lib/jszip-3.10.1/jszip.min.js', import.meta.url).href;
 let zipBelofte = null;
@@ -158,7 +158,7 @@ export function samenvattingHtml(jaar, nu = new Date()) {
   return `<!DOCTYPE html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Samenvatting ${esc(jaar)}${g.naam ? ' — ' + esc(g.naam) : ''}</title><style>${STIJL}</style></head><body>
 <h1>Samenvatting boekjaar ${esc(jaar)}</h1>
-<div class="meta">${g.naam ? esc(g.naam) + ' · ' : ''}opgesteld op ${nu.toLocaleDateString('nl-NL')} met de Xtenate-administratie. Indicatief overzicht, geen vervanging van een aangifte. Afdrukken als pdf kan via de printfunctie van je browser.</div>
+<div class="meta">${g.naam ? esc(g.naam) + ' · ' : ''}opgesteld op ${nu.toLocaleDateString('nl-NL')} uit de administratie. Indicatief overzicht, geen vervanging van een aangifte. Afdrukken als pdf kan via de printfunctie van je browser.</div>
 ${delen.join('\n')}
 </body></html>`;
 }
@@ -225,7 +225,7 @@ export async function bouwBoekhouderPakket(jaar, voortgang = () => {}, { bestell
 
   zip.file('LEESMIJ.txt', [
     `Boekhouder-pakket boekjaar ${jaar}`,
-    `Opgesteld op ${new Date().toLocaleDateString('nl-NL')} met de Xtenate-administratie.`, '',
+    `Opgesteld op ${new Date().toLocaleDateString('nl-NL')} uit ${uitAdministratie()}.`, '',
     `Administratie_${jaar}.xlsx   het complete Excel-bestand van ${jaar} (bank per maand, per periode, jaartotalen, voorraad, grootboekschema en balans)`,
     `Samenvatting_${jaar}.html    BTW per kwartaal, resultaat, inkoop en jaarafsluiting; open in de browser, afdrukken als pdf kan`,
     bol.orders ? `Bol-bestellingen_${jaar}.csv    ${bol.orders} opgeslagen Bol-order(s) van ${jaar} (${bol.regels} orderregels), als reservekopie van je Bol-historie; opent in Excel` : `Bol-bestellingen              ${bol.fout ? `niet toegevoegd: ${bol.fout}` : `geen opgeslagen Bol-orders in ${jaar}`}`,

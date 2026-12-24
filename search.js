@@ -1,9 +1,9 @@
 // search.js — globale zoekfunctie over boekingen, voorraad en HNVI-loten.
 
-import { ddmm, esc, fmt, isInkomst, vertraag, weergaveNaam } from './helpers.js?v=20261223c';
-import { state, grootboekNamen, rekeningNamen } from './storage.js?v=20261223c';
-import { openBoeking } from './drawer.js?v=20261223c';
-import { gaNaar } from './ui.js?v=20261223c';
+import { ddmm, esc, fmt, isInkomst, vertraag, weergaveNaam } from './helpers.js?v=20261224a';
+import { state, grootboekNamen, rekeningNamen } from './storage.js?v=20261224a';
+import { openBoeking } from './drawer.js?v=20261224a';
+import { gaNaar } from './ui.js?v=20261224a';
 
 const MAX_PER_GROEP = 6;
 let actieveIndex = -1;
@@ -60,7 +60,7 @@ function regelCover(c) {
 function regelLot(l) {
   return `<div class="sr-item" role="option" data-soort="lot">
     <div class="sr-main">
-      <div class="sr-title">${esc(l.omschr || 'Lot zonder omschrijving')}</div>
+      <div class="sr-title">${esc(l.omschr || 'Kavel zonder omschrijving')}</div>
       <div class="sr-meta">${l.datum ? ddmm(l.datum) + ' · ' : ''}${l.status === 'verkocht' ? 'verkocht' : 'in voorraad'}</div>
     </div>
     <div class="sr-amount muted">${fmt(l.inkoop || 0)}</div>
@@ -93,11 +93,11 @@ export function zoek() {
     html += boekingen.slice(0, MAX_PER_GROEP).map(t => regelBoeking(t, GBNM, REKNM)).join('');
   }
   if (covers.length) {
-    html += `<div class="sr-group">Funny Covers · ${covers.length}</div>`;
+    html += `<div class="sr-group">Artikelen · ${covers.length}</div>`;
     html += covers.slice(0, MAX_PER_GROEP).map(regelCover).join('');
   }
   if (loten.length) {
-    html += `<div class="sr-group">HNVI-loten · ${loten.length}</div>`;
+    html += `<div class="sr-group">Veilingkavels · ${loten.length}</div>`;
     html += loten.slice(0, MAX_PER_GROEP).map(regelLot).join('');
   }
   paneel.innerHTML = html;

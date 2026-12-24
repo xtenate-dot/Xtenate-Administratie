@@ -5,9 +5,9 @@
 // plus opgeld en btw. Kosten buiten het lot (vervoer, verzending) vul je zelf in per
 // veiling; die staan los opgeslagen en tellen alleen hier mee.
 
-import { state, zetVeilingKosten } from './storage.js?v=20261223c';
-import { esc, fmt } from './helpers.js?v=20261223c';
-import { splitsLoten, lotAantal } from './hnvilot.js?v=20261223c';
+import { state, zetVeilingKosten } from './storage.js?v=20261224a';
+import { esc, fmt } from './helpers.js?v=20261224a';
+import { splitsLoten, lotAantal } from './hnvilot.js?v=20261224a';
 
 const el = id => document.getElementById(id);
 const rond = n => Math.round(n * 100) / 100;
@@ -86,7 +86,7 @@ function balk(r) {
 }
 
 export function veilingExcelRijen(rijen) {
-  const kop = ['Veiling (inkoopdatum)', 'Facturen', 'Loten', 'Stuks', 'Stuks verkocht', 'Inkoop totaal', 'Inkoop verkocht', 'Opbrengst',
+  const kop = ['Veiling (inkoopdatum)', 'Facturen', 'Kavels', 'Stuks', 'Stuks verkocht', 'Inkoop totaal', 'Inkoop verkocht', 'Opbrengst',
     'Winst voor extra kosten', 'Extra kosten', 'Resultaat', 'Rendement', 'Verkocht (% van inkoop)', 'Voorraadwaarde', 'Gem. dagen tot verkoop'];
   const data = rijen.map(r => [r.datum, r.facturen.join(', '), r.loten, r.stuks, r.stuksVerkocht, r.inkoopTotaal, r.inkoopVerkocht, r.opbrengst,
     r.winst, r.extra, r.resultaat, r.rendementNetto === null ? '' : Math.round(r.rendementNetto * 1000) / 1000,
@@ -111,7 +111,7 @@ export function renderVeilingVergelijk() {
 
   const body = rijen.map(r => `<tr>
     <td data-label="Veiling"><b>${esc(datum(r.datum))}</b>${r.facturen.length ? `<div class="muted" style="font-size:11px">factuur ${esc(r.facturen.join(', '))}</div>` : ''}</td>
-    <td style="text-align:right" data-label="Loten">${r.loten}<div class="muted" style="font-size:11px">${r.stuksVerkocht} van ${r.stuks} stuks verkocht</div></td>
+    <td style="text-align:right" data-label="Kavels">${r.loten}<div class="muted" style="font-size:11px">${r.stuksVerkocht} van ${r.stuks} stuks verkocht</div></td>
     <td style="text-align:right" data-label="Inkoop">${fmt(r.inkoopTotaal)}</td>
     <td style="text-align:right" data-label="Opbrengst">${r.opbrengst > 0 ? fmt(r.opbrengst) : '—'}</td>
     <td style="text-align:right" data-label="Extra kosten"><input type="text" inputmode="decimal" class="mg-inp" style="width:78px;text-align:right"
@@ -128,13 +128,13 @@ export function renderVeilingVergelijk() {
     <div class="mg-sectiekop"><h3>Veilingen vergeleken</h3>
       <button type="button" class="btn" onclick="exporteerVeilingen()" title="Dit overzicht als Excel-bestand">Excel</button></div>
     <div class="kpi-grid" style="margin-bottom:var(--spacing-3)">
-      <div class="kpi"><div class="kpi-lbl">Veilingen</div><div class="kpi-val">${t.veilingen}</div><div class="kpi-sub">${t.loten} loten</div></div>
+      <div class="kpi"><div class="kpi-lbl">Veilingen</div><div class="kpi-val">${t.veilingen}</div><div class="kpi-sub">${t.loten} kavels</div></div>
       <div class="kpi"><div class="kpi-lbl">Resultaat tot nu toe</div><div class="kpi-val" style="color:${kleur(t.resultaat)}">${plus(t.resultaat)}</div><div class="kpi-sub">${t.extra ? 'na ' + fmt(t.extra) + ' extra kosten' : 'verkocht min inkoop'}</div></div>
       <div class="kpi"><div class="kpi-lbl">Rendement</div><div class="kpi-val">${pct(t.rendementNetto)}</div><div class="kpi-sub">resultaat t.o.v. inkoop van het verkochte</div></div>
       <div class="kpi"><div class="kpi-lbl">Nog op voorraad</div><div class="kpi-val">${fmt(t.voorraadWaarde)}</div><div class="kpi-sub">tegen inkoopprijs</div></div>
     </div>
     <div class="card card-flush"><div class="table-wrap"><table class="tbl-compact"><thead><tr>
-      <th>Veiling</th><th style="text-align:right">Loten</th><th style="text-align:right">Inkoop</th><th style="text-align:right">Opbrengst</th>
+      <th>Veiling</th><th style="text-align:right">Kavels</th><th style="text-align:right">Inkoop</th><th style="text-align:right">Opbrengst</th>
       <th style="text-align:right" title="Bijkomende kosten van deze veiling die niet in de inkoopprijs zitten, zoals vervoer of verzending.">Extra kosten</th>
       <th style="text-align:right">Resultaat</th><th>Rendement</th><th style="text-align:right">Verkocht</th>
       <th style="text-align:right">Op voorraad</th><th style="text-align:right" title="Gemiddeld aantal dagen tussen inkoop en verkoop">Dagen</th>
@@ -145,7 +145,7 @@ export function renderVeilingVergelijk() {
         <td style="text-align:right">${pct(t.verkochtPct)}</td><td style="text-align:right">${fmt(t.voorraadWaarde)}</td><td></td></tr>
     </tbody></table></div></div>
     <div class="muted" style="font-size:12.5px;margin:var(--spacing-2) 0 var(--spacing-4);line-height:1.55">
-      Een veiling is alle loten met dezelfde inkoopdatum${jaar ? ` (boekjaar ${esc(jaar)})` : ''}. De inkoopprijs is het bod plus opgeld en btw.
+      Een veiling is alle kavels met dezelfde inkoopdatum${jaar ? ` (boekjaar ${esc(jaar)})` : ''}. De inkoopprijs is het bod plus opgeld en btw.
       Het resultaat telt alleen wat al verkocht is, min de extra kosten die je zelf invult. Dat is dus een tussenstand zolang er nog voorraad ligt.
       ${beste && slechtste && beste !== slechtste ? `Beste rendement: ${esc(datum(beste.datum))} (${pct(beste.rendementNetto)}), laagste: ${esc(datum(slechtste.datum))} (${pct(slechtste.rendementNetto)}).` : ''}
     </div>`;

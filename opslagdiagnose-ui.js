@@ -6,7 +6,7 @@
 import { opslagDiagnose, opslagDiagnoseAlsTekst, opslagSnapshot, opslagSnapshotAlsTekst,
   overrideDetail, overrideDetailAlsTekst, negeerDetail, backupBestand,
   negeerAnalyse, downloadNegeerlijst }
-  from './opslagdiagnose.js?v=20261223c';
+  from './opslagdiagnose.js?v=20261224a';
 
 const el = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c =>
@@ -186,14 +186,14 @@ export async function maakOpslagSnapshot() {
       <div class="kpi-grid" style="margin-bottom:var(--spacing-3)">
         <div class="kpi kpi--secondary"><div class="kpi-lbl">Voorraadartikelen</div>
           <div class="kpi-val">${s.covers.length}</div></div>
-        <div class="kpi kpi--secondary"><div class="kpi-lbl">HNVI-loten</div>
+        <div class="kpi kpi--secondary"><div class="kpi-lbl">Veilingkavels</div>
           <div class="kpi-val">${s.loten.length}</div></div>
         <div class="kpi kpi--secondary"><div class="kpi-lbl">Sleutels</div>
           <div class="kpi-val">${s.aantalSleutels}</div></div>
         <div class="kpi kpi--secondary"><div class="kpi-lbl">Totale omvang</div>
           <div class="kpi-val">${(s.totaalBytes / 1024).toFixed(1)} kB</div></div>
       </div>
-      <p class="ctrl-uitleg">De volledige lijst met voorraadartikelen en HNVI-loten staat in de tekst hieronder.</p>
+      <p class="ctrl-uitleg">De volledige lijst met voorraadartikelen en veilingkavels staat in de tekst hieronder.</p>
       <div class="modal-actions">
         <button class="btn" onclick="voerOpslagDiagnoseUit()">Terug naar de diagnose</button>
         <button class="btn btn-primary" id="diag-kopieer" onclick="kopieerOpslagDiagnose()">Resultaten kopiëren</button>

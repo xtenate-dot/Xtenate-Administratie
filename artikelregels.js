@@ -5,15 +5,15 @@
 // en zet daar de opbrengst per kanaal (Bol.com, Marktplaats, overig) naast.
 // De voorraadtelling zelf (aantal stuks) wordt hier NIET door aangepast; de regels geven alleen prijzen.
 
-import { state, saveArtikelRegels, saveCoversData } from './storage.js?v=20261223c';
-import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261223c';
-import { legVast } from './voorraadlog.js?v=20261223c';
-import { filamentProblemen } from './filament.js?v=20261223c';
-import { FILAMENT_REKENING } from './helpers.js?v=20261223c';
-import { esc, fmt, gbCode, isKoppelbareInkoop, isInkoopBetaling, isInkoopRetour, isRetourRegel, retourTeltMee, inkoopTotalen } from './helpers.js?v=20261223c';
-import { lopendJaar, vandaagIso } from './jaren.js?v=20261223c';
-import { leesBestellingen } from './bol.js?v=20261223c';
-import { regelWinst, btwOpBolKosten } from './bolwinst.js?v=20261223c';
+import { state, saveArtikelRegels, saveCoversData } from './storage.js?v=20261224a';
+import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261224a';
+import { legVast } from './voorraadlog.js?v=20261224a';
+import { filamentProblemen } from './filament.js?v=20261224a';
+import { FILAMENT_REKENING } from './helpers.js?v=20261224a';
+import { esc, fmt, gbCode, isKoppelbareInkoop, isInkoopBetaling, isInkoopRetour, isRetourRegel, retourTeltMee, inkoopTotalen } from './helpers.js?v=20261224a';
+import { lopendJaar, vandaagIso } from './jaren.js?v=20261224a';
+import { leesBestellingen } from './bol.js?v=20261224a';
+import { regelWinst, btwOpBolKosten } from './bolwinst.js?v=20261224a';
 
 export const KANALEN = ['Bol.com', 'Marktplaats', 'Overig'];
 const el = id => document.getElementById(id);
@@ -686,7 +686,7 @@ export function koppelProblemen(jaar) {
     else if (r.txId && !txIds.has(String(r.txId))) uit.push({ soort: 'weesBetaling', tx: null, regel: r,
       reden: `${artikelVan(r.artikelId).artikel}: de bankbetaling bij deze regel bestaat niet meer (bijv. verwijderd of gesplitst). Pas de regel aan bij het artikel`, actie: 'Artikel' });
   }
-  for (const x of filamentProblemen(jaar)) uit.push({ ...x, actie: 'Filament' });
+  for (const x of filamentProblemen(jaar)) uit.push({ ...x, actie: 'Grondstof' });
   return uit.sort((a, b) => String((b.tx || b.regel).datum).localeCompare(String((a.tx || a.regel).datum)));
 }
 
@@ -696,12 +696,12 @@ export function openKoppelControle() {
   const jaar = kcJaar || String(state.huidigJaar && state.huidigJaar !== 'all' ? state.huidigJaar : lopendJaar());
   const jaren = [...new Set([...[...state.HIST_TX, ...state.TX].map(t => String(t.datum).slice(0, 4)), jaar])].filter(Boolean).sort().reverse();
   const lijst = koppelProblemen(jaar);
-  const KOP = { open: 'Nog niet gekoppeld', deels: 'Gedeeltelijk gekoppeld', verkeerd: 'Staat niet op 7000', soort: 'Verkeerde soort', weesArtikel: 'Artikel bestaat niet meer', weesBetaling: 'Betaling bestaat niet meer', filament: 'Filament nog niet verdeeld', filamentDeels: 'Filament deels verdeeld' };
+  const KOP = { open: 'Nog niet gekoppeld', deels: 'Gedeeltelijk gekoppeld', verkeerd: 'Staat niet op 7000', soort: 'Verkeerde soort', weesArtikel: 'Artikel bestaat niet meer', weesBetaling: 'Betaling bestaat niet meer', filament: 'Grondstof nog niet verdeeld', filamentDeels: 'Grondstof deels verdeeld' };
   const rij = x => {
     const t = x.tx, d = (t || x.regel).datum;
     const knop = !x.actie ? '' : x.soort === 'verkeerd' || x.soort === 'soort'
       ? `<button type="button" class="btn-details" onclick="sluitArtikelVenster();bewerkBoeking('${esc(String(t.id))}')">Bewerk</button>`
-      : x.soort === 'filament' || x.soort === 'filamentDeels' ? `<button type="button" class="btn-details" onclick="sluitArtikelVenster();openFilamentVerdelen('${esc(String(t.id))}')">Filament</button>`
+      : x.soort === 'filament' || x.soort === 'filamentDeels' ? `<button type="button" class="btn-details" onclick="sluitArtikelVenster();openFilamentVerdelen('${esc(String(t.id))}')">Grondstof</button>`
       : x.soort === 'weesBetaling' ? `<button type="button" class="btn-details" onclick="openArtikelRegels('${esc(String(x.regel.artikelId))}')">Artikel</button>`
       : `<button type="button" class="btn-details" onclick="openInkoopVerwerken('${esc(String(t.id))}')">${esc(x.actie)}</button>`;
     return `<tr><td>${esc(String(d).slice(8, 10) + '-' + String(d).slice(5, 7))}</td>

@@ -1,9 +1,9 @@
 // drawer.js — detailpaneel rechts met alle gegevens van één boeking.
 
-import { filamentBlokHtml } from './filament.js?v=20261223c';
-import { isInkoopRetour, isKoppelbareInkoop, esc, fmt, isInkomst, rekBadge, weergaveNaam } from './helpers.js?v=20261223c';
-import { state, grootboekNamen, rekeningNamen } from './storage.js?v=20261223c';
-import { bonnetjesRegelHtml } from './bonnetjes.js?v=20261223c';
+import { filamentBlokHtml } from './filament.js?v=20261224a';
+import { isInkoopRetour, isKoppelbareInkoop, esc, fmt, isInkomst, rekBadge, weergaveNaam } from './helpers.js?v=20261224a';
+import { state, grootboekNamen, rekeningNamen } from './storage.js?v=20261224a';
+import { bonnetjesRegelHtml } from './bonnetjes.js?v=20261224a';
 
 const TYPE_LABEL = {
   inkomst: 'Inkomst',

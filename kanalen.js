@@ -8,12 +8,12 @@
 // kanalen zoek je met een naam (bijv. "Shopify" of "Mollie") in je kostenboekingen.
 // "Na platformkosten" is vóór inkoop: de inkoopwaarde per kanaal staat nog niet in dit overzicht.
 
-import { state, saveKanalen } from './storage.js?v=20261223c';
-import { esc, fmt, gbCode, isOmzet, isInkomst, isUitgave } from './helpers.js?v=20261223c';
-import { grootboekNamen } from './storage.js?v=20261223c';
-import { lopendJaar, txVanJaar } from './jaren.js?v=20261223c';
-import { isKostenpost, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261223c';
-import { leesBolFacturen } from './bol-facturen.js?v=20261223c';
+import { state, saveKanalen } from './storage.js?v=20261224a';
+import { esc, fmt, gbCode, isOmzet, isInkomst, isUitgave } from './helpers.js?v=20261224a';
+import { grootboekNamen } from './storage.js?v=20261224a';
+import { lopendJaar, txVanJaar } from './jaren.js?v=20261224a';
+import { isKostenpost, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261224a';
+import { leesBolFacturen } from './bol-facturen.js?v=20261224a';
 
 export const KANALEN = ['Bol.com', 'Eigen webshop', 'Veilingen', 'Marktplaats / Overig'];
 export const STANDAARD_OMZETKANAAL = { '8000': 'Eigen webshop', '8010': 'Bol.com', '8020': 'Eigen webshop' };
@@ -78,7 +78,7 @@ export function kanaalOverzicht(jaar, { facturen = null, tx = null, loten = null
   // Veilingen: verkochte HNVI-loten die nog niet als inkomst in de bank staan (zoals de aangifte).
   const lotenJaar = loten || hnviLotenVanJaar(String(jaar));
   const hnvi = hnviOmzetBuitenBank(lotenJaar, belTX).bedrag || 0;
-  if (hnvi) { rijen['Veilingen'].omzet += hnvi; rijen['Veilingen'].opmerking = `Inclusief ${fmt(hnvi)} aan verkochte HNVI-loten die nog niet in de bank staan.`; }
+  if (hnvi) { rijen['Veilingen'].omzet += hnvi; rijen['Veilingen'].opmerking = `Inclusief ${fmt(hnvi)} aan verkochte veilingkavels die nog niet in de bank staan.`; }
   const aangifte = aangifteBank + hnvi;
 
   // Bol.com: bruto omzet en commissie uit de facturen, als die er zijn.

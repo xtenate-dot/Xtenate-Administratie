@@ -8,8 +8,8 @@
 // heeft. Deze module mag na het onderzoek weer weg.
 
 import { HIST_TX_DEFAULT, HOME_TOTALS_DEFAULT, MAAND_SALDOS_DEFAULT, state }
-  from './storage.js?v=20261223c';
-import { isGeheim } from './volledigebackup.js?v=20261223c';
+  from './storage.js?v=20261224a';
+import { isGeheim } from './volledigebackup.js?v=20261224a';
 
 const JAREN = ['2022', '2023', '2024', '2025', '2026'];
 
@@ -449,7 +449,7 @@ export function opslagSnapshotAlsTekst(s) {
   p(`=== VOORRAADARTIKELEN (${s.covers.length}) ===`);
   s.covers.forEach(c => p(`   id=${c.id} | ${String(c.artikel).slice(0, 40).padEnd(40)} | groep ${c.groep} | voorraad ${c.voorraad} | inkoopprijs ${c.inkoopprijs ?? '-'}`));
   p('');
-  p(`=== HNVI-LOTEN (${s.loten.length}) ===`);
+  p(`=== VEILINGKAVELS (${s.loten.length}) ===`);
   s.loten.forEach(l => p(`   id=${l.id} | ${l.datum || '(geen datum)'} | ${String(l.omschr).slice(0, 34).padEnd(34)} | inkoop ${l.inkoop} | verkoop ${l.verkoop ?? '-'} | ${l.status}`));
   return r.join('\n');
 }
@@ -769,9 +769,9 @@ export async function negeerAnalyse() {
       r.wijstNaar = String(cover.artikel || '');
       r.oordeel = 'JA'; r.toelichting = 'de voorraad wordt niet aangeraakt';
     } else if (lot) {
-      r.entiteit = 'HNVI-lot';
+      r.entiteit = 'Veilingkavel';
       r.wijstNaar = String(lot.omschr || '');
-      r.oordeel = 'JA'; r.toelichting = 'de loten worden niet aangeraakt';
+      r.oordeel = 'JA'; r.toelichting = 'de kavels worden niet aangeraakt';
     } else {
       r.entiteit = 'onbekend';
       r.wijstNaar = 'niet gevonden';

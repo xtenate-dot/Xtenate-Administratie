@@ -11,15 +11,15 @@
 // Vanaf 2026 is het eigen vermogen GEEN sluitpost meer: balanscontrole.js rekent los van deze standen uit wat het
 // hoort te zijn (begin + winst + stortingen − opnames). Wat overblijft staat als "Onverklaard verschil" op de balans.
 
-import { state, BTW_INSTELLINGEN, saveBtwInstellingen } from './storage.js?v=20261223c';
-import { esc, fmt, isInkomst, isUitgave } from './helpers.js?v=20261223c';
-import { splitsLoten } from './hnvilot.js?v=20261223c';
-import { vermogensControle, bankControle, zetBankControle } from './balanscontrole.js?v=20261223c';
-import { lopendJaar, vandaagIso, isTxJaar, banksaldoTot, txVanJaar } from './jaren.js?v=20261223c';
-import { prijsPerStuk, isHandelsvoorraad } from './belasting.js?v=20261223c';
-import { bankPrijzenNu } from './voorraadwaarde.js?v=20261223c';
-import { activaLijst, boekwaardeEindJaar } from './activa.js?v=20261223c';
-import { facturenVan, restBedrag } from './facturen.js?v=20261223c';
+import { state, BTW_INSTELLINGEN, saveBtwInstellingen } from './storage.js?v=20261224a';
+import { esc, fmt, isInkomst, isUitgave } from './helpers.js?v=20261224a';
+import { splitsLoten } from './hnvilot.js?v=20261224a';
+import { vermogensControle, bankControle, zetBankControle } from './balanscontrole.js?v=20261224a';
+import { lopendJaar, vandaagIso, isTxJaar, banksaldoTot, txVanJaar } from './jaren.js?v=20261224a';
+import { prijsPerStuk, isHandelsvoorraad } from './belasting.js?v=20261224a';
+import { bankPrijzenNu } from './voorraadwaarde.js?v=20261224a';
+import { activaLijst, boekwaardeEindJaar } from './activa.js?v=20261224a';
+import { facturenVan, restBedrag } from './facturen.js?v=20261224a';
 
 const el = id => document.getElementById(id);
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
@@ -134,7 +134,7 @@ function standOp(peil) {
   const activa = [
     { sleutel: 'bank', label: 'Banksaldo', bedrag: bank ?? 0, onbekend: !bankBekend },
     { sleutel: 'voorraad', label: 'Handelsvoorraad', bedrag: voorraad.waarde },
-    { sleutel: 'hnvi', label: 'HNVI-loten op voorraad (inkoop)', bedrag: hnvi.bedrag, aantal: hnvi.aantal },
+    { sleutel: 'hnvi', label: 'Veilingkavels op voorraad (inkoop)', bedrag: hnvi.bedrag, aantal: hnvi.aantal },
     { sleutel: 'bedrijfsmiddelen', label: 'Bedrijfsmiddelen (boekwaarde)', bedrag: bedrijfsmiddelen },
     { sleutel: 'debiteuren', label: 'Openstaande verkoopfacturen (debiteuren)', bedrag: deb.bedrag, aantal: deb.aantal }
   ];

@@ -5,8 +5,8 @@
 // 1.225 uur per jaar (en meer dan de helft van je werktijd). Deze pagina houdt
 // alleen de uren bij; ze raken de boekingen en de belastingberekening niet.
 
-import { state, saveUren } from './storage.js?v=20261223c';
-import { vandaagIso } from './jaren.js?v=20261223c';
+import { state, saveUren } from './storage.js?v=20261224a';
+import { vandaagIso } from './jaren.js?v=20261224a';
 
 export const URENCRITERIUM = 1225;
 
@@ -19,6 +19,9 @@ export const CATEGORIEEN = [
   'Veilingen en loten (HNVI)',
   'Overig'
 ];
+
+/** Wat op het scherm staat. De opgeslagen waarde blijft gelijk, zodat oude uren hun soort houden. */
+export const categorieLabel = c => c === 'Veilingen en loten (HNVI)' ? 'Veilingpartijen en kavels' : c;
 
 /** "1,5", "1.5" en "1:30" worden allemaal 1,5. Geeft null bij ongeldige invoer. */
 export function leesUren(tekst) {

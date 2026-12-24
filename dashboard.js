@@ -1,22 +1,22 @@
 // dashboard.js — Home: het financiële dashboard.
 
-import { alpha, baseOpts, charts, cssVar, dc, donutMidden, lijn, lijnGloed, palette, staaf } from './charts.js?v=20261223c';
+import { alpha, baseOpts, charts, cssVar, dc, donutMidden, lijn, lijnGloed, palette, staaf } from './charts.js?v=20261224a';
 import {
   BEGINSALDO_2026, calcIB, ddmm, esc, fmt, fmtKort, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isUitgave,
   maandLabel, rekBadge, saldoDelta, typeBadge, weergaveNaam
-} from './helpers.js?v=20261223c';
-import { HOME_TOTALS, MAAND_SALDOS, state, grootboekNamen, rekeningNamen, bankKoppelingDagenTotVerval } from './storage.js?v=20261223c';
-import { bankPrijzenNu, inkoopwaardeVan } from './voorraadwaarde.js?v=20261223c';
-import { draaiControles } from './controle.js?v=20261223c';
-import { aangifteModel, ibOver } from './belasting.js?v=20261223c';
-import { splitsLoten } from './hnvilot.js?v=20261223c';
-import { dagenSindsCloudBackup } from './cloudbackup.js?v=20261223c';
-import { factuurSamenvatting } from './facturen.js?v=20261223c';
-import { korStatus, bijKorVernieuwd } from './kor.js?v=20261223c';
-import { maakSorteerbaar } from './tables.js?v=20261223c';
-import { hertekenHuidigePagina } from './ui.js?v=20261223c';
-import { txVanJaar, lopendJaar, isTxJaar, banksaldoTot } from './jaren.js?v=20261223c';
-import { tarievenVoor } from './tarieven.js?v=20261223c';
+} from './helpers.js?v=20261224a';
+import { HOME_TOTALS, MAAND_SALDOS, state, grootboekNamen, rekeningNamen, bankKoppelingDagenTotVerval } from './storage.js?v=20261224a';
+import { bankPrijzenNu, inkoopwaardeVan } from './voorraadwaarde.js?v=20261224a';
+import { draaiControles } from './controle.js?v=20261224a';
+import { aangifteModel, ibOver } from './belasting.js?v=20261224a';
+import { splitsLoten } from './hnvilot.js?v=20261224a';
+import { dagenSindsCloudBackup } from './cloudbackup.js?v=20261224a';
+import { factuurSamenvatting } from './facturen.js?v=20261224a';
+import { korStatus, bijKorVernieuwd } from './kor.js?v=20261224a';
+import { maakSorteerbaar } from './tables.js?v=20261224a';
+import { hertekenHuidigePagina } from './ui.js?v=20261224a';
+import { txVanJaar, lopendJaar, isTxJaar, banksaldoTot } from './jaren.js?v=20261224a';
+import { tarievenVoor } from './tarieven.js?v=20261224a';
 
 
 export function wisselJaar() {
@@ -417,10 +417,10 @@ export function renderHome() {
 
   document.getElementById('home-kpi').innerHTML =
     kpi(`Omzet ${jaarTekst} ${bronMerk}`, fmt(omzet), 'pos',
-        `Xtenate ${fmt(omzXt)} · Bol ${fmt(omzBol)} · Helmetstore ${fmt(omzHC)}`, '',
+        `Eigen verkoop ${fmt(omzXt)} · Bol ${fmt(omzBol)} · Webshop ${fmt(omzHC)}`, '',
         { icoon: 'omzet', trend: kpiTrend(groei(omzet, vorig?.omzet), true), primair: true }) +
     kpi('Totale kosten', fmt(kosten), 'neg',
-        hnviInv > 0 ? `waarvan ${fmt(hnviInv)} HNVI-inkoop` : '', '',
+        hnviInv > 0 ? `waarvan ${fmt(hnviInv)} inkoop veilingpartijen` : '', '',
         { icoon: 'kosten', trend: kpiTrend(groei(kosten, vorig?.kosten), false) }) +
     kpi('Netto resultaat', fmt(winst), winst >= 0 ? 'pos' : 'neg',
         omzet > 0 ? `kasresultaat · marge ${Math.round(winst / omzet * 100)}%` : '', '',
@@ -441,12 +441,12 @@ export function renderHome() {
         fiscaleWinst > 0 ? `over fiscale winst ${fmt(fiscaleWinst)} · reserveer ± ${fmt(reservering)}` : 'geen winst dit jaar', ' kpi--secondary') +
     (state.huidigJaar && state.huidigJaar !== 'all'
       ? kpi(`Voorraadwaarde eind ${jaarTekst}`, fmt(voorraad.waarde), '',
-            `${voorraad.loten} loten · ${voorraad.covers} covers op voorraad · ${voorraad.ingekochtStuks} ingekocht · ${voorraad.verkochtStuks} verkocht`,
+            `${voorraad.loten} kavels · ${voorraad.covers} artikelen op voorraad · ${voorraad.ingekochtStuks} ingekocht · ${voorraad.verkochtStuks} verkocht`,
             ' kpi--secondary')
       : kpi('Voorraadwaarde', fmt(voorraad.waarde), '',
             voorraad.zonderPrijs > 0
-              ? `${voorraad.loten} loten · ${voorraad.covers} covers · ${voorraad.zonderPrijs} zonder inkoopprijs`
-              : `${voorraad.loten} loten · ${voorraad.covers} covers`, ' kpi--secondary'));
+              ? `${voorraad.loten} kavels · ${voorraad.covers} artikelen · ${voorraad.zonderPrijs} zonder inkoopprijs`
+              : `${voorraad.loten} kavels · ${voorraad.covers} artikelen`, ' kpi--secondary'));
 
   tekenAandacht();
 
@@ -605,9 +605,9 @@ export function renderHome() {
   document.getElementById('home-voorraad').innerHTML = mutaties.length
     ? mutaties.map(l => `<tr>
         <td class="muted">${ddmm(l.datum)}</td>
-        <td class="td-trunc">${esc(l.omschr || 'Lot zonder omschrijving')}</td>
+        <td class="td-trunc">${esc(l.omschr || 'Kavel zonder omschrijving')}</td>
         <td><span class="${l.status === 'verkocht' ? 'badge badge-gray' : 'stock-ok'}">${l.status === 'verkocht' ? 'verkocht' : 'op voorraad'}</span></td>
         <td style="text-align:right">${fmt(l.inkoop || 0)}</td>
       </tr>`).join('')
-    : `<tr><td colspan="4">${leegVlak('Nog geen loten', 'Voeg loten toe op de HNVI-pagina om je voorraad hier te volgen.')}</td></tr>`;
+    : `<tr><td colspan="4">${leegVlak('Nog geen kavels', 'Voeg kavels toe op de pagina Veilingpartijen om je voorraad hier te volgen.')}</td></tr>`;
 }

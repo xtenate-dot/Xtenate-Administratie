@@ -2,13 +2,13 @@
 // ervoor staat ten opzichte van het urencriterium van 1.225 uur per jaar.
 // Het is alleen een logboek: het raakt boekingen en belasting niet.
 
-import { state } from './storage.js?v=20261223c';
-import { esc, ddmm } from './helpers.js?v=20261223c';
-import { lopendJaar, vandaagIso } from './jaren.js?v=20261223c';
+import { state } from './storage.js?v=20261224a';
+import { esc, ddmm } from './helpers.js?v=20261224a';
+import { lopendJaar, vandaagIso } from './jaren.js?v=20261224a';
 import {
-  CATEGORIEEN, URENCRITERIUM, leesUren, voegUurToe, werkUurBij, vindUur, verwijderUur,
+  CATEGORIEEN, categorieLabel, URENCRITERIUM, leesUren, voegUurToe, werkUurBij, vindUur, verwijderUur,
   urenVanJaar, urenOverzicht, criteriumStand, timerStart, timerStand, timerWis
-} from './uren.js?v=20261223c';
+} from './uren.js?v=20261224a';
 
 const el = id => document.getElementById(id);
 const MAANDEN = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];
@@ -51,7 +51,7 @@ export function renderUren() {
     <tr>
       <td>${esc(ddmm(u.datum))}</td>
       <td style="text-align:right">${nl(u.uren, 2)}</td>
-      <td>${esc(u.categorie)}</td>
+      <td>${esc(categorieLabel(u.categorie))}</td>
       <td>${esc(u.omschrijving || '—')}</td>
       <td style="text-align:right;white-space:nowrap">
         <button type="button" class="btn-details" onclick="urenBewerk('${esc(u.id)}')">Bewerk</button>
@@ -85,7 +85,7 @@ export function renderUren() {
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
         <label style="font-size:13px">Datum<br><input type="date" id="uren-datum" value="${esc(bewerk ? bewerk.datum : vandaagIso())}"></label>
         <label style="font-size:13px">Uren<br><input type="text" id="uren-aantal" inputmode="decimal" placeholder="1,5 of 1:30" size="9" value="${bewerk ? esc(String(bewerk.uren).replace('.', ',')) : ''}"></label>
-        <label style="font-size:13px">Soort<br><select id="uren-cat">${CATEGORIEEN.map(c => `<option${bewerk && bewerk.categorie === c ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+        <label style="font-size:13px">Soort<br><select id="uren-cat">${CATEGORIEEN.map(c => `<option${bewerk && bewerk.categorie === c ? ' selected' : ''}>${esc(categorieLabel(c))}</option>`).join('')}</select></label>
         <label style="font-size:13px;flex:1;min-width:140px">Omschrijving (optioneel)<br><input type="text" id="uren-omschr" style="width:100%" value="${bewerk ? esc(bewerk.omschrijving) : ''}"></label>
         <button class="btn btn-primary" onclick="urenOpslaan()">${bewerk ? 'Opslaan' : 'Toevoegen'}</button>
         ${bewerk ? `<button class="btn" onclick="urenAnnuleer()">Annuleer</button>` : timerHtml}
@@ -140,7 +140,7 @@ export function urenAnnuleer() { bewerkId = null; renderUren(); }
 export function urenVerwijder(id) {
   const u = vindUur(id);
   if (!u) return;
-  if (!confirm(`Uren van ${ddmm(u.datum)} (${u.uren} u, ${u.categorie}) verwijderen?`)) return;
+  if (!confirm(`Uren van ${ddmm(u.datum)} (${u.uren} u, ${categorieLabel(u.categorie)}) verwijderen?`)) return;
   verwijderUur(id);
   if (bewerkId === id) bewerkId = null;
   renderUren();

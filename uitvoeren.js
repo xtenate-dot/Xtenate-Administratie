@@ -10,9 +10,9 @@
 // de bestaande id's blijven staan. Dat scheelt niet alleen risico, het houdt
 // ook je weggeklikte controlemeldingen werkend, want die verwijzen naar id's.
 
-import { backupBestand } from './opslagdiagnose.js?v=20261223c';
-import { bouwMeldingen } from './gegevenscontrole.js?v=20261223c';
-import { state, CONTROLE_INSTELLINGEN } from './storage.js?v=20261223c';
+import { backupBestand } from './opslagdiagnose.js?v=20261224a';
+import { bouwMeldingen } from './gegevenscontrole.js?v=20261224a';
+import { state, CONTROLE_INSTELLINGEN } from './storage.js?v=20261224a';
 
 export const STAP = {
   BACKUP: 1, PREVIEW: 2, BEVESTIGING: 3, UITVOEREN: 4, CONTROLE: 5
@@ -110,9 +110,9 @@ export async function stapPreview() {
       { tekst: 'Voorraad wordt niet gewijzigd',
         goed: !mutaties.some(x => x.sleutel === 'xtenate_covers'),
         detail: `${(state.COVERS || []).length} artikelen blijven staan` },
-      { tekst: 'HNVI-loten worden niet gewijzigd',
+      { tekst: 'Veilingkavels worden niet gewijzigd',
         goed: !mutaties.some(x => x.sleutel === 'xtenate_hnvi'),
-        detail: `${(state.HNVI_LOTS || []).length} loten blijven staan` },
+        detail: `${(state.HNVI_LOTS || []).length} kavels blijven staan` },
       { tekst: `De overige ${overig.length} meldingen worden niet gewijzigd`, goed: true }
     ],
     historieRecords: hist.length

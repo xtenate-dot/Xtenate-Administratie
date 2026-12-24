@@ -4,7 +4,7 @@
 // verwijzen zonder dat we losse globale variabelen nodig hebben.
 
 // Fase 3A: Import Supabase client v2 (pending queue + RLS)
-import { logInstelling } from './logboek.js?v=20261223c';
+import { logInstelling } from './logboek.js?v=20261224a';
 import {
   loadBoekingenFromSupabase,
   loadHnviFromSupabase,
@@ -20,8 +20,8 @@ import {
   saveAppData,
   loadAppData,
   laatsteAppDataFout
-} from './supabase-client-v2.js?v=20261223c';
-import { verwerkHerstelmarkering } from './herstelmarker.js?v=20261223c';
+} from './supabase-client-v2.js?v=20261224a';
+import { verwerkHerstelmarkering } from './herstelmarker.js?v=20261224a';
 
 /**
  * Stuurt een los lijstje (groepen, facturen, tellers) naar de cloud zonder
@@ -242,7 +242,7 @@ export function saveRelatiesCache() {
 // stond is een Funny Cover; inkoopprijs en minimumvoorraad blijven leeg tot ze
 // zijn ingevuld, zodat de app niet met verzonnen waarden gaat rekenen.
 export const GROEPEN_STANDAARD = [
-  { id: 'covers', naam: 'Funny Covers' },
+  { id: 'covers', naam: 'Artikelen' },
   { id: 'hoezen', naam: 'Hoezen' },
   { id: 'pophouders', naam: 'Pop Houders' },
   { id: 'accessoires', naam: 'Accessoires' },
@@ -765,10 +765,15 @@ export let BEDRIJFSGEGEVENS = load('xtenate_bedrijfsgegevens', {
   btwNummer: null
 });
 
+/** De bedrijfsnaam uit de factuurinstellingen, of leeg. */
+export const bedrijfsNaam = () => String(BEDRIJFSGEGEVENS?.naam || '').trim();
+export const uitAdministratie = () => bedrijfsNaam() ? `de administratie van ${bedrijfsNaam()}` : 'de administratie';
+
 export function saveBedrijfsgegevens(nieuwe) {
   if (nieuwe) BEDRIJFSGEGEVENS = { ...BEDRIJFSGEGEVENS, ...nieuwe };
   save('xtenate_bedrijfsgegevens', BEDRIJFSGEGEVENS);
   duwAppData('bedrijfsgegevens', BEDRIJFSGEGEVENS);
+  window.toonMerk?.();
 }
 
 // ─── KILOMETERREGISTRATIE ───────────────────────────────────────────────────
@@ -1137,6 +1142,7 @@ export async function loadDataHybrid() {
         }
         if (extra.bedrijfsgegevens) {
           BEDRIJFSGEGEVENS = { ...BEDRIJFSGEGEVENS, ...extra.bedrijfsgegevens };
+          window.toonMerk?.();
         }
         if (extra.km_instellingen) {
           KM_INSTELLINGEN = { ...KM_INSTELLINGEN, ...extra.km_instellingen };

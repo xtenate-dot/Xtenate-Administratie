@@ -10,12 +10,12 @@
 // (een privé-boeking die per ongeluk toch een btw_bedrag zou dragen) hier
 // zonder gevolg.
 
-import { isInkomst, isUitgave, fmt, esc } from './helpers.js?v=20261223c';
-import { state, BTW_INSTELLINGEN, saveBtwInstellingen, saveGrootboek, zetPeriodeVergrendeld, periodeLabel, korActief, btwVerlegdVan } from './storage.js?v=20261223c';
-import { bevestig } from './dialoog.js?v=20261223c';
-import { downloadModelPdf } from './pdf.js?v=20261223c';
-import { korStatus, KOR_GRENS, korExtraRegel, korOpbouw, korKaartPlek } from './kor.js?v=20261223c';
-import { lopendJaar } from './jaren.js?v=20261223c';
+import { isInkomst, isUitgave, fmt, esc } from './helpers.js?v=20261224a';
+import { state, BTW_INSTELLINGEN, saveBtwInstellingen, saveGrootboek, zetPeriodeVergrendeld, periodeLabel, korActief, btwVerlegdVan, uitAdministratie } from './storage.js?v=20261224a';
+import { bevestig } from './dialoog.js?v=20261224a';
+import { downloadModelPdf } from './pdf.js?v=20261224a';
+import { korStatus, KOR_GRENS, korExtraRegel, korOpbouw, korKaartPlek } from './kor.js?v=20261224a';
+import { lopendJaar } from './jaren.js?v=20261224a';
 
 const el = id => document.getElementById(id);
 
@@ -200,7 +200,7 @@ function buitenlandKaart(kwartaal) {
       : '<div class="muted" style="font-size:13px;margin-top:8px">Geen boekingen met verlegde btw in dit kwartaal. Kies bij het boeken van een uitgave “BTW verlegd / buitenland”.</div>'}
     <div class="muted" style="font-size:13px;margin-top:8px">${esc(korTekst)}</div>
     <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" ${m.kor ? 'checked' : ''} onchange="btwZetKor(this.checked)"> KOR actief (geen aftrek van voorbelasting)</label>
-    <div class="muted" style="font-size:12.5px;margin-top:8px">Dit is indicatief. Of en hoe je btw moet aangeven (bijvoorbeeld bij advertenties of software uit het buitenland, of bij goederen uit de EU) en wanneer, bepaal je met de Belastingdienst of een boekhouder. Goederen van AliExpress hebben meestal al btw aan de kassa (IOSS) of bij de douane betaald; die horen hier meestal niet bij.</div>
+    <div class="muted" style="font-size:12.5px;margin-top:8px">Dit is indicatief. Of en hoe je btw moet aangeven (bijvoorbeeld bij advertenties of software uit het buitenland, of bij goederen uit de EU) en wanneer, bepaal je met de Belastingdienst of een boekhouder. Goederen van buitenlandse webwinkels hebben meestal al btw aan de kassa (IOSS) of bij de douane betaald; die horen hier meestal niet bij.</div>
     <div style="margin-top:10px;font-size:13px">${gb
       ? `Grootboekrekening voor invoerrechten: <strong>${esc(gb.nummer)} ${esc(gb.naam)}</strong>. Boek invoerrechten en inklaringskosten hierop met 0% btw.`
       : `<button class="btn btn-sm" type="button" onclick="btwVoegInvoerrechtenToe()">Grootboekrekening “${INVOERRECHTEN_NAAM}” toevoegen</button> <span class="muted">voor invoerrechten en inklaringskosten (0% btw)</span>`}</div>
@@ -334,7 +334,7 @@ export function btwModel(kwartaal = gekozenKwartaal || kwartaalNu()) {
   const boekingenInKwartaal = alleBoekingen()
     .filter(t => kwartaalVan(t.datum) === kwartaal && btwRelevant(t));
 
-  const voetTekst = `Opgesteld met de Xtenate-administratie op ${new Date().toLocaleDateString('nl-NL')}. ` +
+  const voetTekst = `Opgesteld uit ${uitAdministratie()} op ${new Date().toLocaleDateString('nl-NL')}. ` +
     'Indicatief overzicht, geen vervanging van een echte BTW-aangifte. Internationale verkopen zijn hier niet in meegenomen; verlegde btw alleen voor ' +
     'boekingen die je daarvoor hebt aangemerkt. Raadpleeg een belastingadviseur voordat je aangifte doet.';
 

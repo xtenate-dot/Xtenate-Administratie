@@ -6,12 +6,12 @@
 // veiligheidskopie (als download én in de cloud) → alles-of-niets terugzetten → schone herlaadbeurt.
 // De SQL staat in volledige_backup.sql en moet één keer in Supabase gedraaid zijn.
 
-import { getClient, heeftClient } from './supabase.js?v=20261223c';
-import { esc } from './helpers.js?v=20261223c';
-import { state, appDataStatus, duwOpenstaandeAppData } from './storage.js?v=20261223c';
-import { wachtrijStatus, syncPendingQueue } from './supabase-client-v2.js?v=20261223c';
-import { noteerBackupGedownload } from './backupstatus.js?v=20261223c';
-import { CLOUD_KOPIE, verwerkHerstelmarkering } from './herstelmarker.js?v=20261223c';
+import { getClient, heeftClient } from './supabase.js?v=20261224a';
+import { esc } from './helpers.js?v=20261224a';
+import { state, appDataStatus, duwOpenstaandeAppData } from './storage.js?v=20261224a';
+import { wachtrijStatus, syncPendingQueue } from './supabase-client-v2.js?v=20261224a';
+import { noteerBackupGedownload } from './backupstatus.js?v=20261224a';
+import { CLOUD_KOPIE, verwerkHerstelmarkering } from './herstelmarker.js?v=20261224a';
 
 const SOORT = 'xtenate-volledige-backup';
 const MELDING = 'xtenate_herstel_melding';
@@ -117,7 +117,7 @@ export function sluitVolledigeBackup() {
   if (l) l.style.display = 'none';
 }
 
-const NAMEN = [['boekingen', 'Boekingen'], ['relaties', 'Relaties'], ['voorraadartikelen', 'Voorraadartikelen'], ['hnvi_loten', 'HNVI-loten'],
+const NAMEN = [['boekingen', 'Boekingen'], ['relaties', 'Relaties'], ['voorraadartikelen', 'Voorraadartikelen'], ['hnvi_loten', 'Veilingkavels'],
   ['app_data', 'Lijsten en instellingen (o.a. facturen, voorraad, koppelingen)'], ['bank_inbox', 'Bankregels in de inbox'],
   ['bol_bestellingen', 'Bol-bestellingen'], ['bol_facturen', 'Bol-facturen'], ['bol_retouren', 'Bol-retouren'],
   ['webshop_bestellingen', 'Webshopbestellingen'], ['bank_koppelingen', 'Bankkoppelingen (zonder toegang tot je bank)']];
