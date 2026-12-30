@@ -20,6 +20,7 @@ import { renderKm } from './km-ui.js?v=20261230g';
 import { renderUren } from './uren-ui.js?v=20261230g';
 import { renderBol } from './bol-ui.js?v=20261230g';
 import { renderMarge } from './marge-ui.js?v=20261230g';
+import { renderWebshop } from './webshop.js?v=20261230g';
 import { renderActiva } from './activa-ui.js?v=20261230g';
 import { renderBalans } from './balans.js?v=20261230g';
 import { renderVeiling } from './veiling-ui.js?v=20261230g';
@@ -60,6 +61,7 @@ const RENDERS = {
   uren: renderUren,
   bol: renderBol,
   marge: renderMarge,
+  webshop: renderWebshop,
   inkoopfacturen: renderInkoopfacturen,
   verkoopfacturen: renderVerkoopfacturen,
   terugkerend: renderTerugkerend,

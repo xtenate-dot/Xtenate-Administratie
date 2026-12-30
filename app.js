@@ -31,6 +31,7 @@ import { startLogboekCloud } from './logboek-cloud.js?v=20261230g';
 import { zetVeilingExtraKosten, exporteerVeilingen } from './hnvi-veilingen.js?v=20261230g';
 import { margeVeld, margeKlap, margeVoegProductToe, margeVerwijderProduct, margeVoegRegelToe, margeVerwijderRegel, margeVoegKostenToe, margeVerwijderKosten, margeVoegStaffelToe, margeVerwijderStaffel, margeVoegProductRijToe, margeVerwijderProductRij } from './marge-ui.js?v=20261230g';
 import { koppelBolEan, ontkoppelBolEan, verwerkBolVerkopen, koppelBolSelectie, zetBolKeuze, vraagBolAiVoorstel } from './bolartikelen.js?v=20261230g';
+import { haalWebshopOp, koppelWebshopSku, ontkoppelWebshopSku, verwerkWebshopVerkopen, stuurVoorraadNaarWebshop, laadWebshopOpnieuw } from './webshop.js?v=20261230g';
 import { openIbanClusterScherm } from './boekingen-relaties-ui.js?v=20261230g';
 import './uren-ui.js?v=20261230g';
 import { verwerkBankTerugkeer } from './bankkoppelen.js?v=20261230g';
@@ -126,6 +127,7 @@ Object.assign(window, {
   openFilamentSoort, bewaarFilamentSoort, verwijderFilament, zetFilamentVoorraad, rolOp, openFilamentHistorie, openFilamentVerdelen, fvRekenen, fvKies, fvRijToevoegen, fvVerwijderRij, fvBewaar, fvWeghalen, sluitFilamentVenster, zetFilamentJaar,
   margeVeld, margeKlap, margeVoegProductToe, margeVerwijderProduct, margeVoegRegelToe, margeVerwijderRegel, margeVoegKostenToe, margeVerwijderKosten, margeVoegStaffelToe, margeVerwijderStaffel, margeVoegProductRijToe, margeVerwijderProductRij,
   koppelBolEan, ontkoppelBolEan, verwerkBolVerkopen, koppelBolSelectie, zetBolKeuze, vraagBolAiVoorstel,
+  haalWebshopOp, koppelWebshopSku, ontkoppelWebshopSku, verwerkWebshopVerkopen, stuurVoorraadNaarWebshop, laadWebshopOpnieuw,
   verbergTerugkerend, herstelTerugkerend, zetToonVerborgenTerugkerend, neemTerugkerendOver,
   kiesDagboek, zetDagboekJaar, zetDagboekPeriode, zetDagboekVanTot, nieuweBoekingInDagboek, zetDagboekZoek, vinkDagboekRij, vinkDagboekAlles, bulkGrootboek, bulkDagboek, bulkVraagpost, openNieuwDagboek, bewaarNieuwDagboek, openMemoriaalBoeking, mmVoorbeeld, bewaarMemoriaal,
   openBestellingenImport, biControleer, biZet, biVerwerk,
