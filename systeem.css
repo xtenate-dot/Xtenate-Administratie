@@ -1,0 +1,324 @@
+/* systeem.css — de ontwerpregels van Xtenate Administratie.
+ *
+ * Eén plek voor hoe paginakoppen, knoppen, invoervelden, tabellen en vensters
+ * eruitzien. Dit bestand laadt NA components.css, zodat deze regels voorgaan
+ * en bestaande pagina's vanzelf dezelfde uitstraling krijgen. Nieuwe pagina's
+ * hoeven alleen deze klassen te gebruiken:
+ *
+ *   .page-head / .page-title / .page-sub   paginakop
+ *   .page-acties                           rij met knoppen onder de kop
+ *   .btn  .btn-primary  .btn-danger  .btn-ghost  .btn-sm   knoppen
+ *   .btn-details                           kleine knop in een tabelrij
+ *   .werkbalk                              filters en zoekveld in één rij
+ *   table  th  td  .td-num  tfoot          tabellen
+ *   .modal  .modal-kop  .modal-actions     vensters
+ *
+ * Er staat hier alleen vormgeving in; geen gedrag en geen berekeningen.
+ */
+
+:root {
+  /* Lettergroottes: één schaal voor de hele app. */
+  --fs-klein: 12px;      /* kolomkoppen, hulptekst */
+  --fs-basis: 13.5px;    /* tabellen en formulieren */
+  --fs-groot: 16px;      /* kopjes van blokken */
+  --fs-titel: 24px;      /* paginatitel */
+
+  /* Hoogtes van bedieningselementen: knoppen en velden lopen gelijk. */
+  --h-veld: 34px;
+  --h-veld-klein: 30px;
+  --h-rij: 44px;         /* minimale tabelrij */
+}
+
+/* ---------- Paginakop: duidelijke trap titel → uitleg → inhoud ---------- */
+.page-head {
+  align-items: flex-end;
+  padding-bottom: var(--spacing-4);
+  margin-bottom: var(--spacing-5);
+  border-bottom: 1px solid var(--border-default);
+}
+.page-title {
+  font-size: var(--fs-titel); font-weight: 650;
+  letter-spacing: -0.5px; line-height: 1.2;
+}
+.page-sub {
+  font-size: 13.5px; line-height: 1.45;
+  color: var(--text-secondary); opacity: 1;
+  margin-top: 4px;
+}
+
+/* ---------- Bedieningselementen: één hoogte ---------- */
+select,
+input[type=text], input[type=number], input[type=date],
+input[type=search], input[type=password], input[type=email] {
+  min-height: var(--h-veld);
+  font-size: var(--fs-basis);
+}
+.btn { min-height: var(--h-veld); justify-content: center; }
+.btn-sm { min-height: var(--h-veld-klein); }
+.btn-details {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 28px; font-weight: 500;
+}
+
+/* Werkbalk: zoekveld en filters op één lijn met gelijke tussenruimte. */
+.page-controls, .werkbalk {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: var(--spacing-2) var(--spacing-3);
+  margin-bottom: var(--spacing-4);
+}
+
+/* ---------- Tabellen ---------- */
+table { font-size: var(--fs-basis); }
+th {
+  font-size: var(--fs-klein); font-weight: 600;
+  letter-spacing: 0.5px; color: var(--text-muted);
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-strong);
+}
+td { font-variant-numeric: tabular-nums; }
+tbody td { height: var(--h-rij); }
+tbody tr:last-child td { border-bottom: none; }
+th:first-child, td:first-child { padding-left: 18px; }
+th:last-child, td:last-child { padding-right: 18px; }
+th.td-num, th[style*="text-align:right"], th[style*="text-align: right"] { text-align: right; }
+
+/* Bedragen: positief en negatief direct herkenbaar, zonder te schreeuwen. */
+td.pos, td .pos, td.neg, td .neg { font-weight: 500; }
+
+/* Totaalregel onderaan een tabel. */
+tfoot td, tr.totaal td {
+  font-weight: 650;
+  background: var(--bg-subtle-layer);
+  border-top: 1px solid var(--border-strong);
+  border-bottom: none;
+}
+
+/* Op ruime schermen mag een tabel meer rijen tonen voordat hij scrolt. */
+@media (min-width: 901px) {
+  .table-scroll { max-height: calc(100vh - 300px); min-height: 360px; }
+}
+
+/* Een tabel in een eigen blok krijgt een nette omranding. */
+.table-wrap {
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-base);
+  background: var(--bg-card);
+}
+.card .table-wrap, .card > table { border: none; border-radius: 0; background: none; }
+.table-wrap table th:first-child { border-top-left-radius: var(--radius-base); }
+.table-wrap table th:last-child { border-top-right-radius: var(--radius-base); }
+
+/* ---------- Vensters ---------- */
+.modal { padding: var(--spacing-5) var(--spacing-5) 0; }
+.modal > div:first-child[style*="space-between"] {
+  padding-bottom: var(--spacing-3);
+  margin-bottom: var(--spacing-4) !important;
+  border-bottom: 1px solid var(--border-default);
+}
+.modal h3 { font-size: var(--fs-groot); margin-bottom: var(--spacing-4); }
+.modal-sub { color: var(--text-secondary); opacity: 1; }
+
+/* Knoppen blijven onderin beeld bij lange formulieren; Verwijderen links,
+   Annuleren en Opslaan rechts. */
+.modal-actions {
+  position: sticky; bottom: 0; z-index: 3;
+  margin: var(--spacing-5) calc(-1 * var(--spacing-5)) 0;
+  padding: var(--spacing-3) var(--spacing-5);
+  background: var(--bg-elevated);
+  border-top: 1px solid var(--border-default);
+}
+.modal-actions .btn-danger { order: -1; margin-right: auto; }
+.modal-actions .btn-primary { order: 2; }
+
+/* Gegroepeerde invoer binnen een venster. */
+.form-sectie {
+  grid-column: 1 / -1;
+  font-size: var(--fs-klein); font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.8px; color: var(--text-muted);
+  padding-top: var(--spacing-2);
+  border-top: 1px solid var(--border-soft);
+}
+.form-sectie:first-child { border-top: none; padding-top: 0; }
+
+/* ---------- Samenvattingsbalk ----------
+   Een rij met bijzaken (bijv. Bij / Af / Netto) hoort rustig te zijn en niet
+   uit losse kaartjes te bestaan. Hoofdcijfers (grote .kpi-kaarten) blijven
+   zoals ze waren; alleen rijen met uitsluitend kleine cijfers worden een balk. */
+.kpi-grid:not(:has(> .kpi:not(.kpi--secondary))),
+.page .dg-samenvatting {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+  grid-template-columns: none;
+  gap: 0;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-base);
+  background: var(--bg-card);
+  overflow: hidden;
+  margin-bottom: var(--spacing-4);
+}
+.kpi-grid:not(:has(> .kpi:not(.kpi--secondary))) > .kpi,
+.page .dg-samenvatting > div {
+  border: none; border-radius: 0; background: none; box-shadow: none; min-width: 0;
+  padding: var(--spacing-3) var(--spacing-5);
+}
+.kpi-grid:not(:has(> .kpi:not(.kpi--secondary))) > .kpi + .kpi,
+.page .dg-samenvatting > div + div { border-left: 1px solid var(--border-default); }
+.kpi-grid:not(:has(> .kpi:not(.kpi--secondary))) > .kpi:hover { box-shadow: none; }
+.kpi-grid:not(:has(> .kpi:not(.kpi--secondary))) .kpi-lbl,
+.page .dg-samenvatting .lbl {
+  font-size: var(--fs-klein); font-weight: 600; letter-spacing: 0.5px;
+  color: var(--text-muted); margin-bottom: 4px;
+}
+.page .dg-samenvatting .lbl { text-transform: uppercase; }
+.page .dg-samenvatting > div > div:not(.lbl) { font-size: 19px; font-weight: 600; letter-spacing: -0.3px; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 640px) {
+  .kpi-grid:not(:has(> .kpi:not(.kpi--secondary))),
+  .page .dg-samenvatting { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpi-grid:not(:has(> .kpi:not(.kpi--secondary))) > .kpi + .kpi,
+  .page .dg-samenvatting > div + div { border-left: none; }
+}
+
+/* Home: grafiek en recente boekingen naast elkaar op brede schermen. */
+.home-twee { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--spacing-4); margin-bottom: var(--spacing-4); align-items: stretch; }
+.home-twee .card { margin-bottom: 0; }
+.home-recent table td { height: 38px; padding-top: 6px; padding-bottom: 6px; }
+.home-recent th:first-child, .home-recent td:first-child { padding-left: 0; }
+.home-recent td:last-child { padding-right: 0; }
+@media (max-width: 900px) { .home-twee { grid-template-columns: 1fr; } }
+
+/* ---------- Paginakop met knoppen: titel links, acties rechts ---------- */
+.page-head:has(> div:not(.page-title):not(.page-sub)) { justify-content: space-between; }
+.page-head > div:first-child:not(.page-title):not(.page-sub) { flex: 1 1 280px; min-width: 0; }
+
+/* ---------- Tabbladen: ook als <button> geen browsergrijs ---------- */
+button.vtab {
+  background: none; border: none; border-bottom: 2px solid transparent;
+  font-family: inherit;
+}
+button.vtab.active { border-bottom-color: var(--accent-primary); }
+.vtab { padding: 10px 16px; }
+
+/* ---------- Cijferrij (.metrics): één balk met haarlijnen ----------
+   Geen losse kaartjes met een onvolledige laatste rij. */
+.metrics {
+  gap: 0;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-base);
+  overflow: hidden;
+}
+.metrics > .metric {
+  border: none; border-radius: 0; box-shadow: 1px 0 0 var(--border-default), 0 1px 0 var(--border-default);
+  background: none; padding: var(--spacing-3) var(--spacing-5);
+}
+.metrics > .metric:hover { background: var(--bg-card-hover); box-shadow: 1px 0 0 var(--border-default), 0 1px 0 var(--border-default); border: none; }
+.metric .lbl {
+  font-size: var(--fs-klein); font-weight: 600; letter-spacing: 0.5px;
+  text-transform: uppercase; color: var(--text-muted);
+}
+.metric .sub { color: var(--text-muted); }
+
+/* Knoppen zonder eigen klasse in een paginakop krijgen de standaard knopstijl. */
+.page-head button:not([class]) {
+  font: inherit; font-size: 13px; font-weight: 500;
+  min-height: var(--h-veld); padding: 7px 13px;
+  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--bg-input); color: var(--text-primary); cursor: pointer;
+}
+.page-head button:not([class]):hover { background: var(--bg-card-hover); border-color: var(--border-purple-strong); }
+
+/* Periodes ("jan 2026") breken niet over twee regels. */
+#p-periode td:first-child, #p-periode th:first-child { white-space: nowrap; }
+
+/* "Bewerk" in een tabelrij: zelfde uiterlijk als de andere rijknoppen. */
+.sell-link {
+  display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px;
+  font-size: 12px; font-weight: 500; text-decoration: none;
+  color: var(--text-lavender); border: 1px solid var(--border-purple); border-radius: var(--radius-sm);
+  transition: background var(--duration-fast) var(--easing-standard);
+}
+.sell-link:hover { background: var(--accent-primary-soft); border-color: var(--border-purple-strong); }
+
+/* Het artikelvenster heeft veel velden: breder, zodat de groepen rustig staan. */
+#modal-cover .modal { width: 660px; }
+
+/* ---------- Lange lijsten (Voorraad, Artikelvoorraad, HNVI, Bank) ----------
+   Op een groot scherm scrolt de lijst in een eigen venster met vaste
+   kolomkoppen, zodat je bij 50+ regels altijd ziet welke kolom wat is. */
+@media (min-width: 901px) {
+  #p-voorraad .table-wrap, #p-rendement .table-wrap,
+  #p-hnvi .table-wrap, #p-bank .table-wrap {
+    max-height: calc(100vh - 150px);
+    overflow: auto;
+  }
+  #p-voorraad th, #p-rendement th, #p-hnvi th, #p-bank th {
+    position: sticky; top: 0; z-index: 2;
+    background: var(--bg-card);
+    box-shadow: 0 1px 0 var(--border-strong);
+  }
+}
+
+/* Dichtere rijen: veel regels, dus iets minder lucht per regel (nog altijd
+   ruim boven de 36 px, zodat klikken en lezen prettig blijft). */
+#p-voorraad tbody td, #p-rendement tbody td, #p-hnvi tbody td {
+  height: 38px; padding-top: 6px; padding-bottom: 6px;
+}
+
+/* Waarden die bij bijna elk artikel hetzelfde zijn, vallen terug naar de
+   achtergrond; wat afwijkt valt zo meteen op. */
+#p-voorraad td[data-label="Minimum"], #p-rendement td[data-label="Minimum"] {
+  color: var(--text-muted); font-size: var(--fs-klein);
+}
+
+/* Minder verticale ruimte boven de lijst. */
+#p-voorraad .kpi-grid, #p-rendement .kpi-grid { margin-bottom: var(--spacing-3); }
+#p-voorraad .kpi-grid > .kpi, #p-rendement .kpi-grid > .kpi { padding-top: var(--spacing-2); padding-bottom: var(--spacing-2); }
+#p-voorraad .toolbar, #p-rendement .toolbar { margin-bottom: var(--spacing-2); }
+
+/* ---------- Home: snelkoppelingen als compacte rij ----------
+   De uitleg en cijfers onder elke tegel staan al elders op Home (en in het
+   menu); wat overblijft is icoon, naam en eventueel een melding. */
+#home-inhoud .home-tegels { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--spacing-3); }
+#home-inhoud .home-tegel { padding: var(--spacing-3) var(--spacing-4); gap: 6px; min-height: 0; }
+#home-inhoud .home-tegel-uitleg, #home-inhoud .home-tegel-regels { display: none; }
+#home-inhoud .home-tegel-icoon svg { width: 20px; height: 20px; }
+
+/* ---------- Zijmenu: kleine tussenkopjes ---------- */
+.nav-subkop {
+  margin: 10px 12px 2px; font-size: 11px; font-weight: 600; letter-spacing: .04em;
+  text-transform: uppercase; color: var(--text-secondary); opacity: .75; pointer-events: none;
+}
+
+/* ---------- Home: Snelle start ---------- */
+.snelle-start { margin-bottom: 16px; padding: 14px 18px; position: relative; }
+.snelle-start-kop { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 8px; }
+.snelle-start ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.snelle-start li { display: flex; }
+.snelle-start li button {
+  display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: var(--radius-base);
+  border: 1px solid var(--border-default); background: var(--bg-card); color: inherit; font: inherit; cursor: pointer;
+}
+.snelle-start li button:hover { border-color: var(--accent-primary); }
+.snelle-start li button:focus-visible { outline: 2px solid var(--accent-brand); outline-offset: 2px; }
+.snelle-start .stap-nr {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--btn-primary-bg); color: #fff; font-size: 12px; font-weight: 600;
+}
+.snelle-start li.klaar .stap-nr { background: var(--semantic-success-bright, #2e9e5b); }
+.snelle-start li.klaar button { opacity: .8; }
+
+/* ---------- Beheer: ingeklapt technisch onderhoud ---------- */
+.beheer-geavanceerd {
+  margin-top: var(--spacing-5);
+  border: 1px solid var(--border-default); border-radius: var(--radius-base);
+  background: var(--bg-card);
+}
+.beheer-geavanceerd > summary {
+  cursor: pointer; padding: var(--spacing-3) var(--spacing-4);
+  font-weight: 600; list-style-position: inside;
+}
+.beheer-geavanceerd > summary .muted { font-weight: 400; font-size: 13px; margin-left: 8px; }
+.beheer-geavanceerd[open] > summary { border-bottom: 1px solid var(--border-default); }
+.beheer-geavanceerd > :not(summary) { margin: var(--spacing-4); }
+.back-up-herinnering { margin-bottom: 16px; padding: 12px 18px; }
+.back-up-herinnering .snelle-start-kop { align-items: center; margin-bottom: 0; flex-wrap: wrap; }

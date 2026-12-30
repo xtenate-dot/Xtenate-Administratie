@@ -1,0 +1,524 @@
+/* theme.css — ontwerptokens: rustige, lichte SaaS-stijl met een donkere variant.
+   Licht is de standaard. Kleur draagt betekenis: leisteen/blauw is interface,
+   groen/rood/oranje/blauw zijn voor bedragen en status.
+   De --purple-* namen zijn historisch; de waarden zijn leisteengrijs. */
+:root {
+  /* ============ PRIMAIRE KLEURENSCHAAL (PAARS) ============ */
+  --purple-900: #0F172A;
+  --purple-800: #1E293B;
+  --purple-700: #334155;
+  --purple-600: #334155;
+  --purple-500: #475569;   /* primair accent */
+  --purple-400: #94A3B8;   /* helder accent */
+  --purple-300: #CBD5E1;   /* licht accent */
+  --purple-200: #E2E8F0;   /* zacht accent */
+  --purple-100: #F1F5F9;   /* zeer zacht (light mode) */
+  --purple-50: #F8FAFC;    /* zeer zacht (light mode) */
+
+  /* ============ DONKERE LAGEN (DARK MODE) ============ */
+  --bg-app: #0B1120;           /* hoofdachtergrond */
+  --bg-sidebar: #0F172A;       /* zijbalk */
+  --bg-topbar: #0F172A;        /* bovenste balk */
+  --bg-card: #111827;          /* kaarten, panels */
+  --bg-card-hover: #1A2436;    /* kaarten bij hover */
+  --bg-input: #0F172A;         /* invoervelden */
+  --bg-elevated: #162033;      /* modals, dropdowns, floating elementen */
+  --bg-subtle-layer: #162033;  /* tabelkoppen, subvlakken */
+
+  /* Lichte lagen (LIGHT MODE) */
+  --light-bg-app: #F8FAFC;
+  --light-bg-sidebar: #FFFFFF;
+  --light-bg-topbar: #FFFFFF;
+  --light-bg-card: #FFFFFF;
+  --light-bg-card-hover: #F8FAFC;
+  --light-bg-input: #FFFFFF;
+  --light-bg-elevated: #FFFFFF;
+  --light-bg-subtle-layer: #F8FAFC;
+
+  /* ============ VISUELE EFFECTEN ============ */
+  /* Achtergrond: drie zeer subtiele lagen. Los van elkaar nauwelijks
+     zichtbaar; samen geven ze het canvas diepte en een paarse ondertoon.
+     De derde laag zit onder het dashboard en tilt het middengebied op. */
+  --app-gradient-layer: none;
+  --app-gradient-light: none;
+
+  /* Kaarten: lichte inner glow van bovenaf plus een haarlijn bovenrand.
+     De bovenrand is wat een donker vlak van een gedrukt vlak onderscheidt. */
+  --card-gradient-layer: none;
+  --card-gradient-light: none;
+  --card-topline: inset 0 0 0 0 transparent;
+  --card-topline-accent: inset 0 0 0 0 transparent;
+
+  /* ============ GRENZEN/LIJNEN ============ */
+  /* Dark mode */
+  --border-default: #243044;
+  --border-soft: #1C2638;
+  --border-strong: #334155;
+  --border-purple: #334155;
+  --border-purple-strong: #475569;
+
+  /* Light mode */
+  --light-border-default: #E2E8F0;
+  --light-border-soft: #F1F5F9;
+  --light-border-strong: #CBD5E1;
+  --light-border-purple: #E2E8F0;
+  --light-border-purple-strong: #CBD5E1;
+
+  /* ============ TYPOGRAFIE: PRIMAIR ============ */
+  /* Dark mode */
+  --text-primary: #F1F5F9;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;       /* BELANGRIJK: muted ≠ secondary */
+  --text-subtle: #64748B;
+  --text-lavender: #94A3B8;
+
+  /* Light mode */
+  --light-text-primary: #0F172A;
+  --light-text-secondary: #334155;
+  --light-text-muted: #64748B;
+  --light-text-subtle: #94A3B8;
+  --light-text-lavender: #64748B;
+
+  /* ============ SEMANTISCHE KLEUREN: FINANCIEEL EN STATUS ============ */
+  /* Succesvol / Positief (Groen) */
+  --semantic-success: #10B981;
+  --semantic-success-bright: #34D399;
+  --semantic-success-soft: rgba(16,185,129,0.12);
+  --semantic-success-line: rgba(52,211,153,0.28);
+
+  /* Waarschuwing (Amber/Oranje) */
+  --semantic-warning: #F59E0B;
+  --semantic-warning-bright: #FBBF24;
+  --semantic-warning-soft: rgba(245,158,11,0.12);
+  --semantic-warning-line: rgba(251,191,36,0.28);
+
+  /* Gevaar / Fout (Rood) */
+  --semantic-danger: #EF4444;
+  --semantic-danger-bright: #F87171;
+  --semantic-danger-soft: rgba(239,68,68,0.12);
+  --semantic-danger-line: rgba(248,113,113,0.28);
+
+  /* Informatie (Blauw) */
+  --semantic-info: #3B82F6;
+  --semantic-info-bright: #60A5FA;
+  --semantic-info-soft: rgba(59,130,246,0.12);
+  --semantic-info-line: rgba(96,165,250,0.28);
+
+  /* Neutrale grijze achtergrond (Dark) */
+  --semantic-gray-soft: rgba(169,174,203,0.10);
+  --light-semantic-gray-soft: #F3F4F6;
+
+  /* ============ MERKACCENTEN ============ */
+  /* Primair: paars als merkidentiteit */
+  --accent-primary: #93C5FD;        /* helder paars */
+  --accent-primary-hover: #BFDBFE;  /* lichter paars */
+  --accent-primary-solid: #2563EB; /* doordringend paars */
+  --accent-primary-soft: rgba(148,163,184,0.14);
+  --accent-primary-softer: rgba(148,163,184,0.08);
+  --accent-primary-ring: rgba(147,197,253,0.35);
+  --accent-primary-line: rgba(148,163,184,0.20);
+  --accent-contrast: #ffffff;
+
+  /* Light mode */
+  --light-accent-primary: #0F172A;
+  --light-accent-primary-hover: #1E293B;
+  --light-accent-primary-soft: #F1F5F9;
+  --light-accent-primary-softer: #F8FAFC;
+  --light-accent-primary-ring: rgba(15,23,42,0.18);
+
+  /* ============ GRAFIEKEN & DATA-VISUALISATIE ============ */
+  /* Dark mode */
+  --chart-revenue: #60A5FA;        /* omzet: paars */
+  --chart-costs: #FBBF24;          /* kosten: amber */
+  --chart-profit: #2DD4BF;         /* winst: lichter paars */
+  --chart-color-1: #60A5FA;        /* paars */
+  --chart-color-2: #93C5FD;        /* licht paars */
+  --chart-color-3: #BFDBFE;        /* zeer licht paars */
+  --chart-color-4: #2DD4BF;        /* blauw */
+  --chart-color-5: #FBBF24;        /* amber */
+  --chart-color-6: #6E7495;        /* grijs */
+
+  /* ---- Categoriekleuren -------------------------------------------------
+     Aparte reeks voor grootboeken en kanalen in grafieken. Bewust gescheiden
+     van de semantische kleuren: groen, rood, amber en blauw houden hun
+     betekenis (goed, fout, let op, informatie) en worden hier niet gebruikt in
+     hun verzadigde vorm. Deze kleuren dragen geen oordeel, alleen identiteit.
+
+     Een grootboek houdt altijd dezelfde kleur, waar het ook in een grafiek
+     staat. De toewijzing staat in charts.js (KLEUR_PER_GB); hier staan alleen
+     de kleuren zelf, zodat lichte modus ze kan overschrijven. */
+  --cat-1:  #2FCCDA;   /* cyaan */
+  --cat-2:  #D73CD2;   /* magenta */
+  --cat-3:  #92C133;   /* olijf */
+  --cat-4:  #D84FA6;   /* fuchsia */
+  --cat-5:  #99A6B8;   /* leisteen */
+  --cat-6:  #A35C6E;   /* wijnroze */
+  --cat-7:  #AF58DA;   /* violet */
+  --cat-8:  #81C87E;   /* saliegroen */
+  --cat-9:  #9AD0DF;   /* ijsblauw */
+  --cat-10: #7C8E98;   /* staalgrijs */
+  --cat-11: #BAA9C6;   /* lavendelgrijs */
+  --cat-12: #8678B0;   /* gedempt indigo */
+  --cat-13: #E4AAC5;   /* lichtroze */
+  --cat-14: #DC9EE5;   /* lichtviolet */
+  --cat-15: #C5C7D3;   /* lichtgrijs */
+  --cat-16: #A59483;   /* zand */
+  --cat-17: #4D9D5B;   /* dennengroen */
+  --cat-18: #4F9287;   /* diepteal */
+  --cat-19: #DC89CB;   /* orchidee */
+  --cat-20: #CDE052;   /* geelgroen */
+  /* Voor grootboeken die nog geen eigen kleur hebben. Bewust neutraal, zodat
+     een nieuwe rekening opvalt als 'nog niet ingedeeld' in plaats van dat hij
+     de kleur van een bestaande categorie leent. */
+  --cat-fallback: #6E7495;
+  --chart-background: #111827;
+  --chart-grid: rgba(148,163,184,0.14);
+  --chart-axis: #94A3B8;
+
+  /* Light mode */
+  --light-chart-revenue: #2563EB;
+  --light-chart-costs: #D97706;
+  --light-chart-profit: #0F766E;
+  --light-chart-color-1: #2563EB;
+  --light-chart-color-2: #60A5FA;
+  --light-chart-color-3: #BFDBFE;
+  --light-chart-color-4: #0F766E;
+  --light-chart-color-5: #D97706;
+  --light-chart-color-6: #9CA3AF;
+
+  /* Lichte modus: dezelfde tinten, dieper zodat ze op wit leesbaar blijven. */
+  --light-cat-1: #0C828D;
+  --light-cat-2: #8A0F86;
+  --light-cat-3: #5F8415;
+  --light-cat-4: #9A1369;
+  --light-cat-5: #49658D;
+  --light-cat-6: #6D2C3C;
+  --light-cat-7: #7414A3;
+  --light-cat-8: #339D2F;
+  --light-cat-9: #2BAFD4;
+  --light-cat-10: #395360;
+  --light-cat-11: #8151A4;
+  --light-cat-12: #453479;
+  --light-cat-13: #D73C85;
+  --light-cat-14: #C52CDD;
+  --light-cat-15: #6F7AAE;
+  --light-cat-16: #71573D;
+  --light-cat-17: #287134;
+  --light-cat-18: #2B6E63;
+  --light-cat-19: #C526A5;
+  --light-cat-20: #94A90F;
+  --light-cat-fallback: #9CA3AF;
+  --light-chart-background: #FFFFFF;
+  --light-chart-grid: #F1F5F9;
+  --light-chart-axis: #64748B;
+
+  /* ============ SCHADUW & GLOED ============ */
+  /* Dark mode */
+  --shadow-subtle: 0 0 0 0 transparent;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.30);
+  --shadow-card: 0 0 0 0 transparent;
+  --shadow-card-raised: 0 0 0 0 transparent;
+  --shadow-lg: 0 16px 40px -16px rgba(0,0,0,0.60);
+
+  /* Gloedschaal: van nauwelijks aanwezig tot duidelijk actief.
+     Nooit verder dan -active; daarboven wordt het neon. */
+  --shadow-purple: 0 0 0 0 transparent;
+  --shadow-purple-active: 0 0 0 0 transparent;
+  --shadow-purple-focus: 0 0 0 3px rgba(147,197,253,0.30);
+  /* Gloed rond het logo en rond de actieve navigatie-indicator. Stonden als
+     losse rgba in layout.css en veranderden daardoor niet mee met de lichte
+     modus. */
+  --glow-logo: 0 0 0 0 transparent;
+  --glow-indicator: 0 0 0 0 transparent;
+  /* Lichte binnenrand op donkere vlakken; tilt het vlak van de achtergrond. */
+  --inner-shine: inset 0 0 0 0 transparent;
+  --glow-purple-soft: 0 0 0 0 transparent;
+  --glow-purple-strong: 0 0 0 0 transparent;
+
+  /* Paarse transparantieschaal — voorheen los in de componenten */
+  --purple-veil-05: rgba(148,163,184,0.05);
+  --purple-veil-08: rgba(148,163,184,0.08);
+  --purple-veil-12: rgba(148,163,184,0.12);
+  --purple-veil-18: rgba(148,163,184,0.18);
+  --purple-veil-26: rgba(148,163,184,0.26);
+
+  /* Light mode */
+  --light-shadow-subtle: 0 0 0 0 transparent;
+  --light-shadow-sm: 0 1px 2px rgba(15,23,42,0.06);
+  --light-shadow-card: 0 1px 2px rgba(15,23,42,0.04);
+  --light-shadow-lg: 0 16px 40px -16px rgba(15,23,42,0.18);
+  --light-shadow-purple: 0 0 0 0 transparent;
+  --light-shadow-purple-active: 0 0 0 0 transparent;
+
+  --overlay-scrim: rgba(4,6,14,0.66);
+  --overlay-light: rgba(31,41,55,0.42);
+
+  /* ============ HOEKEN & VORM ============ */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-base: 10px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+
+  /* ============ RUIMTE/SPACING ============ */
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 24px;
+  --spacing-6: 32px;
+  --spacing-7: 48px;
+
+  /* ============ MAATVOERING ============ */
+  --sidebar-width: 240px;
+  --sidebar-width-collapsed: 64px;
+  --topbar-height: 60px;
+  --content-max-width: 100%;
+
+  /* ============ TYPOGRAFIE: FONT-STACKS ============ */
+  --font-family-base: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-family-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+  /* ============ BEWEGING & TRANSITIES ============ */
+  --duration-fast: 110ms;
+  --duration-base: 170ms;
+  --duration-slow: 260ms;
+  --easing-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --easing-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --easing-in: cubic-bezier(0.4, 0, 1, 1);
+  --transition-fast: var(--duration-fast) var(--easing-standard);
+  --transition-base: var(--duration-base) var(--easing-standard);
+  --transition-slow: var(--duration-slow) var(--easing-standard);
+
+  /* ============ POSITIEVE & NEGATIEVE WAARDEN ============ */
+  --value-positive: var(--semantic-success-bright);
+  --value-negative: var(--semantic-danger-bright);
+
+  /* Actieve staat: gebruikt paars als standaard */
+  --state-active-bg: rgba(148,163,184,0.14);
+
+  /* Eén kleur voor de hoofdknop, in licht en donker */
+  --accent-brand: #818CF8;
+  --logo-bg: #4F46E5;
+  --btn-primary-bg: #2563EB;
+  --btn-primary-hover: #1D4ED8;
+  --accent: var(--accent-primary);
+  --accent-softer: var(--accent-primary-softer);
+
+  font-size: 14px;
+  color-scheme: dark;
+}
+
+/* ============ LIGHT MODE: VOLLEDIG OVERSCHRIJVEN ============ */
+[data-theme="light"] {
+  /* Achtergronden */
+  --bg-app: var(--light-bg-app);
+  --bg-sidebar: var(--light-bg-sidebar);
+  --bg-topbar: var(--light-bg-topbar);
+  --bg-card: var(--light-bg-card);
+  --bg-card-hover: var(--light-bg-card-hover);
+  --bg-input: var(--light-bg-input);
+  --bg-elevated: var(--light-bg-elevated);
+  --bg-subtle-layer: var(--light-bg-subtle-layer);
+
+  /* Visuele effecten */
+  --app-gradient-layer: var(--app-gradient-light);
+  --card-gradient-layer: var(--card-gradient-light);
+
+  /* Grenzen */
+  --border-default: var(--light-border-default);
+  --border-soft: var(--light-border-soft);
+  --border-strong: var(--light-border-strong);
+  --border-purple: var(--light-border-purple);
+  --border-purple-strong: var(--light-border-purple-strong);
+
+  /* Typografie */
+  --text-primary: var(--light-text-primary);
+  --text-secondary: var(--light-text-secondary);
+  --text-muted: var(--light-text-muted);
+  --text-subtle: var(--light-text-subtle);
+  --text-lavender: var(--light-text-lavender);
+
+  /* Semantische kleuren — op wit hebben deze donkerder varianten nodig,
+     anders zakt het contrast weg. Waarden gelijk aan het origineel. */
+  --semantic-success-bright: #047857;
+  --semantic-success-soft:   #ECFDF5;
+  --semantic-success-line:   #A7F3D0;
+  --semantic-warning-bright: #92400E;
+  --semantic-warning-soft:   #FFFBEB;
+  --semantic-warning-line:   #FDE68A;
+  --semantic-danger-bright: #B91C1C;
+  --semantic-danger-soft:    #FEF2F2;
+  --semantic-danger-line:    #FECACA;
+  --semantic-info-bright: #1D4ED8;
+  --semantic-info-soft:      #EFF6FF;
+  --semantic-info-line:      #BFDBFE;
+  --semantic-gray-soft: var(--light-semantic-gray-soft);
+
+  /* Merkaccessoires */
+  --accent-primary: var(--light-accent-primary);
+  --accent-primary-hover: var(--light-accent-primary-hover);
+  --accent-primary-soft: var(--light-accent-primary-soft);
+  --accent-primary-softer: var(--light-accent-primary-softer);
+  --accent-primary-ring: var(--light-accent-primary-ring);
+
+  /* Grafieken */
+  --chart-revenue: var(--light-chart-revenue);
+  --chart-costs: var(--light-chart-costs);
+  --chart-profit: var(--light-chart-profit);
+  --chart-color-1: var(--light-chart-color-1);
+  --chart-color-2: var(--light-chart-color-2);
+  --chart-color-3: var(--light-chart-color-3);
+  --chart-color-4: var(--light-chart-color-4);
+  --chart-color-5: var(--light-chart-color-5);
+  --chart-color-6: var(--light-chart-color-6);
+  --cat-1: var(--light-cat-1);
+  --cat-2: var(--light-cat-2);
+  --cat-3: var(--light-cat-3);
+  --cat-4: var(--light-cat-4);
+  --cat-5: var(--light-cat-5);
+  --cat-6: var(--light-cat-6);
+  --cat-7: var(--light-cat-7);
+  --cat-8: var(--light-cat-8);
+  --cat-9: var(--light-cat-9);
+  --cat-10: var(--light-cat-10);
+  --cat-11: var(--light-cat-11);
+  --cat-12: var(--light-cat-12);
+  --cat-13: var(--light-cat-13);
+  --cat-14: var(--light-cat-14);
+  --cat-15: var(--light-cat-15);
+  --cat-16: var(--light-cat-16);
+  --cat-17: var(--light-cat-17);
+  --cat-18: var(--light-cat-18);
+  --cat-19: var(--light-cat-19);
+  --cat-20: var(--light-cat-20);
+  --cat-fallback: var(--light-cat-fallback);
+  --chart-background: var(--light-chart-background);
+  --chart-grid: var(--light-chart-grid);
+  --chart-axis: var(--light-chart-axis);
+
+  /* Schaduwen */
+  --shadow-subtle: var(--light-shadow-subtle);
+  --shadow-sm: var(--light-shadow-sm);
+  --shadow-card: var(--light-shadow-card);
+  --shadow-lg: var(--light-shadow-lg);
+  --shadow-purple: var(--light-shadow-purple);
+  --shadow-purple-active: var(--light-shadow-purple-active);
+  --shadow-card-raised: 0 1px 2px rgba(15,23,42,0.04);
+  --shadow-purple-focus: 0 0 0 3px rgba(15,23,42,0.14);
+  --glow-logo: 0 0 0 0 transparent;
+  --glow-indicator: 0 0 0 0 transparent;
+  --inner-shine: inset 0 0 0 0 transparent;
+  --glow-purple-soft: 0 0 0 0 transparent;
+  --glow-purple-strong: 0 0 0 0 transparent;
+  --card-topline: inset 0 0 0 0 transparent;
+  --card-topline-accent: inset 0 0 0 0 transparent;
+  --purple-veil-05: rgba(15,23,42,0.03);
+  --purple-veil-08: rgba(15,23,42,0.04);
+  --purple-veil-12: rgba(15,23,42,0.06);
+  --purple-veil-18: rgba(15,23,42,0.10);
+  --purple-veil-26: rgba(15,23,42,0.14);
+
+  --overlay-scrim: var(--overlay-light);
+  --state-active-bg: #F1F5F9;
+
+  --purple-900: #0F172A;
+  --purple-800: #0F172A;
+  --purple-700: #0F172A;
+  --purple-600: #1E293B;
+  --purple-500: #334155;
+  --purple-400: #475569;
+  --purple-300: #334155;
+  --purple-200: #1E293B;
+  --accent-brand: #4F46E5;
+  --logo-bg: #4F46E5;
+  --btn-primary-bg: #0F172A;
+  --btn-primary-hover: #1E293B;
+  --accent: var(--accent-primary);
+  --accent-softer: var(--accent-primary-softer);
+
+  color-scheme: light;
+}
+
+/* ============ BASIS-STIJLEN ============ */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html {
+  scroll-behavior: smooth;
+  background: var(--bg-app);
+}
+
+body {
+  font-family: var(--font-family-base);
+  background: var(--bg-app);
+  background-image: var(--app-gradient-layer);
+  background-attachment: fixed;
+  color: var(--text-primary);
+  min-height: 100vh;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'tnum' 1, 'cv05' 1;
+}
+
+/* Bedragen, datums, aantallen en codes: overal even brede cijfers */
+body, input, select, textarea, button, td, th {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hulpklassen */
+.pos { color: var(--value-positive); }
+.neg { color: var(--value-negative); }
+.muted { color: var(--text-secondary); }
+
+a {
+  color: var(--accent-primary);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--accent-primary-hover);
+  text-decoration: underline;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-brand);
+  outline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+
+::selection {
+  background: rgba(100,116,139,0.28);
+  color: var(--text-primary);
+}
+
+/* ============ SCROLLBAR ============ */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(100,116,139,0.30);
+  border-radius: var(--radius-pill);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100,116,139,0.50);
+  background-clip: content-box;
+}
+
+/* ============ GEREDUCEERDE BEWEGING ============ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

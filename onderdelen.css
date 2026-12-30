@@ -1,0 +1,104 @@
+/* onderdelen.css — bankkaart, welkomstvlak, KOR-meter en kleine grafieken. Alleen uiterlijk. */
+.home-banner {
+  display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+  padding: 20px 24px; margin-bottom: var(--spacing-4); border-radius: var(--radius-lg);
+  background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-default);
+}
+.home-banner h2 { margin: 0 0 4px; font-size: 22px; font-weight: 600; letter-spacing: -.3px; line-height: 1.2; }
+.home-banner h2 em { font-style: normal; }
+.home-banner p { margin: 0; font-size: 14px; color: var(--text-secondary); max-width: 560px; }
+.home-banner .banner-knop {
+  border: 0; cursor: pointer; font: inherit; font-weight: 500; font-size: 13px;
+  padding: 9px 16px; border-radius: var(--radius-sm); background: var(--btn-primary-bg); color: #fff; white-space: nowrap;
+}
+.home-banner .banner-knop:hover { background: var(--btn-primary-hover); }
+.kor-meter-balk { height: 14px; border-radius: 999px; background: rgba(127, 127, 160, .22); overflow: hidden; margin: 12px 0 8px; }
+.kor-meter-balk > span { display: block; height: 100%; border-radius: 999px; background: var(--semantic-success); }
+.kor-meter-balk.let-op > span { background: var(--semantic-warning); }
+.kor-meter-balk.over > span { background: var(--semantic-danger); }
+.kor-meter-groot { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pb-bars { display: flex; align-items: flex-end; gap: 12px; height: 150px; margin-top: 10px; }
+.pb-bar { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; min-width: 0; }
+.pb-pill { position: relative; width: 100%; max-width: 38px; border-radius: 999px; background: rgba(127, 127, 160, .25); overflow: hidden; min-height: 12px; }
+.pb-vul { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 999px; background: var(--chart-revenue); }
+.pb-lbl { font-size: 11px; color: var(--text-muted); text-transform: capitalize; }
+.pb-legenda { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted); margin-top: 10px; }
+.pb-legenda i { display: inline-block; width: 10px; height: 10px; border-radius: 999px; margin-right: 6px; vertical-align: -1px; }
+.home-top { display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: var(--spacing-4); align-items: start; margin-bottom: var(--spacing-4); }
+.home-top .bankpas-stack { margin: 0; }
+.home-top .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0; }
+@media (max-width: 900px) {
+.home-top { grid-template-columns: minmax(0, 1fr); }
+.home-top .bankpas-stack { max-width: 420px; }
+}
+@media (max-width: 720px) {
+.topbar .search-wrap { flex: 1 1 60px; min-width: 0; max-width: none; }
+.topbar .search-field input { min-width: 0; width: 100%; }
+.topbar .icon-btn { flex-shrink: 0; }
+}
+.ai-gevuld { outline: 2px solid var(--semantic-info-bright, #3b82f6); outline-offset: 1px; background: color-mix(in srgb, var(--semantic-info-bright, #3b82f6) 8%, transparent); }
+.ai-melding { font-size: 13px; line-height: 1.45; padding: 10px 12px; margin: 0 0 12px; border-left: 3px solid var(--semantic-info-bright, #3b82f6); background: var(--accent-softer, rgba(59,130,246,.08)); border-radius: 6px; }
+.ai-melding > div + div { margin-top: 3px; }
+.bankpas-stack { max-width: 380px; margin: 0 0 var(--spacing-4); }
+.bankpas { min-height: 196px; padding: 20px 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+  background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border-default); border-radius: var(--radius-lg); }
+.bankpas-top { display: flex; justify-content: space-between; align-items: center; }
+.bankpas-merk { font-weight: 600; font-size: 14px; }
+.bankpas-nfc, .bankpas-chip { display: none; }
+.bankpas-saldo-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: .08em; }
+.bankpas-saldo { font-size: 30px; font-weight: 650; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.bankpas-saldo.neg { color: var(--value-negative); }
+.bankpas-voet { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-muted); gap: 8px; }
+.bankpas-nr { letter-spacing: .12em; }
+@media (max-width: 720px) { .bankpas-stack { max-width: none; } }
+
+/* ---------- Hoofdactie in de bovenbalk ---------- */
+.topbar-acties > * { display: none; }
+body:has(#p-bank.active) .topbar-acties [data-voor="bank"],
+body:has(#p-voorraad.active) .topbar-acties [data-voor="voorraad"],
+body:has(#p-hnvi.active) .topbar-acties [data-voor="hnvi"] { display: inline-flex; }
+@media (max-width: 720px) {
+  .topbar { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .topbar-acties { position: fixed; right: 12px; bottom: calc(72px + env(safe-area-inset-bottom, 0px)); z-index: 30; }
+  .topbar-acties > * { box-shadow: 0 6px 18px rgba(15, 23, 42, .28); }
+  body:has(#p-bank.active, #p-voorraad.active, #p-hnvi.active) .page-wrap { padding-bottom: 150px; }
+  /* Compactere voet van de vensters: Annuleren en Opslaan & nieuwe naast elkaar, Opslaan eronder. */
+  .modal-actions:has([data-nieuw]:not([hidden])) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .modal-actions:has([data-nieuw]:not([hidden])) > .btn-primary,
+  .modal-actions:has([data-nieuw]:not([hidden])) > .opgeslagen { grid-column: 1 / -1; }
+  #p-bank .toolbar > .btn { width: 100%; justify-content: center; }
+  #voorraad-jaarbalk { flex-direction: column; align-items: stretch !important; }
+}
+
+/* ---------- Meer acties ---------- */
+.meer { position: relative; }
+.meer > summary { list-style: none; cursor: pointer; }
+.meer > summary::-webkit-details-marker { display: none; }
+.meer-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 25; min-width: 230px; padding: 6px; display: flex; flex-direction: column; gap: 2px;
+  background: var(--bg-elevated); border: 1px solid var(--border-default); border-radius: var(--radius-base); box-shadow: var(--shadow-lg); }
+.meer-menu .btn { width: 100%; justify-content: flex-start; border-color: transparent; background: none; }
+.meer-menu .btn:hover { background: var(--state-active-bg); }
+@media (max-width: 720px) { .meer { width: 100%; } .meer > summary { width: 100%; justify-content: center; } .meer-menu { left: 0; } }
+
+/* ---------- Invoervensters: uitleg en geavanceerde opties ---------- */
+.form-group:has(.info-knop) { position: relative; }
+.info-knop { width: 17px; height: 17px; margin-left: 2px; border-radius: 50%; border: 1px solid var(--border-strong); background: none; color: var(--text-muted);
+  font: italic 600 11px/1 Georgia, serif; cursor: help; vertical-align: 1px; padding: 0; min-height: 0; }
+.info-knop:hover, .info-knop:focus-visible { border-color: var(--accent-brand); color: var(--accent-brand); }
+.info-tekst { display: none; position: absolute; top: 24px; left: 0; right: 0; min-width: 240px; z-index: 10; padding: 10px 12px; font-size: 12.5px; line-height: 1.5;
+  color: var(--text-secondary); background: var(--bg-elevated); border: 1px solid var(--border-default); border-radius: var(--radius-sm); box-shadow: var(--shadow-lg); }
+.form-group:has(.info-knop:hover, .info-knop:focus) .info-tekst { display: block; }
+.adv-knop { align-self: flex-start; border: 0; background: none; padding: 2px 0; cursor: pointer; font: inherit; font-size: 13px; font-weight: 500; color: var(--accent-brand); }
+.adv { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-4) var(--spacing-3); }
+.adv[hidden], .btn[data-nieuw][hidden], .opgeslagen[hidden] { display: none !important; }
+@media (max-width: 720px) { .adv { grid-template-columns: minmax(0, 1fr); } }
+.modal-actions { flex-wrap: wrap; align-items: center; }
+.opgeslagen { margin-right: auto; font-size: 13px; color: var(--value-positive); }
+
+/* ---------- Boekjaarslot in Beheer ---------- */
+.slot-rij { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 9px 0; border-bottom: 1px solid var(--border-default); }
+.slot-rij:last-child { border-bottom: 0; }
+.schakel { width: 40px; height: 22px; flex: 0 0 auto; border-radius: 99px; border: 0; padding: 2px; cursor: pointer; background: var(--border-strong); min-height: 0; }
+.schakel > span { display: block; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.schakel[aria-checked="true"] { background: var(--logo-bg); }
+.schakel[aria-checked="true"] > span { transform: translateX(18px); }

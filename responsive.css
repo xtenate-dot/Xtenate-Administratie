@@ -1,0 +1,765 @@
+/* responsive.css — tablet en mobiel. */
+
+/* 1440px en breder: het raster mag ademen. */
+@media (min-width: 1440px) {
+  .page-wrap { padding: var(--spacing-6) var(--spacing-6) var(--spacing-7); }
+}
+
+@media (max-width: 1280px) {
+  .grid-breed-smal,
+  .grid-smal-breed { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+}
+
+@media (max-width: 1080px) {
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .grid3 { grid-template-columns: minmax(0, 1fr); }
+  .grid-breed-smal,
+  .grid-smal-breed { grid-template-columns: minmax(0, 1fr); }
+  /* De donut heeft naast de legenda minder hoogte nodig zodra hij
+     volle breedte krijgt. */
+  .chart-box.lg { height: 260px; }
+}
+
+@media (max-width: 860px) {
+  .grid2 { grid-template-columns: minmax(0, 1fr); }
+  .uitsch-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 720px) {
+  /* Zijmenu wordt een uitschuifpaneel */
+  .sidebar { transform: translateX(-100%); transition: transform var(--duration-base) var(--easing-standard); width: var(--sidebar-width); }
+  body.nav-open .sidebar { transform: translateX(0); box-shadow: var(--shadow-lg); }
+  body.nav-collapsed .sidebar { width: var(--sidebar-width); }
+  .main, body.nav-collapsed .main { margin-left: 0; }
+  .menu-toggle { display: inline-flex; }
+  .nav-collapse-btn { display: none; }
+  body.nav-collapsed .nav-label,
+  body.nav-collapsed .brand-text { display: block; }
+  body.nav-collapsed .brand { justify-content: flex-start; padding-left: 14px; }
+  body.nav-collapsed .nav-item { justify-content: flex-start; padding: 8px 10px; }
+  body.nav-collapsed .nav-section { font-size: 11.5px; }
+  body.nav-collapsed .nav-section::after { display: none; }
+
+  .topbar { padding: 0 var(--spacing-3); gap: var(--spacing-2); }
+  .topbar-title { display: none; }
+  .page-wrap { padding: var(--spacing-5) var(--spacing-3) var(--spacing-7); }
+  .page-title { font-size: 19px; }
+
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--spacing-2); }
+  .kpi { padding: var(--spacing-3); }
+  .kpi-val { font-size: 20px; }
+  .kpi--primair .kpi-val { font-size: 22px; }
+  .kpi-lbl { margin-bottom: 7px; }
+
+  .form-grid { grid-template-columns: minmax(0, 1fr); }
+  .form-group.full { grid-column: 1; }
+  .modal { padding: var(--spacing-4); }
+  .drawer { width: 100%; }
+  .search-wrap { max-width: none; }
+  .kbd { display: none; }
+  .chart-box,
+  .chart-box.lg { height: 200px; }
+  .chart-box.sm { height: 170px; }
+
+  /* Op een smal scherm past een lange omschrijving niet op één regel. */
+  .aandacht-sub { white-space: normal; }
+}
+
+@media (max-width: 460px) {
+  .kpi-grid { grid-template-columns: minmax(0, 1fr); }
+  .toolbar { gap: 6px; }
+  .toolbar select, .toolbar input { flex: 1 1 44%; min-width: 0; }
+  .btn-ml { margin-left: 0; flex: 1 1 100%; justify-content: center; }
+  .modal-actions .btn { flex: 1 1 100%; justify-content: center; }
+}
+
+/* Belastingpagina op een telefoon.
+   De schijven staan dan onder elkaar (grid2 klapt al om bij 860px), maar ze
+   mogen wat lager worden zodat de legenda niet van het scherm valt. */
+
+@media (max-width: 900px) {
+  /* Op tablet: grafieken gaan onder de berekening in plaats van ernaast */
+  #p-belasting > div[style*="grid-template-columns:1fr 1fr"] {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .metrics { grid-template-columns: repeat(2, 1fr); gap: var(--spacing-2); }
+  .metric { padding: var(--spacing-3); }
+  .metric .val { font-size: 17px; }
+
+  /* Grafiekvlakken krimpen mee met de schermbreedte. */
+  #p-belasting .card > div[style*="height:250px"],
+  #p-belasting .card > div[style*="height:210px"] { height: 190px !important; }
+
+  /* Legenda's onder elkaar in plaats van naast elkaar: op een smal scherm
+     werden de bedragen anders afgekapt. */
+  #bel-legend, #bel-legend-kosten, #bel-legend-inkoop {
+    flex-direction: column;
+    gap: 6px !important;
+  }
+
+  /* De berekening blijft leesbaar door label en bedrag te laten afbreken. */
+  .ib-row { font-size: 14px; }
+}
+
+@media (max-width: 380px) {
+  .metrics { grid-template-columns: 1fr; }
+}
+
+/* ============================================================
+   v50 — Telefoonweergave
+   Alleen presentatie. De tabel blijft dezelfde tabel met dezelfde
+   gegevens; op een smal scherm tonen we elke rij als kaart zodat je
+   niet meer opzij hoeft te schuiven.
+   ============================================================ */
+
+/* --- Tabbalk onderaan --- */
+.tabbar { display: none; }
+
+@media (max-width: 720px) {
+  .tabbar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 60;
+    background: var(--bg-card);
+    border-top: 1px solid var(--border-default);
+    padding-bottom: env(safe-area-inset-bottom, 0);
+  }
+  .tab-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 8px 4px 7px;
+    min-height: 54px;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    font-weight: 500;
+    font-family: inherit;
+    transition: color .15s ease;
+  }
+  .tab-item.active { color: var(--accent-primary); }
+  .tab-item:active { background: var(--bg-card-hover); }
+
+  /* Ruimte onderaan zodat de tabbalk niets afdekt. */
+  .page-wrap { padding-bottom: 78px; }
+  .bulkbar { bottom: 62px; }
+}
+
+/* --- Voorraadtabel als kaarten --- */
+@media (max-width: 720px) {
+  #tbl-voorraad thead { display: none; }
+
+  #tbl-voorraad,
+  #tbl-voorraad tbody,
+  #tbl-voorraad tr,
+  #tbl-voorraad td { display: block; width: auto; }
+
+  #tbl-voorraad tr {
+    position: relative;
+    background: var(--bg-card);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-base);
+    margin-bottom: 10px;
+    padding: 12px 14px 10px;
+  }
+
+  #tbl-voorraad td {
+    border: 0;
+    padding: 3px 0;
+    text-align: left !important;
+    font-size: 14px;
+  }
+
+  /* Naam groot bovenaan, met ruimte voor het vinkje rechts. */
+  #tbl-voorraad td.cel-naam {
+    font-size: 15px;
+    font-weight: 500;
+    padding: 0 34px 8px 0;
+  }
+
+  /* Het selectievakje rechtsboven in de kaart. */
+  #tbl-voorraad td.cel-kies {
+    position: absolute;
+    top: 10px; right: 10px;
+    padding: 0;
+  }
+
+  /* Cellen met een label krijgen label links, waarde rechts. */
+  #tbl-voorraad td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 4px 0;
+    border-top: 1px solid var(--border-default);
+  }
+  #tbl-voorraad td[data-label]::before {
+    content: attr(data-label);
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 400;
+    flex: 0 0 auto;
+  }
+
+  #tbl-voorraad td.cel-status { padding: 8px 0 4px; }
+  #tbl-voorraad td.cel-zoek:empty { display: none; }
+  #tbl-voorraad td.cel-zoek { padding: 4px 0 0; }
+
+  /* Verkoopwaarde is waar je op deze pagina naar zoekt: wat er aan
+     verkoopprijs op de plank ligt. In een kaart met tien gelijkvormige
+     regels valt dat niet op, dus krijgt deze regel een scheidingslijn,
+     een groter cijfer en een sprekender label. */
+  #tbl-voorraad td[data-label="Verkoopwaarde"] {
+    margin-top: 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-default);
+    font-size: 15px;
+    font-weight: 500;
+  }
+  #tbl-voorraad td[data-label="Verkoopwaarde"]::before {
+    font-size: 13px;
+    color: var(--text-primary);
+  }
+  #tbl-voorraad td[data-label="Potentiële marge"] {
+    font-size: 14px;
+    font-weight: 500;
+  }
+  #tbl-voorraad td[data-label="Potentiële marge"]::before {
+    color: var(--text-primary);
+  }
+
+  /* De kaart toont standaard alleen wat je zonder klikken wilt zien:
+     naam, voorraad, verkoopprijs, verkoopwaarde en marge. De rest is
+     naslag en zit achter "Meer details", anders wordt elke kaart een
+     lijst van tien regels waarin niets meer opvalt. */
+  #tbl-voorraad tr:not(.details-open) td[data-label="Groep"],
+  #tbl-voorraad tr:not(.details-open) td[data-label="Minimum"],
+  #tbl-voorraad tr:not(.details-open) td[data-label="Inkoopprijs"],
+  #tbl-voorraad tr:not(.details-open) td[data-label="Inkoopwaarde"],
+  #tbl-voorraad tr:not(.details-open) td[data-label="Ingekocht"],
+  #tbl-voorraad tr:not(.details-open) td[data-label="Verkocht"],
+  #tbl-voorraad tr:not(.details-open) td[data-label="Omzet"],
+  #tbl-voorraad tr:not(.details-open) td[data-label="Retour"],
+  #tbl-voorraad tr:not(.details-open) td.cel-zoek {
+    display: none;
+  }
+
+  #tbl-voorraad td[data-label="Groep"],
+  #tbl-voorraad td[data-label="Minimum"],
+  #tbl-voorraad td[data-label="Ingekocht"],
+  #tbl-voorraad td[data-label="Verkocht"],
+  #tbl-voorraad td[data-label="Inkoopprijs"],
+  #tbl-voorraad td[data-label="Inkoopwaarde"],
+  #tbl-voorraad td[data-label="Omzet"],
+  #tbl-voorraad td[data-label="Retour"] {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  .details-knop {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    padding: 7px 0 0;
+    border: 0;
+    border-top: 1px solid var(--border-default);
+    background: none;
+    color: var(--accent-primary);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+  }
+  .details-knop::after { content: ' ▾'; }
+  tr.details-open .details-knop::after { content: ' ▴'; }
+
+  /* De totaalregel is op een telefoon een rij losse getallen zonder kop.
+     Als kaart met labels ernaast is hij wel te lezen. */
+  /* tfoot is van zichzelf geen blok; zonder display:block op de tfoot krimpt
+     de rij mee met zijn inhoud in plaats van de breedte van de kaarten erboven
+     aan te houden. */
+  #voorraad-totaal { display: block; width: auto; }
+  #voorraad-totaal tr {
+    display: block;
+    background: var(--bg-card);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-base);
+    margin-bottom: 12px;
+    padding: 12px 14px;
+  }
+  #voorraad-totaal td { display: none; }
+  #voorraad-totaal td[data-tot] {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 3px 0;
+    text-align: left !important;
+    font-size: 14px;
+  }
+  #voorraad-totaal td[data-tot]::before {
+    content: attr(data-tot);
+    color: var(--text-secondary);
+    font-weight: 400;
+    font-size: 13px;
+  }
+  #voorraad-totaal td[data-tot="Totaal"] {
+    display: block;
+    font-size: 15px;
+    padding-bottom: 6px;
+  }
+  #voorraad-totaal td[data-tot="Totaal"]::before { content: none; }
+
+  #tbl-voorraad td.cel-acties {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0 0 !important;
+    margin-top: 6px;
+    border-top: 1px solid var(--border-default);
+  }
+
+  /* De lege-staat blijft één vlak in plaats van een kaart. */
+  #tbl-voorraad tr[data-geen-sort] {
+    background: none;
+    border: 0;
+    padding: 0;
+  }
+
+  /* ---------------------------------------------------------------- bank
+     Bank krijgt dezelfde kaartaanpak als voorraad. De tabel is met vijf
+     kolommen te breed voor een telefoon; naast elkaar zetten betekent
+     horizontaal schuiven of afgeknepen tekst. Als kaart past alles binnen
+     de schermbreedte en blijven grootboek en rekening leesbaar in plaats
+     van dat ze verdwijnen.
+
+     De cellen worden op positie geplaatst, want de bankrijen hebben geen
+     data-label; bank.js zet ze in de volgorde datum, naam, grootboek,
+     rekening, bedrag. */
+  #tbl-bank thead { display: none; }
+
+  #tbl-bank,
+  #tbl-bank tbody,
+  #tbl-bank td { display: block; width: auto; }
+
+  #tbl-bank tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-base);
+    margin-bottom: 8px;
+    padding: 10px 14px;
+  }
+
+  #tbl-bank tbody td {
+    border: 0;
+    padding: 0;
+    text-align: left !important;
+    min-width: 0;          /* anders duwt lange tekst de kaart breder dan het scherm */
+  }
+
+  /* Regel 1: datum links, bedrag rechts. */
+  #tbl-bank tbody td:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  #tbl-bank tbody td:nth-child(5) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    text-align: right !important;
+    align-self: center;
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Regel 2: de naam, het belangrijkste van de boeking. */
+  #tbl-bank tbody td:nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 14px;
+    font-weight: 500;
+    padding-top: 1px;
+    white-space: normal;   /* td-trunc kapt op desktop af; hier mag het omlopen */
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  /* Regel 3 en 4: grootboek en rekening als bijschrift onder de naam. */
+  #tbl-bank tbody td:nth-child(3),
+  #tbl-bank tbody td:nth-child(4) {
+    grid-column: 1 / -1;
+    font-size: 12px;
+    color: var(--text-secondary);
+    padding-top: 4px;
+  }
+  #tbl-bank tbody td:nth-child(3) { grid-row: 3; }
+  #tbl-bank tbody td:nth-child(4) { grid-row: 4; }
+
+  #tbl-bank tbody td:nth-child(3)::before { content: 'Grootboek: '; }
+  #tbl-bank tbody td:nth-child(4)::before { content: 'Rekening: '; }
+
+  /* De lege staat is geen kaart. */
+  #tbl-bank tr[data-geen-sort] {
+    display: block;
+    background: none;
+    border: 0;
+    padding: 0;
+  }
+
+  /* ---------------------------------------------------------------- kilometers
+     Zelfde sjabloon als bank hierboven: datum en bedrag boven, de rest als
+     bijschrift eronder. #tbl-km heeft een vaste kolomvolgorde (datum, doel,
+     km, bedrag, acties) zonder data-labels, dus dit is puur positioneel via
+     nth-child — er is niets aan km-ui.js aangepast. */
+  #tbl-km thead { display: none; }
+
+  #tbl-km,
+  #tbl-km tbody,
+  #tbl-km td { display: block; width: auto; }
+
+  #tbl-km tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-base);
+    margin-bottom: 8px;
+    padding: 10px 14px;
+  }
+
+  #tbl-km tbody td {
+    border: 0;
+    padding: 0;
+    text-align: left !important;
+    min-width: 0;
+  }
+
+  /* Regel 1: datum links, bedrag rechts. */
+  #tbl-km tbody td:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  #tbl-km tbody td:nth-child(4) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    text-align: right !important;
+    align-self: center;
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Regel 2: het doel van de rit, het belangrijkste van de rij. */
+  #tbl-km tbody td:nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 14px;
+    font-weight: 500;
+    padding-top: 1px;
+    white-space: normal;
+  }
+
+  /* Regel 3: het aantal kilometers als bijschrift. */
+  #tbl-km tbody td:nth-child(3) {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    font-size: 12px;
+    color: var(--text-secondary);
+    padding-top: 4px;
+  }
+  #tbl-km tbody td:nth-child(3)::before { content: 'Km: '; }
+
+  /* Regel 4: de knoppen, over de volle breedte. */
+  #tbl-km tbody td:nth-child(5) {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 8px;
+    margin-top: 4px;
+    border-top: 1px solid var(--border-default);
+  }
+
+  /* ---------------------------------------------------------------- activa
+     Vaste kolomvolgorde (naam, aanschaf, aanschafwaarde, gebruiksduur,
+     afschrijving, boekwaarde, acties), zonder data-labels — ook hier puur
+     positioneel, niets aangepast aan activa-ui.js. Boekwaarde krijgt de
+     plek van het "grote cijfer" (net als bedrag bij bank/kilometers): dat is
+     wat je op deze pagina wilt zien. De kolomkop "Afschrijving {jaar}" is
+     dynamisch; op de kaart staat daarom alleen "Afschrijving" zonder
+     jaartal — dat jaar staat al in de KPI-kaart bovenaan de pagina. */
+  #tbl-activa thead { display: none; }
+
+  #tbl-activa,
+  #tbl-activa tbody,
+  #tbl-activa td { display: block; width: auto; }
+
+  #tbl-activa tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-base);
+    margin-bottom: 8px;
+    padding: 10px 14px;
+  }
+
+  #tbl-activa tbody td {
+    border: 0;
+    padding: 0;
+    text-align: left !important;
+    min-width: 0;
+  }
+
+  /* Regel 1: naam links, boekwaarde rechts. */
+  #tbl-activa tbody td:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 14px;
+    font-weight: 500;
+    white-space: normal;
+  }
+  #tbl-activa tbody td:nth-child(6) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    text-align: right !important;
+    align-self: center;
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Regel 2: aanschafdatum. */
+  #tbl-activa tbody td:nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  /* Regel 3-5: aanschafwaarde, gebruiksduur en afschrijving als bijschrift. */
+  #tbl-activa tbody td:nth-child(3),
+  #tbl-activa tbody td:nth-child(4),
+  #tbl-activa tbody td:nth-child(5) {
+    grid-column: 1 / -1;
+    font-size: 12px;
+    color: var(--text-secondary);
+    padding-top: 4px;
+  }
+  #tbl-activa tbody td:nth-child(3) { grid-row: 3; }
+  #tbl-activa tbody td:nth-child(4) { grid-row: 4; }
+  #tbl-activa tbody td:nth-child(5) { grid-row: 5; }
+
+  #tbl-activa tbody td:nth-child(3)::before { content: 'Aanschafwaarde: '; }
+  #tbl-activa tbody td:nth-child(4)::before { content: 'Gebruiksduur: '; }
+  #tbl-activa tbody td:nth-child(5)::before { content: 'Afschrijving: '; }
+
+  /* Regel 6: de knoppen, over de volle breedte. */
+  #tbl-activa tbody td:nth-child(7) {
+    grid-column: 1 / -1;
+    grid-row: 6;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 8px;
+    margin-top: 4px;
+    border-top: 1px solid var(--border-default);
+  }
+
+  /* ---------------------------------------------------------------- facturen
+     Vaste kolomvolgorde (vervaldatum, relatie, nr., bedrag, status, acties),
+     zonder data-labels — puur positioneel, niets aangepast aan
+     facturen-ui.js. Zelfde opzet als bank: datum/bedrag boven, relatie
+     (met .td-trunc, dus dezelfde ontkap-regel als bank's naam-kolom) als
+     belangrijkste regel. Vier knoppen i.p.v. bank's acties, dus die rij mag
+     over twee regels vallen in plaats van de kaart te verbreden. */
+  #tbl-facturen thead { display: none; }
+
+  #tbl-facturen,
+  #tbl-facturen tbody,
+  #tbl-facturen td { display: block; width: auto; }
+
+  #tbl-facturen tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 12px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-base);
+    margin-bottom: 8px;
+    padding: 10px 14px;
+  }
+
+  #tbl-facturen tbody td {
+    border: 0;
+    padding: 0;
+    text-align: left !important;
+    min-width: 0;
+  }
+
+  /* Regel 1: vervaldatum links, bedrag rechts. */
+  #tbl-facturen tbody td:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+  #tbl-facturen tbody td:nth-child(4) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    text-align: right !important;
+    align-self: center;
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Regel 2: de relatie, het belangrijkste van de factuur. */
+  #tbl-facturen tbody td:nth-child(2) {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: 14px;
+    font-weight: 500;
+    padding-top: 1px;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+  }
+
+  /* Regel 3: factuurnummer als bijschrift. */
+  #tbl-facturen tbody td:nth-child(3) {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    font-size: 12px;
+    color: var(--text-secondary);
+    padding-top: 4px;
+  }
+  #tbl-facturen tbody td:nth-child(3)::before { content: 'Nr. '; }
+
+  /* Regel 4: de status-badge, spreekt al voor zich. */
+  #tbl-facturen tbody td:nth-child(5) {
+    grid-column: 1 / -1;
+    grid-row: 4;
+    padding-top: 6px;
+  }
+
+  /* Regel 5: de knoppen, over de volle breedte. */
+  #tbl-facturen tbody td:nth-child(6) {
+    grid-column: 1 / -1;
+    grid-row: 5;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 8px;
+    margin-top: 4px;
+    border-top: 1px solid var(--border-default);
+  }
+}
+
+@media (max-width: 720px) {
+  /* Op mobiel is de tabel een kaart; daar bepaalt de knop "Meer details" per
+     kaart wat er zichtbaar is. Een tweede schakelaar voor kolommen zou daar
+     niets doen en alleen verwarren. */
+  .kol-schakelaar { display: none; }
+}
+
+
+/* ============================================================
+   APP-GEVOEL OP DE TELEFOON
+   Geen "uitrekken" van de pagina boven de bovenbalk, geen horizontaal schuiven,
+   en ruimte voor de notch/statusbalk als de app op het beginscherm staat.
+   ============================================================ */
+html, body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
+@media (max-width: 720px) {
+  html, body { overflow-x: hidden; max-width: 100%; }
+  body { -webkit-text-size-adjust: 100%; }
+  .topbar { height: calc(var(--topbar-height) + env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px); }
+  .sidebar { padding-top: calc(var(--spacing-4) + env(safe-area-inset-top, 0px)); }
+  .page-wrap { padding-bottom: calc(var(--spacing-7) + 64px + env(safe-area-inset-bottom, 0px)); }
+}
+
+
+/* ============================================================
+   HALF SCHERM EN TELEFOON (v20261212j)
+   Alles hieronder geldt alleen onder 1080px; een groot scherm blijft precies zoals het was.
+   ============================================================ */
+
+@media (max-width: 1080px) {
+  /* Bovenbalk: de paginatitel krimpt (met …) in plaats van de knoppen rechts uit beeld te duwen. */
+  .topbar { gap: var(--spacing-2); padding-left: var(--spacing-4); padding-right: var(--spacing-4); }
+  .topbar-title { min-width: 0; flex: 0 1 auto; max-width: 28vw; overflow: hidden; text-overflow: ellipsis; }
+  .topbar .search-wrap { flex: 1 1 120px; min-width: 0; max-width: none; }
+  .topbar .icon-btn, .topbar .menu-toggle { flex-shrink: 0; }
+  #jaar-selector { max-width: 112px; flex-shrink: 1; }
+  .kbd { display: none; }
+
+  /* Werkbalken met filters en knoppen vouwen om in plaats van door elkaar te lopen. */
+  .page [style*="display:flex"]:not([style*="flex-direction:column"]):not([style*="nowrap"]),
+  .pm-venster [style*="display:flex"]:not([style*="flex-direction:column"]):not([style*="nowrap"]) { flex-wrap: wrap; }
+  .page-head { row-gap: var(--spacing-1); }
+  .pm-voet { flex-wrap: wrap; }
+  .pm-knoppen { flex-wrap: wrap; }
+
+  /* Invoervelden en keuzelijsten blijven binnen hun kolom. */
+  .page input:not([type="checkbox"]):not([type="radio"]), .page select, .page textarea,
+  .pm-venster input:not([type="checkbox"]):not([type="radio"]), .pm-venster select, .pm-venster textarea { max-width: 100%; }
+  canvas { max-width: 100%; }
+
+  /* Een tabel zonder eigen schuifvak schuift zelf in plaats van de pagina te verbreden. */
+  .page .card > table, .page .card-flush > table, .pm-inhoud > table, .pm-venster .pm-inhoud > div > table {
+    display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch;
+  }
+  .table-wrap, .card-flush { max-width: 100%; -webkit-overflow-scrolling: touch; }
+
+  /* Rendement: de artikelnaam houdt een leesbare breedte; de tabel schuift dan liever zijwaarts dan dat de naam over vijf regels breekt. */
+  #p-rendement td:first-child, #p-rendement th:first-child { min-width: 170px; }
+
+  /* Vensters (Inkoop verwerken, Niet te koppelen betalingen, artikelregels …) krijgen meer ruimte. */
+  .pm-laag { padding: 12px; }
+  .pm-venster { max-height: 92vh; }
+}
+
+@media (max-width: 860px) {
+  /* Twee kolommen naast elkaar (zoals bij Belasting en Btw) worden onder elkaar. */
+  [style*="grid-template-columns:1fr 1fr;"] { grid-template-columns: minmax(0, 1fr) !important; }
+  .page > div > .card, .page > .card { min-width: 0; }
+}
+
+@media (max-width: 720px) {
+  /* Telefoon: kleinere cellen in vensters, grotere tikvlakken, brede velden niet vastpinnen. */
+  .pm-tabel { font-size: 13px; }
+  .pm-tabel th, .pm-tabel td { padding: 7px 8px; }
+  .pm-kop { padding: 12px 14px; }
+  .pm-voet { padding: 10px 14px; }
+  .pm-voet .btn, .pm-knoppen .btn { flex: 1 1 auto; justify-content: center; }
+  .btn-details, .btn-sm { min-height: 34px; }
+  .page input[style*="min-width"], .page select[style*="min-width"],
+  .pm-venster input[style*="min-width"], .pm-venster select[style*="min-width"] { min-width: 0 !important; flex: 1 1 150px; }
+  .page select[style*="max-width"], .pm-venster select[style*="max-width"] { max-width: 100% !important; }
+}

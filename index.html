@@ -1,0 +1,1677 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<!-- Bepaalt waar scripts vandaan mogen komen en waar gegevens heen mogen. Nieuwe externe dienst? Hier toevoegen. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' data: blob: https://wmnqtukxwzbzmkmxdxrt.supabase.co wss://wmnqtukxwzbzmkmxdxrt.supabase.co https://api.anthropic.com https://script.google.com https://script.googleusercontent.com https://cdn.jsdelivr.net/npm/tesseract.js-core@v5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/; frame-src 'self' blob:; object-src 'self' blob:; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Administratie">
+<meta name="theme-color" content="#0f0b1e">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="color-scheme" content="dark light">
+<title>Administratie</title>
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<script>
+  // Thema meteen zetten, vóór de eerste tekening, zodat er geen flits is.
+  // Licht is de standaard; alleen een eigen keuze wijkt daarvan af.
+  (function () {
+    var t = localStorage.getItem('xtenate_thema');
+    if (t !== 'light' && t !== 'dark') t = 'light';
+    document.documentElement.setAttribute('data-theme', t);
+    if (localStorage.getItem('xtenate_menu_ingeklapt') === '1') {
+      document.addEventListener('DOMContentLoaded', function () { document.body.classList.add('nav-collapsed'); });
+    }
+  })();
+</script>
+<script src="lib/chart.js-4.4.1/chart.umd.js"></script>
+<script src="lib/xlsx-0.20.3/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="theme.css?v=20261230g">
+<link rel="stylesheet" href="layout.css?v=20261230g">
+<link rel="stylesheet" href="components.css?v=20261230g">
+<link rel="stylesheet" href="systeem.css?v=20261230g">
+<link rel="stylesheet" href="onderdelen.css?v=20261230g">
+<link rel="stylesheet" href="polish.css?v=20261230g">
+<link rel="stylesheet" href="marge.css?v=20261230g">
+<link rel="stylesheet" href="responsive.css?v=20261230g">
+</head>
+<body>
+
+<!-- INLOGSCHERM -->
+<div class="auth-scherm" id="auth-scherm" style="display:none">
+  <div class="auth-kaart">
+    <div class="auth-merk">
+      <div class="brand-mark" aria-hidden="true">A</div>
+      <div>
+        <div class="auth-naam">Administratie</div>
+        <div class="auth-sub">Administratie</div>
+      </div>
+    </div>
+
+    <div id="auth-bezig" style="display:none">
+      <p class="auth-tekst">Verbinding maken met Supabase…</p>
+    </div>
+
+    <form id="auth-inloggen" style="display:none" onsubmit="login(event)">
+      <div class="form-group full">
+        <label for="auth-email">E-mailadres</label>
+        <input type="email" id="auth-email" autocomplete="username" placeholder="jij@voorbeeld.nl" required>
+      </div>
+      <div class="form-group full" style="margin-top:var(--spacing-3)">
+        <label for="auth-wachtwoord">Wachtwoord</label>
+        <input type="password" id="auth-wachtwoord" autocomplete="current-password" required>
+      </div>
+      <div class="alert alert-error" id="auth-fout" style="display:none;margin:var(--spacing-3) 0 0"></div>
+      <button class="btn btn-primary" id="auth-knop" type="submit"
+              style="width:100%;justify-content:center;margin-top:var(--spacing-4)">Inloggen</button>
+      <p class="auth-voet">Je blijft ingelogd tot je zelf uitlogt.</p>
+      <p class="auth-voet" style="font-size:12px;opacity:.8">Bezoeken worden anoniem geteld, zonder cookies.</p>
+      <p class="auth-voet"><a href="#" onclick="toonToegangAanvragen();return false">Geen account? Toegang aanvragen</a></p>
+    </form>
+
+    <form id="auth-aanvragen" style="display:none" onsubmit="stuurToegangAanvraag(event)">
+      <p class="auth-tekst" style="margin-top:0">Heb je nog geen account? Laat even weten wie je bent en waarvoor je toegang wilt. Je hoort het zodra er een account voor je is.</p>
+      <div class="form-group full">
+        <label for="aanv-naam">Naam</label>
+        <input type="text" id="aanv-naam" autocomplete="name" maxlength="80" required>
+      </div>
+      <div class="form-group full" style="margin-top:var(--spacing-3)">
+        <label for="aanv-email">E-mailadres</label>
+        <input type="email" id="aanv-email" autocomplete="email" maxlength="120" placeholder="jij@voorbeeld.nl" required>
+      </div>
+      <div class="form-group full" style="margin-top:var(--spacing-3)">
+        <label for="aanv-reden">Waarvoor wil je toegang?</label>
+        <textarea id="aanv-reden" rows="3" maxlength="600" placeholder="bijv. om te oefenen met de administratie" required style="width:100%;resize:vertical"></textarea>
+      </div>
+      <!-- Spamval: mensen zien dit veld niet; bots vullen het in. -->
+      <div style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden" aria-hidden="true">
+        <label for="aanv-website">Website (niet invullen)</label>
+        <input type="text" id="aanv-website" tabindex="-1" autocomplete="off">
+      </div>
+      <div class="alert alert-error" id="aanv-fout" style="display:none;margin:var(--spacing-3) 0 0"></div>
+      <button class="btn btn-primary" id="aanv-knop" type="submit"
+              style="width:100%;justify-content:center;margin-top:var(--spacing-4)">Aanvraag versturen</button>
+      <p class="auth-voet"><a href="#" onclick="toonInloggen();return false">Al een account? Inloggen</a></p>
+    </form>
+
+    <div id="auth-aanvraag-klaar" style="display:none">
+      <p class="auth-tekst">Bedankt, je aanvraag is verstuurd. Je krijgt bericht zodra er toegang voor je is.</p>
+      <p class="auth-voet"><a href="#" onclick="toonInloggen();return false">Terug naar inloggen</a></p>
+    </div>
+
+    <div id="auth-probleem" style="display:none">
+      <div class="auth-probleem-titel" id="auth-probleem-titel"></div>
+      <p class="auth-tekst" id="auth-probleem-tekst"></p>
+      <p class="auth-tekst auth-herstel" id="auth-probleem-herstel"></p>
+      <button class="btn" style="width:100%;justify-content:center;margin-top:var(--spacing-4)"
+              onclick="opnieuwVerbinden()">Opnieuw proberen</button>
+    </div>
+  </div>
+</div>
+
+<div class="app">
+
+<div class="nav-backdrop" id="nav-backdrop" onclick="sluitMobielMenu()"></div>
+
+<nav class="tabbar" aria-label="Snelmenu">
+  <button class="tab-item active" data-page="home" onclick="nav('home',this)" type="button">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <span>Home</span>
+  </button>
+  <button class="tab-item" data-page="voorraad" onclick="nav('voorraad',this)" type="button">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+    <span>Voorraad</span>
+  </button>
+  <button class="tab-item" data-page="bank" onclick="nav('bank',this)" type="button">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>
+    <span>Bank</span>
+  </button>
+  <button class="tab-item" onclick="wisselMobielMenu()" type="button" aria-label="Meer pagina's">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    <span>Meer</span>
+  </button>
+</nav>
+
+<nav class="sidebar" aria-label="Hoofdmenu">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">A</div>
+    <div class="brand-text">
+      <div class="brand-name">Administratie</div>
+      <div class="brand-sub">Boekhouding</div>
+    </div>
+  </div>
+
+  <div class="nav-section">Start</div>
+  <div class="nav-item active" data-page="home" onclick="nav('home',this)" title="Home">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <span class="nav-label">Home</span>
+  </div>
+
+  <div class="nav-groep" data-groep="dagelijks">
+  <button class="nav-section nav-section-btn" type="button" aria-expanded="true"
+          onclick="wisselNavGroep(this)">
+    <span>Bank en facturen</span>
+    <svg class="nav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+  </button>
+  <div class="nav-groep-inhoud">
+  <div class="nav-item" data-page="bank" onclick="nav('bank',this)" title="Bank">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>
+    <span class="nav-label">Bank</span>
+  </div>
+  <div class="nav-item" data-page="dagboeken" onclick="nav('dagboeken',this)" title="Dagboeken">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 4h12a3 3 0 013 3v13H7a3 3 0 01-3-3z"/><path d="M8 8h7M8 12h7"/></svg>
+    <span class="nav-label">Dagboeken</span>
+  </div>
+  <div class="nav-item" data-page="inkoopfacturen" onclick="nav('inkoopfacturen',this)" title="Inkoopfacturen">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+    <span class="nav-label">Inkoopfacturen</span>
+  </div>
+  <div class="nav-item" data-page="verkoopfacturen" onclick="nav('verkoopfacturen',this)" title="Verkoopfacturen">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+    <span class="nav-label">Verkoopfacturen</span>
+  </div>
+  <div class="nav-item" data-page="factuurmaker" onclick="nav('factuurmaker',this)" title="Factuur maken">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></svg>
+    <span class="nav-label">Factuur maken</span>
+  </div>
+  <div class="nav-item" data-page="terugkerend" onclick="nav('terugkerend',this)" title="Terugkerend">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 013-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 01-3 3H3"/></svg>
+    <span class="nav-label">Terugkerend</span>
+  </div>
+  </div>
+  </div>
+
+  <div class="nav-groep" data-groep="relaties">
+  <button class="nav-section nav-section-btn" type="button" aria-expanded="true"
+          onclick="wisselNavGroep(this)">
+    <span>Relaties</span>
+    <svg class="nav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+  </button>
+  <div class="nav-groep-inhoud">
+  <div class="nav-item" data-page="crediteuren" onclick="nav('crediteuren',this)" title="Leveranciers">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+    <span class="nav-label">Leveranciers</span>
+  </div>
+  <div class="nav-item" data-page="debiteuren" onclick="nav('debiteuren',this)" title="Klanten">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+    <span class="nav-label">Klanten</span>
+  </div>
+  </div>
+  </div>
+
+  <div class="nav-groep" data-groep="handel">
+  <button class="nav-section nav-section-btn" type="button" aria-expanded="true"
+          onclick="wisselNavGroep(this)">
+    <span>Handel en voorraad</span>
+    <svg class="nav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+  </button>
+  <div class="nav-groep-inhoud">
+  <div class="nav-item" data-page="bol" onclick="nav('bol',this)" title="Bol.com">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6L5 3H2"/><circle cx="9" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/></svg>
+    <span class="nav-label">Bol.com</span>
+  </div>
+  <div class="nav-item" data-page="voorraad" onclick="nav('voorraad',this)" title="Voorraad">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg>
+    <span class="nav-label">Voorraad</span>
+  </div>
+  <div class="nav-item" data-page="marge" onclick="nav('marge',this)" title="Kostprijs en marge per artikel">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>
+    <span class="nav-label">Marge</span>
+  </div>
+  <div class="nav-item" data-page="rendement" onclick="nav('rendement',this)" title="Inkoop en verkoop per artikel" style="display:none">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
+    <span class="nav-label">Winst per artikel</span>
+  </div>
+  <div class="nav-item" data-page="kanalen" onclick="nav('kanalen',this)" title="Omzet, platformkosten en wat er overblijft per verkoopkanaal">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
+    <span class="nav-label">Kanalen</span>
+  </div>
+  <div class="nav-item" data-page="hardlopers" onclick="nav('hardlopers',this)" title="Hardlopers, winkeldochters en besteladvies per artikel">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 17l5-5 4 4 9-9"/><path d="M15 7h6v6"/></svg>
+    <span class="nav-label">Hardlopers</span>
+  </div>
+  <div class="nav-item" data-page="artikeloverzicht" onclick="nav('artikeloverzicht',this)" title="Ingekocht, voorraad, verkocht en resultaat per artikel">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M3 12h18M3 18h18"/><circle cx="7" cy="6" r="1"/><circle cx="7" cy="12" r="1"/><circle cx="7" cy="18" r="1"/></svg>
+    <span class="nav-label">Artikeloverzicht</span>
+  </div>
+  <div class="nav-subkop">Specialistisch</div>
+  <div class="nav-item" data-page="filament" onclick="nav('filament',this)" title="Grondstoffen &amp; Verbruik (rekening 7030): rollen op voorraad en wat je per soort betaalde">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><path d="M12 4v5.5M20 12h-5.5"/></svg>
+    <span class="nav-label">Grondstoffen</span>
+  </div>
+  <div class="nav-item" data-page="veiling" onclick="nav('veiling',this)" title="Veilingartikelen uit je Excel: ingekocht, verkocht en nog op voorraad">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4l6 6-3 3-6-6z"/><path d="M11 7L4 14l3 3 7-7"/><path d="M4 21h9"/></svg>
+    <span class="nav-label">Veiling-import (Excel)</span>
+  </div>
+  <div class="nav-item" data-page="hnvi" onclick="nav('hnvi',this)" title="Veilingpartijen">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 12l9 4 9-4"/><path d="M3 17l9 4 9-4"/></svg>
+    <span class="nav-label">Veilingpartijen</span>
+  </div>
+  </div>
+  </div>
+
+  <div class="nav-groep" data-groep="rapportage">
+  <button class="nav-section nav-section-btn" type="button" aria-expanded="true"
+          onclick="wisselNavGroep(this)">
+    <span>Overzichten</span>
+    <svg class="nav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+  </button>
+  <div class="nav-groep-inhoud">
+  <div class="nav-item" data-page="overzicht" onclick="nav('overzicht',this)" title="Overzicht">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    <span class="nav-label">Overzicht</span>
+  </div>
+  <div class="nav-item" data-page="periode" onclick="nav('periode',this)" title="Per periode">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4M16 3v4"/></svg>
+    <span class="nav-label">Per periode</span>
+  </div>
+  <div class="nav-item" data-page="grootboek" onclick="nav('grootboek',this)" title="Grootboek">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+    <span class="nav-label">Grootboek</span>
+  </div>
+  <div class="nav-item" data-page="balans" onclick="nav('balans',this)" title="Balans">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M5 7l-3 7a3 3 0 006 0z"/><path d="M19 7l-3 7a3 3 0 006 0z"/></svg>
+    <span class="nav-label">Balans</span>
+  </div>
+  </div>
+  </div>
+
+  <div class="nav-groep" data-groep="fiscaal">
+  <button class="nav-section nav-section-btn" type="button" aria-expanded="true"
+          onclick="wisselNavGroep(this)">
+    <span>Belasting en aangifte</span>
+    <svg class="nav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+  </button>
+  <div class="nav-groep-inhoud">
+  <div class="nav-item" data-page="belasting" onclick="nav('belasting',this)" title="Belasting">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+    <span class="nav-label">Belasting</span>
+  </div>
+  <div class="nav-item" data-page="btw" onclick="nav('btw',this)" title="BTW">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M9 9h.01M15 15h.01M15 9l-6 6"/></svg>
+    <span class="nav-label">BTW</span>
+  </div>
+  <div class="nav-item" data-page="jaarafsluiting" onclick="nav('jaarafsluiting',this)" title="Jaarafsluiting">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>
+    <span class="nav-label">Jaarafsluiting</span>
+  </div>
+  <div class="nav-subkop">Aanvullend</div>
+  <div class="nav-item" data-page="km" onclick="nav('km',this)" title="Kilometers">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 17H3v-4l2-5h9l4 4h1a2 2 0 012 2v3h-2"/><path d="M9 8V5h4"/></svg>
+    <span class="nav-label">Kilometers</span>
+  </div>
+  <div class="nav-item" data-page="uren" onclick="nav('uren',this)" title="Uren">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+    <span class="nav-label">Uren</span>
+  </div>
+  <div class="nav-item" data-page="activa" onclick="nav('activa',this)" title="Activa">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16"/><path d="M10 4v16"/></svg>
+    <span class="nav-label">Activa</span>
+  </div>
+  </div>
+  </div>
+
+  <div class="nav-groep" data-groep="beheer">
+  <button class="nav-section nav-section-btn" type="button" aria-expanded="true"
+          onclick="wisselNavGroep(this)">
+    <span>Controle en beheer</span>
+    <svg class="nav-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+  </button>
+  <div class="nav-groep-inhoud">
+  <div class="nav-item" data-page="controle" onclick="nav('controle',this)" title="Controle">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+    <span class="nav-label">Controle</span>
+  </div>
+  <div class="nav-item" data-page="beheer" onclick="nav('beheer',this)" title="Beheer">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+    <span class="nav-label">Beheer</span>
+  </div>
+  <input type="file" id="import-file" accept=".xlsx" style="display:none" onchange="importExcel(this)">
+  </div>
+  </div>
+
+  <div class="nav-spacer"></div>
+
+  <div class="account-blok" id="account-blok" style="display:none">
+    <div class="account-info">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+      <span class="account-email" id="account-email"></span>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="uitloggen()" title="Uitloggen">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      <span class="account-uitlog-tekst">Uitloggen</span>
+    </button>
+  </div>
+
+  <button class="nav-collapse-btn" onclick="wisselMenu()" aria-label="Menu in- of uitklappen">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="15 18 9 12 15 6"/></svg>
+    <span>Menu inklappen</span>
+  </button>
+</nav>
+
+<main class="main">
+
+<header class="topbar">
+  <button class="menu-toggle" onclick="wisselMobielMenu()" aria-label="Menu openen">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+  </button>
+  <div class="topbar-title" id="topbar-title">Overzicht</div>
+
+  <div class="search-wrap">
+    <div class="search-field">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="global-search" placeholder="Zoek op naam, bedrag, grootboek of product"
+             autocomplete="off" role="combobox" aria-expanded="false" aria-controls="search-results">
+      <span class="kbd">Ctrl K</span>
+    </div>
+    <div class="search-results" id="search-results" role="listbox" aria-label="Zoekresultaten"></div>
+  </div>
+
+  <div class="topbar-spacer"></div>
+
+  <span class="sync-status" id="sync-status" role="status" aria-live="polite"></span>
+  <button class="icon-btn" onclick="syncNu()" title="Nu synchroniseren met de cloud" aria-label="Nu synchroniseren">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0115-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 01-15 6.7L3 16"/></svg>
+  </button>
+
+  <select id="jaar-selector" onchange="wisselJaar()" aria-label="Boekjaar" style="font-size:13px">
+    <!-- Deze lijst wordt bij het opstarten vervangen door vulJaarSelector() in
+         app.js, die hem opbouwt vanaf het lopende kalenderjaar. Wat hier staat
+         is alleen de terugval als die code niet draait. -->
+    <option value="all">Alle jaren</option>
+    <option value="2026" selected>2026</option>
+    <option value="2025">2025</option>
+    <option value="2024">2024</option>
+    <option value="2023">2023</option>
+    <option value="2022">2022</option>
+  </select>
+
+  <button class="icon-btn" id="thema-knop" onclick="wisselThema()" aria-label="Wissel thema"></button>
+  <div class="topbar-acties">
+    <button type="button" class="btn btn-primary" data-voor="bank" onclick="openBankVerwerken()">Bank verwerken</button>
+    <button type="button" class="btn btn-primary" data-voor="voorraad" onclick="openCoverModal()">+ Artikel toevoegen</button>
+    <button type="button" class="btn btn-primary" data-voor="hnvi" onclick="openHNVIModal()">+ Kavel toevoegen</button>
+  </div>
+</header>
+
+<div class="page-wrap">
+
+<!-- HOME (startpagina / portaal) -->
+<div id="p-home" class="page active">
+  <div id="home-inhoud"></div>
+</div>
+
+<!-- OVERZICHT (het financiële dashboard, voorheen Home) -->
+<div id="p-overzicht" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Overzicht</div>
+      <div class="page-sub" id="overzicht-sub">Een compleet overzicht van je administratie.</div>
+    </div>
+  </div>
+
+  <div class="kpi-grid" id="home-kpi"></div>
+  <div class="kpi-grid" id="home-kpi2" style="margin-bottom:var(--spacing-5)"></div>
+
+  <div id="home-aandacht" style="margin-bottom:var(--spacing-5)"></div>
+
+  <div class="section-head"><div class="section-titel">Grootste posten</div></div>
+  <div class="uitsch-grid" id="home-uitsch" style="margin-bottom:var(--spacing-5)"></div>
+
+  <div class="grid-breed-smal">
+    <div class="card">
+      <div class="card-title">Omzet en kosten per maand</div>
+      <div class="chart-box lg"><canvas id="c-ie" role="img" aria-label="Omzet en kosten per maand"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Kostenverdeling</div>
+      <div class="chart-box sm"><canvas id="c-kosten" role="img" aria-label="Kosten per categorie"></canvas></div>
+      <div id="c-kosten-leeg" class="chart-legenda" style="flex-direction:column;gap:7px"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Resultaatontwikkeling</div>
+    <div class="chart-box"><canvas id="c-net" role="img" aria-label="Resultaat opgeteld per maand"></canvas></div>
+  </div>
+
+  <div class="card card-flush">
+      <div class="card-title">Laatste boekingen</div>
+      <div class="table-wrap"><table id="tbl-home-recent" class="js-sorteerbaar">
+        <thead><tr>
+          <th style="width:72px;padding-left:16px" data-sort="datum">Datum</th>
+          <th data-sort="tekst">Naam</th>
+          <th style="width:170px" data-sort="tekst">Grootboek</th>
+          <th style="width:84px">Rekening</th>
+          <th style="width:100px;text-align:right;padding-right:16px" data-sort="getal">Bedrag</th>
+        </tr></thead>
+        <tbody id="home-recent"></tbody>
+      </table></div>
+      <div class="tabel-voet">
+        <button class="card-kop-actie" onclick="nav('bank')">Bekijk alle boekingen
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+  </div>
+
+  <div class="card card-flush">
+    <div class="card-title">Laatste voorraadmutaties</div>
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th style="width:72px;padding-left:16px">Datum</th>
+        <th>Kavel</th>
+        <th style="width:110px">Status</th>
+        <th style="width:110px;text-align:right;padding-right:16px">Inkoop</th>
+      </tr></thead>
+      <tbody id="home-voorraad"></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- BANK -->
+<div id="p-bank" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Bank</div>
+      <div class="page-sub">Alle bankboekingen, gekoppeld aan het juiste grootboek.</div>
+    </div>
+  </div>
+  <input type="file" id="bankimport-bestand" accept=".csv,text/csv" style="display:none" onchange="leesRevolutBestand(event)">
+  <details id="bank-verwerken" class="card" style="padding:var(--spacing-3) var(--spacing-4);margin-bottom:var(--spacing-3)">
+    <summary style="cursor:pointer;font-weight:600">Bank verwerken <span class="muted" style="font-weight:400;font-size:13px">— ophalen bij de bank of een Revolut-afschrift (CSV) inlezen</span></summary>
+    <div id="bankimport-inhoud" style="margin-top:var(--spacing-3)"></div>
+  </details>
+  <div class="vtabs" id="bank-maandtabs" role="tablist" aria-label="Maand"></div>
+  <div class="toolbar">
+    
+    <select id="f-maand" onchange="renderBank()" aria-label="Maand"></select>
+    <select id="f-rek" onchange="renderBank()" aria-label="Rekening"></select>
+    <select id="f-type" onchange="renderBank()" aria-label="Soort mutatie">
+      <option value="">Alles</option>
+      <option value="inkomst">Inkomsten</option>
+      <option value="uitgave">Uitgaven</option>
+      <option value="prive">Privé</option>
+    </select>
+    <button class="btn btn-ml" onclick="openBonScan()" title="Foto van een bon: de app zoekt de bijbehorende boeking">📷 Bonnetje scannen</button>
+    <button class="btn" onclick="openTxModal()">+ Transactie toevoegen</button>
+    <details class="meer">
+      <summary class="btn">Meer acties ▾</summary>
+      <div class="meer-menu">
+        <button class="btn" onclick="exporteerBankLijst()" title="Download de getoonde transacties als Excel-bestand">Exporteer naar Excel</button>
+      </div>
+    </details>
+  </div>
+  <div class="metrics" id="bank-metrics"></div>
+  <div id="bank-maandoverzicht"></div>
+  <div class="card card-flush" id="bank-lijstkaart">
+    <div class="table-wrap"><table id="tbl-bank" class="js-sorteerbaar">
+      <thead><tr>
+        <th style="width:78px;padding-left:16px" data-sort="datum">Datum</th>
+        <th data-sort="tekst">Naam</th>
+        <th style="width:180px" data-sort="tekst">Grootboek</th>
+        <th style="width:86px" data-sort="tekst">Rekening</th>
+        <th style="width:104px;text-align:right;padding-right:16px" data-sort="getal">Bedrag</th>
+      </tr></thead>
+      <tbody id="bank-body"></tbody>
+    </table></div>
+  </div>
+</div>
+
+<!-- FACTUREN (debiteuren + crediteuren) -->
+<div id="p-facturen" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Facturen</div>
+      <div class="page-sub">Openstaande posten van debiteuren en crediteuren.</div>
+    </div>
+  </div>
+  <div class="vtabs" id="facturen-tabs" role="tablist"></div>
+  <div id="facturen-inhoud"></div>
+</div>
+
+<!-- LEVERANCIERS (wie betaal ik) -->
+<div id="p-crediteuren" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Leveranciers</div>
+      <div class="page-sub">Al je kosten, gegroepeerd per leverancier.</div>
+    </div>
+  </div>
+  <div class="page-controls">
+
+  </div>
+  <div class="card">
+    <div style="padding: 16px; font-weight: 600; color: var(--text-secondary); font-size: 13px; text-transform: uppercase;">
+      Totaal kosten: <span id="crediteuren-totaal" style="color: var(--text-primary); font-weight: 700;">€0,00</span>
+    </div>
+    <div id="crediteuren-list"></div>
+  </div>
+</div>
+
+<!-- KLANTEN (wie betaalt mij) -->
+<div id="p-debiteuren" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Klanten</div>
+      <div class="page-sub">Al je omzet, gegroepeerd per klant.</div>
+    </div>
+  </div>
+  <div class="page-controls">
+
+  </div>
+  <div class="card">
+    <div style="padding: 16px; font-weight: 600; color: var(--text-secondary); font-size: 13px; text-transform: uppercase;">
+      Totaal omzet: <span id="debiteuren-totaal" style="color: var(--text-primary); font-weight: 700;">€0,00</span>
+    </div>
+    <div id="debiteuren-list"></div>
+  </div>
+</div>
+
+<!-- BEHEER -->
+<div id="p-beheer" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Beheer</div>
+      <div class="page-sub">Import, export, back-up en instellingen.</div>
+    </div>
+  </div>
+  <div id="beheer-inhoud"></div>
+</div>
+
+<!-- GROOTBOEK -->
+<div id="p-grootboek" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Grootboek</div>
+      <div class="page-sub">Saldi en mutaties per grootboekrekening.</div>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="openGrootboekBeheerModal()">Rekeningen beheren</button>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-field" id="gb-zoek-wrap" style="flex:1;min-width:180px;max-width:300px">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="gb-zoek" placeholder="Zoek op code of omschrijving" oninput="zoekGrootboekVertraagd()"
+             style="flex:1;border:none;background:none;padding:8px 0;font-size:13px;color:var(--text-primary);outline:none;min-width:0">
+    </div>
+    
+    <select id="f-maand-gb" onchange="renderGrootboek()" aria-label="Maand">
+      <option value="">Alle maanden</option>
+    </select>
+    <select id="f-rubriek-gb" onchange="renderGrootboek()" aria-label="Rubriek">
+      <option value="">Alle rubrieken</option>
+      <option value="omzet">Omzet</option>
+      <option value="inkoop">Inkoop</option>
+      <option value="kosten">Kosten</option>
+      <option value="prive">Privé</option>
+      <option value="overig">Overig</option>
+    </select>
+    <button class="btn btn-ghost btn-sm btn-ml" onclick="wisFiltersGrootboek()">Filters wissen</button>
+  </div>
+
+  <div class="metrics" id="gb-metrics"></div>
+
+  <!-- Overzicht: saldo per grootboekrekening -->
+  <div id="gb-overzicht">
+    <div class="card card-flush">
+      <div class="table-wrap"><table id="tbl-grootboek" class="js-sorteerbaar tbl-compact">
+        <thead><tr>
+          <th style="width:72px;padding-left:16px" data-sort="tekst">Code</th>
+          <th data-sort="tekst">Omschrijving</th>
+          <th style="width:96px" data-sort="tekst">Rubriek</th>
+          <th style="width:88px;text-align:right" data-sort="getal">Boekingen</th>
+          <th style="width:120px;text-align:right;padding-right:16px" data-sort="getal">Saldo</th>
+        </tr></thead>
+        <tbody id="gb-body"></tbody>
+      </table></div>
+      <div class="table-totaal" id="gb-totaal"></div>
+    </div>
+  </div>
+
+  <!-- Detail: boekingen van één rekening -->
+  <div id="gb-detail" style="display:none">
+    <div class="card" style="display:flex;align-items:center;gap:var(--spacing-4)" id="gb-detail-kop"></div>
+    <div class="card card-flush">
+      <div class="table-wrap"><table id="tbl-gb-detail" class="js-sorteerbaar tbl-compact">
+        <thead><tr>
+          <th style="width:78px;padding-left:16px" data-sort="datum">Datum</th>
+          <th data-sort="tekst">Naam</th>
+          <th style="width:200px" data-sort="tekst">Omschrijving</th>
+          <th style="width:86px" data-sort="tekst">Rekening</th>
+          <th style="width:104px;text-align:right;padding-right:16px" data-sort="getal">Bedrag</th>
+        </tr></thead>
+        <tbody id="gb-detail-body"></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<!-- BELASTING -->
+<div id="p-belasting" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Belasting</div>
+      <div class="page-sub">Btw-aangifte en de geschatte inkomstenbelasting.</div>
+    </div>
+  </div>
+  <div class="alert alert-warn">⚠ Indicatie op basis van ingevoerde data. Raadpleeg een belastingadviseur voor definitieve aangifte.</div>
+  <div class="metrics" id="bel-metrics"></div>
+  <div id="bel-info"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--spacing-4);align-items:start">
+    <div class="card"><div class="card-title" id="bel-card-title">Berekening box 1 — indicatie 2026</div><div id="bel-calc"></div></div>
+    <div style="display:flex;flex-direction:column;gap:var(--spacing-4)">
+      <div class="card"><div class="card-title">Omzet per kanaal</div>
+        <div style="position:relative;height:220px"><canvas id="c-bel" role="img" aria-label="Omzet per kanaal"></canvas></div>
+        <div id="bel-legend" style="display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:12px;font-size:12px;color:var(--text-secondary)"></div>
+      </div>
+      <div class="card"><div class="card-title">Bedrijfskosten per grootboek</div>
+        <div style="position:relative;height:220px"><canvas id="c-bel-kosten" role="img" aria-label="Bedrijfskosten per grootboek"></canvas></div>
+        <div id="bel-legend-kosten" style="display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:12px;font-size:12px;color:var(--text-secondary)"></div>
+      </div>
+      <div class="card"><div class="card-title">Inkoop per grootboek</div>
+        <div style="position:relative;height:220px"><canvas id="c-bel-inkoop" role="img" aria-label="Inkoop per grootboek"></canvas></div>
+        <div id="bel-legend-inkoop" style="display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:12px;font-size:12px;color:var(--text-secondary)"></div>
+      </div>
+    </div>
+  </div>
+  <div class="card"><div class="card-title">Fiscale verwerking per grootboekrekening</div>
+    <table><thead><tr><th style="width:44px">Nr.</th><th>Omschrijving</th><th style="width:130px">Fiscale behandeling</th><th style="width:92px;text-align:right">Bedrag</th></tr></thead>
+    <tbody id="bel-kosten"></tbody></table>
+    <div id="bel-nota"></div>
+  </div>
+</div>
+
+<!-- BTW -->
+<div id="p-btw" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">BTW</div>
+      <div class="page-sub">Af te dragen BTW en voorbelasting, per kwartaal.</div>
+    </div>
+  </div>
+  <div class="alert alert-warn">
+    ⚠ Indicatief overzicht op basis van ingevoerde data — geen vervanging van een echte BTW-aangifte.
+    Internationale verkopen zijn hier niet meegenomen; verlegde btw (4a/4b) staat in het blok Buitenland. Raadpleeg een
+    belastingadviseur voordat je aangifte doet.
+  </div>
+  <div class="toolbar">
+    <select id="btw-kwartaal" onchange="wisselBtwKwartaal()" aria-label="Kwartaal"></select>
+    <button class="btn" onclick="downloadBtwPdf()">Download als pdf</button>
+  </div>
+  <div id="btw-inhoud"></div>
+</div>
+
+<!-- DAGBOEKEN -->
+<div id="p-dagboeken" class="page">
+  <div class="page-head"><div>
+    <div class="page-title">Dagboeken</div>
+    <div class="page-sub">Alle boekingen per dagboek. Wijzig ze in één keer, zet ze op een vraagpost of boek memoriaal.</div>
+  </div></div>
+  <div id="dagboeken-inhoud"></div>
+</div>
+
+<!-- MARGE -->
+<div id="p-marge" class="page">
+  <div class="page-head"><div>
+    <div class="page-title">Marge per artikel</div>
+    <div class="page-sub">Een rekenhulp die toont wat een artikel je kost en wat je per verkoopkanaal overhoudt, los van je voorraad en boekhouding.</div>
+  </div></div>
+  <div id="marge-inhoud"></div>
+</div>
+
+<!-- RENDEMENT -->
+<div id="p-rendement" class="page">
+  <div class="page-head"><div>
+    <div class="page-title">Inkoop en verkoop per artikel</div>
+    <div class="page-sub">Wat een artikel heeft gekost, wat het heeft opgebracht (per kanaal) en wat je eraan verdiend hebt.</div>
+  </div></div>
+  <div id="rendement-inhoud"></div>
+</div>
+
+<!-- TERUGKEREND -->
+<div id="p-terugkerend" class="page">
+  <div class="page-head"><div>
+    <div class="page-title">Terugkerende posten</div>
+    <div class="page-sub">Vaste kosten en inkomsten die elke maand terugkomen, automatisch herkend uit je boekingen.</div>
+  </div></div>
+  <div id="terugkerend-inhoud"></div>
+</div>
+
+<!-- INKOOPFACTUREN -->
+<div id="p-inkoopfacturen" class="page">
+  <div class="page-head"><div>
+    <div class="page-title">Inkoopfacturen</div>
+    <div class="page-sub">Facturen van leveranciers (crediteuren, nummers vanaf 20000). Koppel ze aan een betaling van de bank.</div>
+  </div></div>
+  <div id="inkoop-tabs"></div>
+  <div id="inkoop-inhoud"></div>
+</div>
+
+<!-- VERKOOPFACTUREN -->
+<div id="p-verkoopfacturen" class="page">
+  <div class="page-head"><div>
+    <div class="page-title">Verkoopfacturen</div>
+    <div class="page-sub">Facturen aan klanten (debiteuren, nummers vanaf 10000). Koppel ze aan een ontvangst van de bank.</div>
+  </div></div>
+  <div id="verkoop-tabs"></div>
+  <div id="verkoop-inhoud"></div>
+</div>
+
+<!-- BOL.COM -->
+<div id="p-bol" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Bol.com</div>
+      <div class="page-sub">Je bestellingen, omzet en commissie bij Bol, vergeleken met wat er op de bank is gestort.</div>
+    </div>
+  </div>
+  <div id="bol-inhoud"></div>
+</div>
+
+<!-- UREN -->
+<div id="p-uren" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Uren</div>
+      <div class="page-sub">Uren bijhouden voor het urencriterium (1.225 uur per jaar).</div>
+    </div>
+  </div>
+  <div id="uren-inhoud"></div>
+</div>
+
+<!-- KILOMETERS -->
+<div id="p-km" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Kilometers</div>
+      <div class="page-sub">Ritten registreren en het aftrekbedrag per jaar.</div>
+    </div>
+  </div>
+  <div id="km-inhoud"></div>
+</div>
+
+<!-- ACTIVA -->
+<div id="p-activa" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Activa</div>
+      <div class="page-sub">Voor spullen van meer dan een paar honderd euro die je over meerdere jaren afschrijft, zoals een computer of machine.</div>
+    </div>
+  </div>
+  <div id="activa-inhoud"></div>
+</div>
+
+<!-- BALANS -->
+<div id="p-balans" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Balans</div>
+      <div class="page-sub">Wat je bezit en wat je schuldig bent, per einddatum van het gekozen boekjaar.</div>
+    </div>
+  </div>
+  <div id="balans-inhoud"></div>
+</div>
+
+<!-- PER PERIODE -->
+<div id="p-periode" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Per periode</div>
+      <div class="page-sub">Omzet, kosten en resultaat per maand, kwartaal of jaar.</div>
+    </div>
+  </div>
+  <div id="periode-inhoud"></div>
+</div>
+
+<!-- FACTUUR MAKEN -->
+<div id="p-factuurmaker" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Factuur maken</div>
+      <div class="page-sub">Stel een factuur op, bekijk hem meteen en druk hem af of sla hem op als PDF.</div>
+    </div>
+  </div>
+  <div id="factuurmaker-inhoud"></div>
+</div>
+
+<!-- JAARAFSLUITING -->
+<div id="p-jaarafsluiting" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Jaarafsluiting</div>
+      <div class="page-sub">Controlelijst, inkoop die wel en niet meetelt, resultaat en aangifte.</div>
+    </div>
+  </div>
+  <div id="jaarafsluiting-inhoud"></div>
+</div>
+
+<!-- KANALEN -->
+<div id="p-kanalen" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Kanalen</div>
+      <div class="page-sub">Omzet, platformkosten en wat er overblijft per verkoopkanaal, naast elkaar.</div>
+    </div>
+  </div>
+  <div id="kanalen-inhoud"></div>
+</div>
+
+<!-- HARDLOPERS -->
+<div id="p-hardlopers" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Hardlopers</div>
+      <div class="page-sub">Wat snel verkoopt, wat blijft liggen en wat je moet bijbestellen.</div>
+    </div>
+  </div>
+  <div id="hardlopers-inhoud"></div>
+</div>
+
+<!-- ARTIKELOVERZICHT -->
+<div id="p-artikeloverzicht" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Artikeloverzicht</div>
+      <div class="page-sub">De kringloop per artikel: ingekocht, voorraad, verkocht, resultaat en wat de voorraad nog oplevert.</div>
+    </div>
+  </div>
+  <div id="artikeloverzicht-inhoud"></div>
+</div>
+
+<!-- FILAMENT -->
+<div id="p-filament" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Grondstoffen &amp; Verbruik</div>
+      <div class="page-sub">Grondstof op rekening 7030: welke voorraad je hebt liggen en wat je per soort betaalde. Los van je gewone artikelen.</div>
+    </div>
+  </div>
+  <div id="filament-inhoud"></div>
+</div>
+
+<!-- VEILING -->
+<div id="p-veiling" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Veiling-import (Excel)</div>
+      <div class="page-sub">Voor veilingpartijen uit je Excel: wat je per artikel hebt ingekocht, verkocht en nog op voorraad hebt.</div>
+    </div>
+  </div>
+  <input type="file" id="veiling-bestand" accept=".xlsx" style="display:none" onchange="importeerVeiling(event)">
+  <div id="veiling-inhoud"></div>
+</div>
+
+<!-- CONTROLE -->
+<div id="p-controle" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Controle</div>
+      <div class="page-sub">Controleer je administratie op ontbrekende of afwijkende posten.</div>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    
+    <button class="btn btn-ml" onclick="renderControle()">Opnieuw controleren</button>
+  </div>
+
+  <div class="kpi-grid" id="controle-kpi" style="margin-bottom:var(--spacing-4)"></div>
+  <div id="controle-notitie"></div>
+  <div id="controle-ai" style="margin-bottom:var(--spacing-4)"></div>
+  <div id="controle-lijst"></div>
+  <div id="controle-verborgen" style="margin-top:var(--spacing-6)"></div>
+</div>
+
+<!-- VOORRAAD -->
+<div id="p-voorraad" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Voorraad</div>
+      <div class="page-sub">Beheer artikelen, voorraad en waarde.</div>
+    </div>
+  </div>
+
+  <div class="kpi-grid" id="voorraad-kpi" style="margin-bottom:var(--spacing-5)"></div>
+
+  <div class="vtabs" id="voorraad-tabs" role="tablist"></div>
+
+  <div class="toolbar">
+    <div class="search-field" style="flex:1;min-width:180px;max-width:280px">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input type="search" id="voorraad-zoek" placeholder="Zoek op artikelnaam" oninput="zoekVoorraadVertraagd()"
+             style="flex:1;border:none;background:none;padding:8px 0;font-size:13px;color:var(--text-primary);outline:none;min-width:0">
+    </div>
+    <select id="f-voorraad-jaar" onchange="kiesVoorraadJaar()" aria-label="Periode"></select>
+    <select id="f-covers-status" onchange="renderCovers()" aria-label="Status">
+      <option value="">Alle statussen</option>
+      <option value="ok">Op voorraad</option>
+      <option value="laag">Lage voorraad</option>
+      <option value="uit">Uitverkocht</option>
+      <option value="onder">Onder minimum (bijbestellen)</option>
+      <option value="onbekend">Niet vastgelegd</option>
+    </select>
+    <label class="kol-schakelaar btn btn-ml" title="Toont Groep, Ingekocht, Verkocht en de zoeklink">
+      <input type="checkbox" id="voorraad-toon-detail" onchange="wisselDetailKolommen(this)"> Meer kolommen
+    </label>
+    <details class="meer">
+      <summary class="btn">Meer acties ▾</summary>
+      <div class="meer-menu">
+        <button class="btn" onclick="openImportModalVoorraad()" title="Import Excel 2022-2026">📥 Import</button>
+        <button class="btn" onclick="openVerdeling()" title="Verdeel het bankbedrag van de inkooprekening over je artikelen">Inkoopverdeling</button>
+        <button class="btn" onclick="gaNaar('rendement')" title="Inkoop verwerken, regels per artikel en verkopen ophalen">Inkoop en verkoop per artikel</button>
+        <button class="btn" onclick="openVerkochtCorrectie()" title="Verkochte aantallen van dit jaar in één lijstje rechttrekken">Verkocht corrigeren</button>
+        <button class="btn" onclick="exporteerVoorraadPdf()" title="Druk de zichtbare lijst af als pdf">PDF</button>
+      </div>
+    </details>
+  </div>
+
+  <div id="voorraad-statusbalk" class="statusbalk"></div>
+
+  <div class="meldbar" id="voorraad-jaarbalk" style="display:none">
+    <span id="voorraad-jaar-tekst"></span>
+    <button class="btn btn-sm" id="voorraad-vastleg-knop" onclick="legVoorraadVast()"></button>
+  </div>
+
+  <div class="meldbar" id="voorraad-melding" style="display:none"></div>
+
+  <div id="voorraad-diagnose" style="display:none;margin:0 0 12px;padding:11px 14px;border:1px solid var(--border-default);border-left:3px solid var(--semantic-warning-bright);border-radius:6px;font-size:13px;color:var(--text-secondary);background:transparent"></div>
+
+  <div class="bulkbar" id="voorraad-bulk" style="display:none">
+    <span id="bulk-aantal"></span>
+    <span style="flex:1"></span>
+    <label style="font-size:12.5px">Verplaats naar</label>
+    <select id="bulk-cat" aria-label="Doelgroep"></select>
+    <button class="btn btn-primary btn-sm" onclick="verplaatsVoorraadSelectie()">Verplaatsen</button>
+    <button class="btn btn-sm" onclick="zetHandelsvoorraadSelectie(true)" title="Zet deze artikelen op handelsvoorraad, zodat de inkoopprijs uit de bank wordt afgeleid">Handelsvoorraad: Ja</button>
+    <button class="btn btn-danger btn-sm" onclick="verwijderVoorraadSelectie()">Verwijderen</button>
+    <button class="btn btn-ghost btn-sm" onclick="wisVoorraadSelectie()">Selectie wissen</button>
+  </div>
+
+  <div class="card card-flush">
+    <div class="table-wrap"><table id="tbl-voorraad" class="js-sorteerbaar tbl-compact">
+      <thead><tr>
+        <th style="width:34px;padding-left:16px"><input type="checkbox" id="voorraad-check-all" onchange="selecteerAlleVoorraad(this)" aria-label="Alles selecteren"></th>
+        <th data-sort="tekst">Artikel</th>
+        <th class="kol-detail" style="width:110px" id="voorraad-cat-kop" data-sort="tekst">Groep</th>
+        <th style="width:80px;text-align:right" data-sort="getal" id="voorraad-kop-aantal">Voorraad</th>
+        <th style="width:78px;text-align:right" data-sort="getal" title="Onder dit aantal geldt de voorraad als laag">Minimum</th>
+        <th style="width:92px;text-align:right" data-sort="getal" title="Inkoopprijs per stuk. Een ~ betekent: afgeleid uit de bank.">Inkoopprijs</th>
+        <th style="width:100px;text-align:right" data-sort="getal" title="Voorraad x inkoopprijs: wat er ligt heeft gekost">Inkoopwaarde</th>
+        <th class="kol-detail" style="width:88px;text-align:right" data-sort="getal" id="voorraad-kop-ingekocht" title="Aantal ingekochte stuks">Ingekocht</th>
+        <th class="kol-detail" style="width:88px;text-align:right" data-sort="getal" id="voorraad-kop-verkocht" title="Aantal verkochte stuks">Verkocht</th>
+        <th style="width:96px;text-align:right" data-sort="getal" id="voorraad-kop-omzet" title="Verkocht x verkoopprijs: wat er werkelijk is verkocht">Omzet</th>
+        <th style="width:96px" data-sort="tekst">Status</th>
+        <th class="kol-detail" style="width:104px"></th>
+        <th style="width:86px;padding-right:16px"></th>
+      </tr></thead>
+      <tbody id="covers-body"></tbody>
+      <tfoot id="voorraad-totaal"></tfoot>
+    </table></div>
+  </div>
+</div>
+
+<!-- HNVI -->
+<div id="p-hnvi" class="page">
+  <div class="page-head">
+    <div>
+      <div class="page-title">Veilingpartijen</div>
+      <div class="page-sub">Voor HNVI-veilingfacturen: leest ze in en koppelt de kavels aan je eigen artikelen.</div>
+    </div>
+  </div>
+  <div class="metrics" id="hnvi-metrics"></div>
+  <div class="toolbar">
+    
+    <select id="f-hnvi-status" onchange="renderHNVI()" aria-label="Status">
+      <option value="">Alle kavels</option>
+      <option value="voorraad">In voorraad</option>
+      <option value="verkocht">Verkocht</option>
+    </select>
+    <button class="btn btn-danger" id="hnvi-delete-btn" onclick="verwijderGeselecteerdeHNVI()" style="display:none">Verwijder selectie</button>
+    <input type="file" id="hnvi-factuur-input" accept=".pdf,application/pdf" multiple style="display:none" onchange="importHNVIFactuur(this)">
+    <details class="meer">
+      <summary class="btn">Meer acties ▾</summary>
+      <div class="meer-menu">
+        <button class="btn" onclick="exporteerHnviPdf()" title="Druk de zichtbare kavels af als pdf">PDF</button>
+        <button class="btn" onclick="document.getElementById('hnvi-factuur-input').click()" title="Laat AI een HNVI-veilingfactuur uitlezen; je controleert eerst het voorbeeld">Factuur inlezen (PDF)</button>
+      </div>
+    </details>
+  </div>
+  <div class="card card-flush">
+    <div class="table-wrap"><table id="tbl-hnvi" class="js-sorteerbaar tbl-compact">
+      <thead><tr>
+        <th style="width:36px;padding-left:16px"><input type="checkbox" id="hnvi-check-all" onchange="toggleAllHNVI(this)" title="Alles selecteren"></th>
+        <th style="width:78px" data-sort="datum">Datum</th>
+        <th data-sort="tekst">Omschrijving</th>
+        <th style="width:88px;text-align:right" data-sort="getal">Inkoop</th>
+        <th style="width:88px;text-align:right" data-sort="getal">Verkoop</th>
+        <th style="width:88px;text-align:right" data-sort="getal">Winst</th>
+        <th style="width:104px" data-sort="tekst">Status</th>
+        <th style="width:88px;padding-right:16px"></th>
+      </tr></thead>
+      <tbody id="hnvi-body"></tbody>
+    </table></div>
+  </div>
+  <div id="hnvi-veilingen"></div>
+</div>
+
+</div><!-- /page-wrap -->
+</main>
+</div><!-- /app -->
+
+<!-- DETAILPANEEL -->
+<div class="drawer-backdrop" id="drawer-backdrop" onclick="sluitDrawer()"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-label="Details van de boeking">
+  <div class="drawer-head">
+    <h3>Boeking</h3>
+    <button class="icon-btn" onclick="sluitDrawer()" aria-label="Sluiten">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+</aside>
+
+<!-- MODAL: PRODUCTGROEPEN -->
+<div class="modal-overlay" id="modal-import-voorraad">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Voorraad importeren (2022-2026)</h3>
+      <button class="btn-close" onclick="sluitImportModal()"></button>
+    </div>
+    <div class="modal-body" style="padding:1.5rem">
+      <p style="margin-bottom:1rem;color:var(--text-secondary);font-size:14px">
+        Laad één of meer Excel-bestanden (Administratie_2022.xlsx t/m 2026.xlsx). 
+        De app leest de "Voorraad & Mutaties" sheet en voegt alle artikelen toe.
+      </p>
+      <input type="file" id="import-file-input" multiple accept=".xlsx" style="display:none" onchange="handleImportVoorraad(event)">
+      <button class="btn btn-primary" onclick="document.getElementById('import-file-input').click()" style="width:100%;margin-bottom:1rem">
+        📁 Kies Excel-bestanden
+      </button>
+      <div id="import-status" style="margin-top:1rem;font-size:13px;color:var(--text-secondary)"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-groepen">
+<div class="modal">
+  <h3>Productgroepen</h3>
+  <p style="font-size:13px;color:var(--text-secondary);margin-bottom:var(--spacing-4)">Hernoem een groep door de naam aan te passen. Verwijder je een groep, dan verhuizen de artikelen naar de eerste andere groep.</p>
+  <div id="groepen-lijst" style="display:flex;flex-direction:column;gap:6px;margin-bottom:var(--spacing-4)"></div>
+  <div class="form-group full" style="margin-bottom:var(--spacing-2)">
+    <label>Nieuwe groep</label>
+    <div style="display:flex;gap:8px">
+      <input type="text" id="groep-nieuw" placeholder="bijv. Sleutelhangers" style="flex:1">
+      <button class="btn" onclick="voegGroepToe()">Toevoegen</button>
+    </div>
+  </div>
+  <div id="groep-fout" style="font-size:13px;color:var(--semantic-danger-bright);min-height:16px"></div>
+  <div class="modal-actions">
+    <button class="btn" onclick="sluitGroepenModal()">Annuleren</button>
+    <button class="btn btn-primary" onclick="bewaarGroepen()">Opslaan</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: GROOTBOEK EN REKENINGEN BEHEREN -->
+<div class="modal-overlay" id="modal-grootboek-beheer">
+<div class="modal" style="width:560px">
+  <h3>Grootboek en rekeningen</h3>
+  <p style="font-size:13px;color:var(--text-secondary);margin-bottom:var(--spacing-4)">
+    Hernoem een rekening door de naam aan te passen. Het nummer zelf staat vast — dat gebruiken je boekingen als verwijzing.
+  </p>
+
+  <div class="section-head"><div class="eyebrow">Grootboekrekeningen</div></div>
+  <div id="gbb-grootboek-lijst" style="display:flex;flex-direction:column;gap:6px;margin-bottom:var(--spacing-3)"></div>
+  <div class="form-group full" style="margin-bottom:var(--spacing-4)">
+    <label>Nieuwe grootboekrekening</label>
+    <div style="display:flex;gap:8px">
+      <input type="text" id="gbb-nieuw-nummer" placeholder="nummer, bijv. 4400" style="width:110px">
+      <input type="text" id="gbb-nieuw-naam" placeholder="naam" style="flex:1">
+      <button class="btn" onclick="voegGrootboekToe()">Toevoegen</button>
+    </div>
+    <div id="gbb-grootboek-fout" style="font-size:13px;color:var(--semantic-danger-bright);min-height:16px"></div>
+  </div>
+
+  <div class="section-head"><div class="eyebrow">Bankrekeningen</div></div>
+  <div id="gbb-rekening-lijst" style="display:flex;flex-direction:column;gap:6px;margin-bottom:var(--spacing-3)"></div>
+  <div class="form-group full" style="margin-bottom:var(--spacing-2)">
+    <label>Nieuwe bankrekening</label>
+    <div style="display:flex;gap:8px">
+      <input type="text" id="gbb-nieuw-rek-nummer" placeholder="nummer, bijv. 1050" style="width:110px">
+      <input type="text" id="gbb-nieuw-rek-naam" placeholder="naam" style="flex:1">
+      <button class="btn" onclick="voegRekeningToe()">Toevoegen</button>
+    </div>
+    <div id="gbb-rekening-fout" style="font-size:13px;color:var(--semantic-danger-bright);min-height:16px"></div>
+  </div>
+
+  <div class="modal-actions">
+    <button class="btn" onclick="sluitGrootboekBeheerModal()">Annuleren</button>
+    <button class="btn btn-primary" onclick="bewaarGrootboekBeheer()">Opslaan</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: HERSTEL UITVOEREN -->
+<div class="modal-overlay" id="modal-uitvoeren">
+<div class="modal" style="width:880px">
+  <h3>Herstel uitvoeren</h3>
+  <div id="uit-inhoud"></div>
+  <div style="text-align:right;margin-top:var(--spacing-3)">
+    <button class="btn btn-ghost btn-sm" onclick="sluitUitvoeren()">Venster sluiten</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: GEGEVENSCONTROLE -->
+<div class="modal-overlay" id="modal-gegevenscontrole">
+<div class="modal" style="width:900px">
+  <h3>Gegevenscontrole <span style="font-size:12px;font-weight:500;color:var(--text-secondary)">— keuze per afwijking, wijzigt niets</span></h3>
+  <div id="gc-inhoud"></div>
+  <div style="text-align:right;margin-top:var(--spacing-3)">
+    <button class="btn btn-ghost btn-sm" onclick="herlaadGegevenscontrole()">Opnieuw controleren</button>
+    <button class="btn btn-ghost btn-sm" onclick="sluitGegevenscontrole()">Venster sluiten</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: OPSLAGDIAGNOSE (tijdelijk, alleen lezen) -->
+<div class="modal-overlay" id="modal-opslagdiagnose">
+<div class="modal" style="width:820px">
+  <h3>Opslagdiagnose <span style="font-size:12px;font-weight:500;color:var(--text-secondary)">— tijdelijk, leest alleen</span></h3>
+  <div id="diag-inhoud"></div>
+  <div style="text-align:right;margin-top:var(--spacing-3)">
+    <button class="btn btn-ghost btn-sm" onclick="sluitOpslagDiagnose()">Venster sluiten</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: SUPABASE ZELFTEST -->
+<div class="modal-overlay" id="modal-zelftest">
+<div class="modal" style="width:540px">
+  <h3>Supabase testen</h3>
+  <p style="font-size:13px;color:var(--text-secondary);line-height:1.55;margin-bottom:var(--spacing-4)">
+    Controleert of toevoegen, lezen, wijzigen en verwijderen werken tegen je eigen database. De test maakt regels aan met de naam "Zelftest", verwijdert ze daarna weer, en telt of er niets is blijven staan. Je administratie wordt niet aangeraakt.
+  </p>
+  <div id="zelftest-samenvatting"></div>
+  <div class="card card-flush" id="zelftest-lijst" style="margin:0"></div>
+  <div class="modal-actions">
+    <button class="btn" onclick="sluitZelftestModal()">Sluiten</button>
+    <button class="btn btn-primary" id="zelftest-knop" onclick="startZelftest()">Test starten</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: EXCEL EXPORT -->
+<div class="modal-overlay" id="modal-export">
+<div class="modal">
+  <h3>Exporteer naar Excel</h3>
+  <p style="font-size:13px;color:var(--text-secondary);line-height:1.55;margin-bottom:var(--spacing-4)">
+    Je krijgt een bestand met dezelfde werkbladen en kolommen als je eigen administratiebestand: een blad per maand, Creditkaart Prive, Per Periode en Voorraad &amp; Mutaties. De app kan het bestand ook weer inlezen, dus het werkt als volwaardige reservekopie.
+  </p>
+  <div class="form-group full">
+    <label>Boekjaar</label>
+    <select id="export-jaar" onchange="toonExportSamenvatting()" aria-label="Boekjaar"></select>
+  </div>
+  <div id="export-samenvatting" style="margin-top:var(--spacing-3)"></div>
+  <div class="modal-actions">
+    <button class="btn" onclick="sluitExportModal()">Annuleren</button>
+    <button class="btn btn-primary" onclick="doeExport()">Downloaden</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: CLOUD SYNC -->
+<div class="modal-overlay" id="modal-sync">
+<div class="modal" style="width:460px">
+  <h3>Cloud sync instellen</h3>
+  <p style="font-size:13px;color:var(--text-secondary);margin-bottom:1rem">Synchroniseer je gegevens tussen apparaten via een Google Sheet. Zie het meegeleverde "AppsScript-Code.gs" bestand voor de installatie-instructies.</p>
+  <div class="form-group" style="margin-bottom:1rem">
+    <label style="font-size:12px;font-weight:500;color:var(--text-secondary);display:block;margin-bottom:4px">Web app URL (eindigt op /exec)</label>
+    <input type="text" id="sync-url-input" placeholder="https://script.google.com/macros/s/.../exec" style="width:100%;font-size:13px;padding:6px 10px">
+  </div>
+  <div id="sync-modal-status" style="font-size:13px;color:var(--text-secondary);margin-bottom:1rem"></div>
+  <div style="display:flex;gap:8px;margin-bottom:.5rem">
+    <button class="btn" onclick="syncUpload()" style="flex:1">⬆ Upload naar cloud</button>
+    <button class="btn" onclick="syncDownload()" style="flex:1">⬇ Download van cloud</button>
+  </div>
+  <div style="font-size:12px;color:var(--text-muted)">Upload stuurt jouw lokale data naar de cloud (overschrijft cloud data). Download haalt cloud data op (overschrijft lokale data).</div>
+  <div class="modal-actions">
+    <button class="btn" onclick="document.getElementById('modal-sync').classList.remove('open')">Sluiten</button>
+    <button class="btn btn-primary" onclick="saveSyncUrl()">URL opslaan</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: API KEY -->
+<div class="modal-overlay" id="modal-apikey">
+<div class="modal">
+  <h3>Anthropic API sleutel</h3>
+  <p style="font-size:13px;color:var(--text-secondary);margin-bottom:1rem">Vereist voor het importeren van HNVI facturen via AI. De sleutel wordt alleen lokaal in je browser opgeslagen.</p>
+  <div class="form-group" style="margin-bottom:1rem">
+    <label style="font-size:12px;font-weight:500;color:var(--text-secondary);display:block;margin-bottom:4px">API sleutel</label>
+    <input type="password" id="apikey-input" placeholder="sk-ant-..." style="width:100%;font-size:13px;padding:6px 10px">
+  </div>
+  <div style="font-size:12px;color:var(--text-secondary)">Haal je sleutel op via <a href="https://console.anthropic.com" target="_blank" style="color:var(--semantic-info-bright)">console.anthropic.com</a></div>
+  <div class="modal-actions">
+    <button class="btn" onclick="document.getElementById('modal-apikey').classList.remove('open')">Annuleren</button>
+    <button class="btn btn-primary" onclick="saveApiKey()">Opslaan</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: HNVI FACTUUR PREVIEW -->
+<div class="modal-overlay" id="modal-hnvi-factuur">
+<div class="modal" style="width:520px">
+  <h3>HNVI factuur importeren</h3>
+  <div id="hnvi-factuur-status" style="font-size:14px;color:var(--text-secondary);margin-bottom:1rem">Factuur wordt uitgelezen...</div>
+  <div id="hnvi-factuur-preview"></div>
+  <div class="modal-actions">
+    <button class="btn" onclick="document.getElementById('modal-hnvi-factuur').classList.remove('open')">Annuleren</button>
+    <button class="btn btn-primary" id="hnvi-factuur-btn" onclick="bevestigHNVIImport()" style="display:none">Importeer alle items</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: TRANSACTIE -->
+<div class="modal-overlay" id="modal-tx">
+<div class="modal">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+    <h3 id="tx-modal-title" style="margin: 0;">Transactie toevoegen</h3>
+    <button onclick="closeTx()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-secondary); padding: 0; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;" title="Sluiten (ESC)">×</button>
+  </div>
+  <div class="form-grid">
+    <div class="form-sectie">Betaling</div>
+    <div class="form-group"><label>Datum</label><input type="date" id="tx-d" onchange="syncTxBtw()"></div>
+    <div class="form-group"><label>Bedrag (€)</label><input type="text" inputmode="decimal" id="tx-b" placeholder="0,00" oninput="syncTxBtw()"></div>
+    <div class="form-group full" id="tx-btw-blok" style="display:none">
+      <label>BTW-percentage</label>
+      <div style="display:flex;gap:8px;align-items:center">
+        <select id="tx-btw-pct" onchange="syncTxBtw()" aria-label="BTW-percentage" style="width:90px">
+          <option value="21">21%</option>
+          <option value="9">9%</option>
+          <option value="0">0%</option>
+        </select>
+        <span class="muted" style="font-size:13px">BTW in het bedrag hierboven: <strong id="tx-btw-bedrag">€ 0,00</strong></span>
+      </div>
+    </div>
+    <div class="form-group full"><label>Naam / tegenpartij</label><input type="text" id="tx-n" placeholder="bijv. leverancier, Bol.com..."></div>
+    <div class="form-sectie">Indeling</div>
+    <div class="form-group"><label>Type</label>
+      <select id="tx-t" aria-label="Soort mutatie" onchange="syncTxGrootboek()">
+        <option value="inkomst">Inkomst</option>
+        <option value="uitgave">Uitgave</option>
+        <option value="prive_opname">Privé opname</option>
+        <option value="prive_storting">Privé storting</option>
+      </select>
+    </div>
+    <div class="form-group"><label>Rekening</label>
+      <select id="tx-rek" aria-label="Rekening"></select>
+    </div>
+    <div class="form-group full"><label>Grootboek</label>
+      <select id="tx-gb" aria-label="Grootboekrekening"></select>
+    </div>
+    <div class="form-group full adv-rij"><button type="button" class="adv-knop" data-adv="adv-tx" aria-expanded="false" aria-controls="adv-tx">+ Geavanceerde opties</button></div>
+    <div class="adv full" id="adv-tx" hidden>
+    <div class="form-group full" id="tx-verlegd-blok" style="display:none">
+      <label>BTW verlegd / buitenland <button type="button" class="info-knop" aria-label="Uitleg">i</button></label><div class="info-tekst" role="note">Voor zakelijke diensten van een buitenlandse leverancier die geen btw berekent, zoals advertenties of software. Het bedrag hierboven is het factuurbedrag zonder btw; de btw wordt daar bovenop berekend en komt op het BTW-overzicht. Bij de KOR trek je die btw niet af (rubriek 5b blijft € 0,00). Goederen van bijvoorbeeld AliExpress hebben meestal al btw aan de kassa of bij de douane betaald; die horen hier meestal niet bij.</div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <select id="tx-verlegd" onchange="syncTxBtw()" aria-label="BTW verlegd of buitenland" style="width:auto">
+          <option value="">Nee, gewone boeking</option>
+          <option value="4a">Buiten de EU (rubriek 4a)</option>
+          <option value="4b">Binnen de EU (rubriek 4b)</option>
+        </select>
+        <select id="tx-verlegd-pct" onchange="syncTxBtw()" aria-label="Te verleggen btw-percentage" style="width:90px">
+          <option value="21">21%</option>
+          <option value="9">9%</option>
+          <option value="0">0%</option>
+        </select>
+        <span class="muted" style="font-size:13px" id="tx-verlegd-uitleg">Te verleggen btw: <strong id="tx-verlegd-bedrag">€ 0,00</strong></span>
+      </div>
+    </div>
+    <div class="form-group full"><label>Omschrijving (optioneel)</label><input type="text" id="tx-o" placeholder="extra toelichting"></div>
+    <div class="form-group full"><label>Kostenplaats of kostendrager (optioneel)</label><input type="text" id="tx-kp" list="tx-kp-lijst" placeholder="bijv. Veiling, Bol, 3D-printen" autocomplete="off"><datalist id="tx-kp-lijst"></datalist></div>
+    </div>
+    <div class="form-group full"><label>Bonnetjes en facturen</label><div id="tx-bonnetjes"></div></div>
+  </div>
+  <div id="tx-fout" style="font-size:13px;color:var(--semantic-danger-bright);min-height:16px;margin-top:8px"></div>
+  <div class="modal-actions">
+    <button class="btn" onclick="closeTx()">Annuleren</button>
+    <button class="btn" id="tx-split-btn" onclick="splitsBoeking()" style="display:none" title="Verdeel deze betaling over meerdere grootboekrekeningen">Splitsen…</button>
+    <button class="btn btn-danger" id="tx-delete-btn" onclick="deleteTx()" style="display:none">Verwijderen</button>
+    <span class="opgeslagen" role="status" hidden>✓ Opgeslagen</span>
+    <button type="button" class="btn" data-nieuw="tx">Opslaan &amp; nieuwe</button>
+    <button class="btn btn-primary" id="tx-save-btn" onclick="saveTx()">Opslaan</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: FACTUUR -->
+<div class="modal-overlay" id="modal-factuur">
+<div class="modal" id="fact-modal-box">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+    <h3 id="fact-modal-title" style="margin: 0;">Factuur toevoegen</h3>
+    <button onclick="sluitFactuurModal()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-secondary); padding: 0; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;" title="Sluiten (ESC)">×</button>
+  </div>
+  <div class="fact-split">
+  <div class="fact-voorbeeld" id="fact-voorbeeld"></div>
+  <div class="fact-formkolom">
+  <div class="fact-upload-rij">
+    <button type="button" class="btn btn-sm" onclick="kiesFactuurUpload()">📎 Factuur uploaden (foto of pdf)</button>
+    <button type="button" class="btn btn-sm" onclick="factuurLeesAi()" title="Laat AI de velden invullen. De factuur gaat daarvoor naar Anthropic.">✨ Lees met AI</button>
+    <span id="fact-upload-naam" class="muted" style="font-size:13px"></span>
+  </div>
+  <div id="fact-lees-hint" class="fact-hint"></div>
+  <div class="form-grid">
+    <div class="form-group"><label>Datum</label><input type="date" id="fact-d" onchange="syncFactuurVervaldatum()"></div>
+    <div class="form-group"><label>Vervaldatum</label><input type="date" id="fact-verval" oninput="factVervaldatumHandmatig()"></div>
+    <div class="form-group"><label>Bedrag (€)</label><input type="text" inputmode="decimal" id="fact-bedrag" placeholder="0,00"></div>
+    <div class="form-group" style="position:relative">
+      <label id="fact-relatie-label">Relatie</label>
+      <input type="text" id="fact-relatie" placeholder="bijv. Bol.com B.V." autocomplete="off"
+             oninput="zoekFactuurRelatie()" onblur="setTimeout(sluitFactuurRelatieSuggesties,150)">
+      <input type="hidden" id="fact-relatie-id" value="">
+      <div id="fact-relatie-suggesties" class="search-results"></div>
+    </div>
+    <div class="form-group full"><label>Factuurnummer (optioneel)</label><input type="text" id="fact-nr" placeholder="bijv. 2026-014"></div>
+    <div class="form-group full" id="fact-status-blok" style="display:none">
+      <label>Status</label>
+      <select id="fact-status" aria-label="Status">
+        <option value="open">Open</option>
+        <option value="betaald">Betaald</option>
+        <option value="oninbaar">Oninbaar</option>
+      </select>
+      <div class="muted" style="font-size:12.5px;margin-top:4px" id="fact-status-hint">Betaald hier handmatig zetten koppelt geen boeking — gebruik daarvoor de knop "Koppelen".</div>
+    </div>
+    <div class="form-group full"><label>Grootboek (optioneel)</label>
+      <select id="fact-gb" aria-label="Grootboekrekening"></select>
+    </div>
+    <div class="form-group full"><label>Omschrijving (optioneel)</label><input type="text" id="fact-omschr" placeholder="extra toelichting"></div>
+  </div>
+  <div id="fact-fout" style="font-size:13px;color:var(--semantic-danger-bright);min-height:16px;margin-top:8px"></div>
+  <div class="modal-actions">
+    <button class="btn" onclick="sluitFactuurModal()">Annuleren</button>
+    <button class="btn btn-danger" id="fact-delete-btn" onclick="verwijderFactuurUitModal()" style="display:none">Verwijderen</button>
+    <button class="btn" id="fact-skip-btn" onclick="overslaanFactuur()" style="display:none" title="Deze factuur niet opslaan en naar de volgende">Overslaan</button>
+    <span class="opgeslagen" role="status" hidden>✓ Opgeslagen</span>
+    <button type="button" class="btn" data-nieuw="factuur">Opslaan &amp; nieuwe</button>
+    <button class="btn btn-primary" id="fact-save-btn" onclick="saveFactuur()">Opslaan</button>
+  </div>
+  </div>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: RIT (KILOMETERS) -->
+<div class="modal-overlay" id="modal-rit">
+<div class="modal">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+    <h3 id="rit-modal-title" style="margin: 0;">Nieuwe rit</h3>
+    <button onclick="sluitRitModal()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-secondary); padding: 0; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;" title="Sluiten (ESC)">×</button>
+  </div>
+  <div class="form-grid">
+    <div class="form-group"><label>Datum</label><input type="date" id="rit-datum"></div>
+    <div class="form-group"><label>Kilometers</label><input type="number" step="1" min="0" id="rit-km" placeholder="0"></div>
+    <div class="form-group full"><label>Van/naar of doel</label><input type="text" id="rit-doel" placeholder="bijv. Rotterdam — klantbezoek"></div>
+  </div>
+  <div id="rit-fout" style="font-size:13px;color:var(--semantic-danger-bright);min-height:16px;margin-top:8px"></div>
+  <div class="modal-actions">
+    <button class="btn" onclick="sluitRitModal()">Annuleren</button>
+    <button class="btn btn-danger" id="rit-delete-btn" onclick="verwijderRitUitModal()" style="display:none">Verwijderen</button>
+    <span class="opgeslagen" role="status" hidden>✓ Opgeslagen</span>
+    <button type="button" class="btn" data-nieuw="rit">Opslaan &amp; nieuwe</button>
+    <button class="btn btn-primary" onclick="saveRit()">Opslaan</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: ACTIVUM (ACTIVAREGISTER) -->
+<div class="modal-overlay" id="modal-activum">
+<div class="modal">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+    <h3 id="activum-modal-title" style="margin: 0;">Nieuw bedrijfsmiddel</h3>
+    <button onclick="sluitActivumModal()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-secondary); padding: 0; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;" title="Sluiten (ESC)">×</button>
+  </div>
+  <div class="form-grid">
+    <div class="form-group full"><label>Naam</label><input type="text" id="activum-naam" placeholder="bijv. MacBook Pro"></div>
+    <div class="form-group"><label>Aanschafdatum</label><input type="date" id="activum-aanschafdatum"></div>
+    <div class="form-group"><label>Aanschafwaarde (€)</label><input type="number" step="0.01" min="0" id="activum-aanschafwaarde" placeholder="0,00"></div>
+    <div class="form-group"><label>Restwaarde (€)</label><input type="number" step="0.01" min="0" id="activum-restwaarde" placeholder="0,00"></div>
+    <div class="form-group"><label>Gebruiksduur (jaren)</label><input type="number" step="0.5" min="0" id="activum-gebruiksduur" placeholder="5"></div>
+  </div>
+  <div id="activum-fout" style="font-size:13px;color:var(--semantic-danger-bright);min-height:16px;margin-top:8px"></div>
+  <div class="modal-actions">
+    <button class="btn" onclick="sluitActivumModal()">Annuleren</button>
+    <button class="btn btn-danger" id="activum-delete-btn" onclick="verwijderActivumUitModal()" style="display:none">Verwijderen</button>
+    <button class="btn btn-primary" onclick="saveActivum()">Opslaan</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: FACTUUR KOPPELEN AAN BOEKING -->
+<div class="modal-overlay" id="modal-factuur-koppel">
+<div class="modal">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+    <h3 style="margin: 0;">Boeking koppelen</h3>
+    <button onclick="sluitKoppelModal()" style="background: none; border: none; font-size: 24px; cursor: pointer; color: var(--text-secondary); padding: 0; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;" title="Sluiten (ESC)">×</button>
+  </div>
+  <p class="muted" style="font-size:13px;margin:0 0 8px" id="fact-koppel-context"></p>
+  <div id="fact-koppel-afronden" style="margin-bottom:12px"></div>
+
+  <div class="section-head"><div class="eyebrow">Gekoppelde boeking(en)</div></div>
+  <div id="fact-koppel-gekoppeld" class="card card-flush" style="margin-bottom:16px"></div>
+
+  <div class="section-head"><div class="eyebrow">Nieuwe boeking koppelen</div></div>
+  <input type="text" id="fact-koppel-zoek" placeholder="Zoek op naam, bedrag, datum of grootboek..." oninput="zoekFactuurBoeking()" style="width:100%;margin-bottom:8px">
+  <div id="fact-koppel-resultaten" class="card card-flush"></div>
+
+  <div class="modal-actions">
+    <button class="btn" onclick="sluitKoppelModal()">Sluiten</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: RELATIES BEHEREN -->
+<div class="modal-overlay" id="modal-relaties-beheer">
+<div class="modal" style="width:640px">
+  <h3>Relaties</h3>
+  <p style="font-size:13px;color:var(--text-secondary);margin-bottom:var(--spacing-4)">
+    Hernoem een relatie door de naam aan te passen. Voeg twee relaties samen om dubbele schrijfwijzen te bundelen — de oude naam blijft dan als alias herkenbaar staan.
+  </p>
+  <div id="relaties-beheer-lijst" style="display:flex;flex-direction:column;gap:10px;margin-bottom:var(--spacing-4)"></div>
+  <div class="form-group full" style="margin-bottom:var(--spacing-2)">
+    <label>Nieuwe relatie</label>
+    <div style="display:flex;gap:8px">
+      <input type="text" id="relatie-nieuw" placeholder="bijv. Bol.com B.V.">
+      <button class="btn" onclick="voegNieuweRelatieToe()">Toevoegen</button>
+    </div>
+  </div>
+  <div id="relatie-fout" style="font-size:13px;color:var(--semantic-danger-bright);min-height:16px"></div>
+  <div class="modal-actions">
+    <button class="btn" onclick="sluitRelatiesBeheerModal()">Annuleren</button>
+    <button class="btn btn-primary" onclick="bewaarRelatiesBeheer()">Opslaan</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: ALLES NAAR CLOUD -->
+<div class="modal-overlay" id="modal-voorraad-sync">
+<div class="modal">
+  <h3>Alles naar cloud</h3>
+  <p style="font-size:13px;color:var(--text-secondary);margin:-4px 0 12px;line-height:1.55">
+    Stuurt alles wat in deze browser staat naar Supabase, zodat je telefoon en computer hetzelfde zien.
+    Wat er al staat wordt overschreven met deze versie.
+  </p>
+  <div id="voorraad-sync-groepen" style="margin-bottom:12px"></div>
+  <div id="voorraad-sync-status" style="font-size:13px;color:var(--text-secondary);min-height:34px;line-height:1.5"></div>
+  <div class="modal-acties">
+    <button class="btn btn-ghost" onclick="sluitVoorraadSyncModal()">Annuleren</button>
+    <button class="btn btn-primary" id="voorraad-sync-knop" onclick="startVoorraadSync()">Alles versturen</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: INKOOPVERDELING -->
+<div class="modal-overlay" id="modal-verdeling">
+<div class="modal" style="max-width:760px">
+  <h3>Inkoopverdeling</h3>
+  <p class="page-sub" style="margin:-4px 0 6px">Verdeelt het bedrag van een inkoopbetaling over je artikelen, zodat elk artikel een inkoopprijs krijgt.</p>
+  <p style="font-size:13px;color:var(--text-secondary);margin:-4px 0 12px;line-height:1.55">
+    Het bankbedrag op de inkooprekening wordt over je artikelen verdeeld. Standaard krijgt elk artikel
+    hetzelfde. Is iets goedkoper, geef het dan een lagere factor: <strong>0,5</strong> is half zo duur als
+    gemiddeld, <strong>2</strong> is dubbel. De rest schuift automatisch mee, zodat het totaal het
+    bankbedrag blijft.
+  </p>
+  <div id="verdeling-rekeningen"></div>
+  <div class="modal-acties">
+    <button class="btn btn-ghost" onclick="sluitVerdeling()">Annuleren</button>
+    <button class="btn btn-ghost" onclick="herstelVerdeling()">Alles terug naar 1</button>
+    <button class="btn btn-primary" onclick="bewaarVerdeling()">Opslaan</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: COVER ARTIKEL -->
+<div class="modal-overlay" id="modal-cover">
+<div class="modal">
+  <h3 id="cover-modal-title">Artikel toevoegen</h3>
+  <div class="form-grid">
+    <div class="form-sectie">Artikel</div>
+    <div class="form-group full"><label>Artikelnaam</label><input type="text" id="cv-naam" placeholder="bijv. Voorbeeldartikel"></div>
+    <div class="form-group full"><label>Productgroep</label>
+      <select id="cv-cat" aria-label="Productgroep"></select>
+    </div>
+    <div class="form-sectie">Voorraad</div>
+    <div class="form-group"><label>Huidige voorraad</label><input type="number" id="cv-vrd" placeholder="0" min="0">
+      <div id="cv-vrd-hint" style="font-size:12px;line-height:1.45;margin-top:5px;color:var(--text-secondary)"></div></div>
+    <div class="form-group">
+      <label>Reden van de voorraadwijziging</label>
+      <select id="cv-reden" aria-label="Reden van de voorraadwijziging"></select>
+    </div>
+    <div class="form-group">
+      <label>Toelichting <span style="color:var(--text-muted)">(optioneel)</span></label>
+      <input type="text" id="cv-notitie" placeholder="bijv. voorraad geteld" maxlength="300">
+    </div>
+    <div class="form-sectie">Inkoop en verkoop</div>
+    <div class="form-group"><label>Inkoopprijs per stuk (€)</label><input type="text" inputmode="decimal" id="cv-inkoopprijs" placeholder="leeg = uit de bank">
+      <div id="cv-inkoopprijs-hint" style="font-size:12px;line-height:1.45;margin-top:5px;color:var(--text-secondary)"></div></div>
+    <div class="form-group"><label>Verkoopprijs (€)</label><input type="text" inputmode="decimal" id="cv-prijs" placeholder="bijv. 12,50"></div>
+    <div class="form-group"><label id="cv-ink-jaar-label">Ingekocht in 2026 (stuks)</label><input type="number" id="cv-ink-jaar" placeholder="leeg = niet vastgelegd" min="0"></div>
+    <div class="form-group"><label id="cv-26-label">Verkocht in 2026 (stuks)</label><input type="number" id="cv-26" placeholder="0" min="0"></div>
+    <div class="form-group"><label id="cv-jaar-eind-label">Eindvoorraad 31-12-2026</label><input type="number" id="cv-jaar-eind" placeholder="leeg = niet vastgelegd" min="0"></div>
+    <div class="form-group full" id="cv-koppel-groep"><label>Inkoopboeking koppelen <span style="color:var(--text-muted)">(optioneel, alleen bij een nieuw artikel)</span> <button type="button" class="info-knop" aria-label="Uitleg">i</button></label><div class="info-tekst" role="note">Kies de bankbetaling (rekening 7000) waarmee je dit artikel hebt ingekocht. Het hele bedrag wordt verdeeld over de stuks bij "Ingekocht in" hierboven en bepaalt de kostprijs. Zaten er meer artikelen in de betaling? Laat dit leeg en gebruik later Inkoop verwerken.</div>
+      <select id="cv-koppel" aria-label="Inkoopboeking koppelen"><option value="">— later koppelen —</option></select></div>
+    <div class="form-group full adv-rij"><button type="button" class="adv-knop" data-adv="adv-cover" aria-expanded="false" aria-controls="adv-cover">+ Geavanceerde opties</button></div>
+    <div class="adv full" id="adv-cover" hidden>
+    <div class="form-group">
+      <label>Telt mee als handelsvoorraad</label>
+      <select id="cv-handelsvoorraad" aria-label="Handelsvoorraad">
+        <option value="ja">Ja — inkoop wordt kostenpost bij verkoop</option>
+        <option value="nee">Nee — inkoop is meteen kosten</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Inkooprekening</label>
+      <select id="cv-inkoop-gb" aria-label="Inkooprekening">
+        <option value="7000">7000 — Inkoop handelsvoorraad</option>
+        <option value="7020">7020 — Directe inkoopkosten</option>
+        
+      </select>
+    </div>
+    <div class="form-group"><label>Melden onder <span style="color:var(--text-muted)" id="cv-min-hint">(standaard 3)</span></label><input type="number" id="cv-min" placeholder="3" min="0"></div>
+    <div class="form-group"><label>Prijsfactor <span style="color:var(--text-secondary);font-weight:400">(1 = gemiddeld)</span> <button type="button" class="info-knop" aria-label="Uitleg">i</button></label><div class="info-tekst" role="note">Lager dan 1 maakt dit artikel goedkoper dan de rest; de andere artikelen worden dan iets duurder zodat het bankbedrag klopt.</div>
+      <input type="text" inputmode="decimal" id="cv-factor" placeholder="1"></div>
+    <div class="form-group"><label>Ingekocht totaal (stuks)</label><input type="number" id="cv-ink" placeholder="0" min="0"></div>
+    <div class="form-group"><label>Verkocht totaal (stuks)</label><input type="number" id="cv-vk" placeholder="0" min="0"></div>
+    <div class="form-group" id="cv-retour-groep"><label id="cv-retour-label">Retour in 2026, terug op de plank (stuks) <button type="button" class="info-knop" aria-label="Uitleg">i</button></label><div class="info-tekst" role="note">Alleen stuks die je weer kunt verkopen. Hun inkoop gaat van je kosten af. Beschadigd? Laat dan weg. Verlaag "Verkocht" niet ook nog.</div><input type="number" id="cv-retour" placeholder="0" min="0"></div>
+    <div class="form-group full"><label>Zoekterm leverancier</label><input type="text" id="cv-zoek" placeholder="bijv. telefoonhoes zwart"></div>
+    <div class="form-group" id="cv-log-blok" style="grid-column:1/-1;display:none">
+      <label>Voorraadgeschiedenis</label>
+      <div id="cv-log" class="voorraad-log"></div>
+    </div>
+    </div>
+  </div>
+  <div class="modal-actions">
+    <button class="btn" onclick="closeCoverModal()">Annuleren</button>
+    <span class="opgeslagen" role="status" hidden>✓ Opgeslagen</span>
+    <button type="button" class="btn" data-nieuw="cover">Opslaan &amp; nieuwe</button>
+    <button class="btn btn-primary" onclick="saveCover()">Opslaan</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: HNVI LOT -->
+<div class="modal-overlay" id="modal-hnvi">
+<div class="modal">
+  <h3 id="hnvi-modal-title">Kavel toevoegen</h3>
+  <div class="form-grid">
+    <div class="form-group" style="display:flex;flex-direction:column;justify-content:flex-end">
+      <label style="min-height:32px;display:flex;align-items:flex-end;margin-bottom:4px">Bod excl. (€)</label>
+      <input type="text" inputmode="decimal" id="hn-bod" placeholder="0,00" oninput="berekenHNVIInkoop()">
+    </div>
+    <div class="form-group" style="display:flex;flex-direction:column;justify-content:flex-end">
+      <label style="min-height:32px;display:flex;flex-direction:column;justify-content:flex-end;margin-bottom:4px">
+        Inkoopprijs incl. (€)<br><span style="font-size:11px;color:var(--text-secondary)">×1,17 ×1,21 · aanpasbaar</span>
+      </label>
+      <input type="text" inputmode="decimal" id="hn-ik" placeholder="automatisch">
+    </div>
+    <div class="form-group full"><label>Omschrijving</label><input type="text" id="hn-o" placeholder="bijv. kavel 482 — sieradenset"></div>
+    <div class="form-group"><label>Datum</label><input type="date" id="hn-d"></div>
+    <div class="form-group full"><label>Notitie <span style="font-size:11px;color:var(--text-secondary)">(optioneel)</span></label><input type="text" id="hn-noot" placeholder="bijv. defect, ophalen dinsdag..."></div>
+    <div class="form-group" id="hn-vk-wrap"><label>Verkoopprijs (€) <span style="font-size:11px;color:var(--text-secondary)">leeg = nog niet verkocht</span></label><input type="text" inputmode="decimal" id="hn-vk" placeholder="0,00"></div>
+    <div class="form-group" id="hn-vd-wrap"><label>Verkoopdatum</label><input type="date" id="hn-vd"></div>
+    <div class="form-group"><label>Aantal stuks in deze kavel</label><input type="number" min="1" step="1" id="hn-aantal" value="1"></div>
+    <div class="form-group"><label>Hiervan verkocht <span style="font-size:11px;color:var(--text-secondary)">leeg = alles</span></label><input type="number" min="0" step="1" id="hn-vaantal"></div>
+    <div class="form-group full"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="hn-inbank"> Opbrengst staat al in de bank <span style="font-size:11px;color:var(--text-secondary)">(bijv. in meerdere betalingen of na aftrek van kosten)</span></label></div>
+  </div>
+  <div class="modal-actions">
+    <button class="btn" onclick="closeHNVIModal()">Annuleren</button>
+    <button class="btn btn-primary" id="hn-save-btn" onclick="saveHNVI()">Opslaan</button>
+  </div>
+</div>
+</div>
+
+
+
+<!-- MODAL: IMPORT STATUS -->
+<div class="modal-overlay" id="modal-import">
+<div class="modal">
+  <h3 id="import-title">Importeren...</h3>
+  <div id="import-body" style="font-size:14px;line-height:1.8;color:var(--text-secondary)"></div>
+  <div class="modal-actions" id="import-actions" style="display:none">
+    <button class="btn btn-primary" onclick="document.getElementById('modal-import').classList.remove('open')">Sluiten</button>
+  </div>
+</div>
+</div>
+
+<!-- MODAL: RESET BEVESTIGING -->
+<div class="modal-overlay" id="modal-wis">
+<div class="modal">
+  <h3>Data wissen</h3>
+  <p class="modal-sub" style="font-size:13px;margin:-6px 0 14px">Kies welke jaren je wilt wissen. Dit kan niet ongedaan worden gemaakt.</p>
+  <div class="wis-keuzes">
+    <label class="wis-keuze"><input type="checkbox" id="wis-2026" checked><span><b>2026</b> — huidige boekingen en alle voorraadartikelen<small>Voorraadartikelen verdwijnen met hun volledige geschiedenis. Veilingkavels blijven altijd bewaard.</small></span></label>
+    <label class="wis-keuze"><input type="checkbox" id="wis-2025"><span><b>2025</b> <span style="color:var(--text-secondary)">— historisch</span></span></label>
+    <label class="wis-keuze"><input type="checkbox" id="wis-2024"><span><b>2024</b> <span style="color:var(--text-secondary)">— historisch</span></span></label>
+    <label class="wis-keuze"><input type="checkbox" id="wis-2023"><span><b>2023</b> <span style="color:var(--text-secondary)">— historisch</span></span></label>
+    <label class="wis-keuze"><input type="checkbox" id="wis-2022"><span><b>2022</b> <span style="color:var(--text-secondary)">— historisch</span></span></label>
+  </div>
+  <div id="wis-status" style="font-size:13px;color:var(--text-secondary);margin-bottom:.5rem"></div>
+  <div id="wis-preview" style="font-size:13px;margin-bottom:.5rem"></div>
+  <div class="wis-gevaarzone">
+    <b>Echt alles wissen</b>
+    <p>Wist ook bank-inbox, relaties, Bol-gegevens, bonnetjes, facturen, instellingen en veilingkavels — in de cloud én in deze browser. Handig voor een testaccount.</p>
+    <button class="btn btn-danger" id="wis-alles-knop" onclick="doWisAlles()">Alles wissen…</button>
+  </div>
+  <div class="modal-actions">
+    <button class="btn" onclick="document.getElementById('modal-wis').classList.remove('open')">Annuleren</button>
+    <button class="btn" id="wis-preview-knop" onclick="toonWisPreview()">Preview (alleen tellen)</button>
+    <button class="btn btn-primary" id="wis-bevestig" style="background:var(--semantic-danger-bright);border-color:var(--semantic-danger-bright)" onclick="doWis()">Wis geselecteerd</button>
+  </div>
+</div>
+</div>
+
+<script type="module" src="app.js?v=20261230g"></script>
+</body>
+</html>
