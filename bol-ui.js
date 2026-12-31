@@ -2,16 +2,17 @@
 // verkocht per artikel, en een vergelijking met wat Bol op je bankrekening heeft gestort.
 // Alleen kijken: er wordt niets geboekt en de voorraad verandert niet.
 
-import { esc, fmt, ddmm } from './helpers.js?v=20261231a';
-import { bolArtikelenHtml } from './bolartikelen.js?v=20261231a';
-import { lopendJaar } from './jaren.js?v=20261231a';
-import { state } from './storage.js?v=20261231a';
-import { leesBolFacturen, perMaand, aantalBolFacturen } from './bol-facturen.js?v=20261231a';
-import { haalFacturenBijBol, leesFacturenOverzicht, leesBestellingen, leesRetouren, retourSamenvatting, haalBijBol, samenvatting, bolUitbetalingen, standaardPeriodes, leesBolAccounts } from './bol.js?v=20261231a';
-import { orderPakket } from './pakket.js?v=20261231a';
-import { orderResultaat } from './bolwinst.js?v=20261231a';
-import { bankPrijzenNu, inkoopprijsVan } from './voorraadwaarde.js?v=20261231a';
-import { eansVan } from './bolartikelen.js?v=20261231a';
+import { esc, fmt, ddmm } from './helpers.js?v=20261231b';
+import { bolArtikelenHtml } from './bolartikelen.js?v=20261231b';
+import { lopendJaar } from './jaren.js?v=20261231b';
+import { state } from './storage.js?v=20261231b';
+import { leesBolFacturen, perMaand, aantalBolFacturen } from './bol-facturen.js?v=20261231b';
+import { haalFacturenBijBol, leesFacturenOverzicht, leesBestellingen, leesRetouren, retourSamenvatting, haalBijBol, samenvatting, bolUitbetalingen, standaardPeriodes, leesBolAccounts } from './bol.js?v=20261231b';
+import { vergelijkingHtml, haalFacturen, vergeetFacturen } from './boluitbetaling.js?v=20261231b';
+import { orderPakket } from './pakket.js?v=20261231b';
+import { orderResultaat } from './bolwinst.js?v=20261231b';
+import { bankPrijzenNu, inkoopprijsVan } from './voorraadwaarde.js?v=20261231b';
+import { eansVan } from './bolartikelen.js?v=20261231b';
 
 const el = id => document.getElementById(id);
 const MAAND = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
@@ -53,6 +54,7 @@ export async function renderBol() {
   const hj = String(state.huidigJaar || lopendJaar());
   if (gevolgdJaar !== null && gevolgdJaar !== hj) periode = 'jaar:' + hj;
   gevolgdJaar = hj;
+  if (!koppelFacturen) haalFacturen().then(l => { if (l && l.length) { koppelFacturen = l; if (bestellingen !== null) teken(); } });
   if (bolTestHaak.bestellingen !== undefined) { bestellingen = bolTestHaak.bestellingen; retouren = null; teken(); return; }
   if (bestellingen === null && !laadFout) {
     doel.innerHTML = '<div class="card"><p class="muted">Laden…</p></div>';
@@ -141,6 +143,7 @@ function teken() {
       </div>
       ${factuurMelding ? `<div style="font-size:14px;white-space:pre-line;margin-top:10px">${esc(factuurMelding)}</div>` : ''}
     </details>
+    ${vergelijkingHtml(state.huidigJaar, koppelFacturen)}
     ${factuurTabel()}`;
 
   if (geenData) {
@@ -232,7 +235,7 @@ function teken() {
 }
 const r2 = n => Math.round(n * 100) / 100;
 
-let factuurLijst = null, factuurDb = null;
+let factuurLijst = null, factuurDb = null, koppelFacturen = null;
 function factuurBereik() {
   const m = (factuurLijst || []).map(f => f.maand).filter(Boolean).sort();
   return m.length ? `${m[0]} t/m ${m[m.length - 1]}` : '';
@@ -287,6 +290,7 @@ export async function haalBolFacturenOp() {
     const uit = await haalFacturenBijBol(factuurVan, factuurTot, t => { factuurMelding = t; teken(); }, ophaalAccount);
     factuurLijst = await leesBolFacturen();
     factuurDb = await aantalBolFacturen();
+    vergeetFacturen(); koppelFacturen = await haalFacturen();
     window.korVernieuw?.();   // de KOR-meter rekent met deze gegevens
     const over = overgeslagenTekst(uit.overgeslagen, factuurLijst);
     factuurMelding = (uit.facturen || !over ? `✅ Klaar: ${uit.facturen} facturen met ${uit.transacties} transacties bewaard (${factuurVan} t/m ${factuurTot}).` : '') + over

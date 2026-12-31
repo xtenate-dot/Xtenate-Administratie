@@ -1,5 +1,5 @@
 // merk.js — zet de bedrijfsnaam in de kop, het inlogscherm en de tabbladtitel.
-import { bedrijfsNaam } from './storage.js?v=20261231a';
+import { bedrijfsNaam } from './storage.js?v=20261231b';
 
 export function toonMerk() {
   const naam = bedrijfsNaam();

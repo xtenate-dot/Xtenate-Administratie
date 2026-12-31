@@ -56,7 +56,7 @@ export function logWachtrijWijziging(operation, item, soortHint) {
 }
 
 const INSTELLING = {
-  marge: 'Marge-berekening', kanalen: 'Verkoopkanalen', filament: 'Grondstoffen', veiling_kosten: 'Extra kosten veiling', bol_maandcijfers: 'Bol-maandcijfers', kostenplaats: 'Kostenplaatsen', btw_verlegd: 'Btw verlegd / buitenland',
+  marge: 'Marge-berekening', kanalen: 'Verkoopkanalen', filament: 'Grondstoffen', veiling_kosten: 'Extra kosten veiling', bol_maandcijfers: 'Bol-maandcijfers', bol_koppel: 'Bol-facturen bij uitbetalingen', kostenplaats: 'Kostenplaatsen', btw_verlegd: 'Btw verlegd / buitenland',
   groepen: 'Groepen', grootboek: 'Grootboek', rekeningen: 'Bankrekeningen', facturen: 'Verkoopfacturen', artikelregels: 'Artikelregels',
   factuur_instellingen: 'Factuurinstellingen', controle_instellingen: 'Controle-instellingen', btw_instellingen: 'Btw-instellingen',
   bedrijfsgegevens: 'Bedrijfsgegevens', km_instellingen: 'Kilometerinstellingen', ritten: 'Ritten', voorraad: 'Voorraad',

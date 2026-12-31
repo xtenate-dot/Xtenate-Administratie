@@ -15,7 +15,7 @@ export const CLOUD_KOPIE = {
   xtenate_btw_instellingen: 'btw_instellingen', xtenate_bedrijfsgegevens: 'bedrijfsgegevens', xtenate_km_instellingen: 'km_instellingen',
   xtenate_ritten: 'ritten', xtenate_nxt_rit: 'ritten', xtenate_uren: 'uren', xtenate_nxt_uur: 'uren',
   xtenate_activa: 'activa', xtenate_nxt_activum: 'activa', xtenate_veiling: 'veiling',
-  xtenate_filament: 'filament', xtenate_filament_voor_cloud: 'filament', xtenate_kanalen: 'kanalen', xtenate_pakket: 'pakket', xtenate_eigen: 'eigen',
+  xtenate_filament: 'filament', xtenate_filament_voor_cloud: 'filament', xtenate_kanalen: 'kanalen', xtenate_pakket: 'pakket', xtenate_eigen: 'eigen', xtenate_bol_koppel: 'bol_koppel',
   xtenate_hnvi_datums: 'hnvi_datums', xtenate_hnvi_extra: 'hnvi_extra', xtenate_relatie_extra: 'relatie_extra',
   xtenate_kostenplaats: 'kostenplaats', xtenate_btw_verlegd: 'btw_verlegd', xtenate_bol_maand: 'bol_maandcijfers',
   xtenate_marge: 'marge', xtenate_veiling_kosten: 'veiling_kosten', xtenate_vergrendeld: 'vergrendeld',

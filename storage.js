@@ -4,7 +4,7 @@
 // verwijzen zonder dat we losse globale variabelen nodig hebben.
 
 // Fase 3A: Import Supabase client v2 (pending queue + RLS)
-import { logInstelling } from './logboek.js?v=20261231a';
+import { logInstelling } from './logboek.js?v=20261231b';
 import {
   loadBoekingenFromSupabase,
   loadHnviFromSupabase,
@@ -20,9 +20,9 @@ import {
   saveAppData,
   loadAppData,
   laatsteAppDataFout
-} from './supabase-client-v2.js?v=20261231a';
-import { zetEigenWaarden } from './helpers.js?v=20261231a';
-import { verwerkHerstelmarkering } from './herstelmarker.js?v=20261231a';
+} from './supabase-client-v2.js?v=20261231b';
+import { zetEigenWaarden } from './helpers.js?v=20261231b';
+import { verwerkHerstelmarkering } from './herstelmarker.js?v=20261231b';
 
 /**
  * Stuurt een los lijstje (groepen, facturen, tellers) naar de cloud zonder
@@ -142,6 +142,7 @@ function appDataWaarde(sleutel) {
   if (sleutel === 'kanalen') return state.KANALEN || undefined;
   if (sleutel === 'pakket') return state.PAKKET || undefined;
   if (sleutel === 'eigen') return state.EIGEN || undefined;
+  if (sleutel === 'bol_koppel') return state.BOL_KOPPEL;
   if (sleutel === 'hnvi_datums') return state.HNVI_DATUMS;
   if (sleutel === 'hnvi_extra') return state.HNVI_EXTRA;
   if (sleutel === 'relatie_extra') return state.RELATIE_EXTRA;
@@ -947,6 +948,13 @@ export function savePakket() {
   duwAppData('pakket', state.PAKKET);
 }
 
+// ─── BOL-UITBETALINGEN (welke Bol-factuur hoort bij welke bankboeking; zie boluitbetaling.js) ───
+state.BOL_KOPPEL = load('xtenate_bol_koppel', {});
+export function saveBolKoppel() {
+  save('xtenate_bol_koppel', state.BOL_KOPPEL);
+  duwAppData('bol_koppel', state.BOL_KOPPEL);
+}
+
 // ─── KANALEN (instellingen voor de kanaal-vergelijker) ─────────────────────
 // Alleen twee kleine lijstjes: welke omzetrekening bij welk verkoopkanaal hoort en welke
 // kostenboekingen (op naam) bij welk kanaal horen. Leest en schrijft verder niets in je boekingen.
@@ -1265,6 +1273,10 @@ export async function loadDataHybrid() {
           state.EIGEN = extra.eigen;
           save('xtenate_eigen', state.EIGEN);
           zetEigenWaarden(state.EIGEN);
+        }
+        if (extra.bol_koppel && typeof extra.bol_koppel === 'object') {
+          state.BOL_KOPPEL = extra.bol_koppel;
+          save('xtenate_bol_koppel', state.BOL_KOPPEL);
         }
         if (extra.pakket && typeof extra.pakket === 'object') {
           state.PAKKET = extra.pakket;

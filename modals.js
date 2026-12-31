@@ -1,6 +1,6 @@
 // modals.js — beheer-acties: Excel-import, cloud sync, API-sleutel, data wissen.
 
-import { renderHome } from './dashboard.js?v=20261231a';
+import { renderHome } from './dashboard.js?v=20261231b';
 
 // De omzetrekeningen. Deze stond eerder binnen `reader.onload`, maar wordt ook
 // door `bevestigImport` gebruikt — een andere functie, dus een ander bereik.
@@ -11,12 +11,12 @@ import {
   HIST_TX_DEFAULT, HOME_TOTALS, HOME_TOTALS_DEFAULT, MAAND_SALDOS, normaliseerVoorraad, save,
   saveCoversData, saveHnviData, pasHnviDatumsToe, pasHnviExtraToe, saveTxData, state, voegJaarcijfersToe, rekeningNamen
   , blokkeerVergrendeld
-} from './storage.js?v=20261231a';
-import { bevestig, meld } from './dialoog.js?v=20261231a';
-import { telAlles, wisAlles } from './wisalles.js?v=20261231a';
-import { maakHerstelpunt } from './herstelpunt.js?v=20261231a';
-import { isTxJaar, jaarVan } from './jaren.js?v=20261231a';
-import { addToPendingQueue, deleteFromSupabase, previewWisJaren, vervangBoekingenInSupabase, wisJarenInSupabase } from './supabase-client-v2.js?v=20261231a';
+} from './storage.js?v=20261231b';
+import { bevestig, meld } from './dialoog.js?v=20261231b';
+import { telAlles, wisAlles } from './wisalles.js?v=20261231b';
+import { maakHerstelpunt } from './herstelpunt.js?v=20261231b';
+import { isTxJaar, jaarVan } from './jaren.js?v=20261231b';
+import { addToPendingQueue, deleteFromSupabase, previewWisJaren, vervangBoekingenInSupabase, wisJarenInSupabase } from './supabase-client-v2.js?v=20261231b';
 
 // Leest het "Per Periode"-tabblad (indien aanwezig): een pivot-overzicht per grootboekrekening
 // met een kolom "Totaal" voor het hele boekjaar. Dit is de brontabel van de boekhouding zelf,
