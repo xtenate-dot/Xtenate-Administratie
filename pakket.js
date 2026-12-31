@@ -6,8 +6,8 @@
 // Eén order is één pakket: bij meerdere artikelen telt één keer het grootste pakket (hoogste
 // verzendtarief, bij gelijk tarief de duurste verpakking). Orders die Bol zelf verzendt (FBB) kosten niets.
 
-import { state, savePakket } from './storage.js?v=20261230g';
-import { leesMarge, verpakkingPrijs, GEEN_VERZENDING } from './marge.js?v=20261230g';
+import { state, savePakket } from './storage.js?v=20261231a';
+import { leesMarge, verpakkingPrijs, GEEN_VERZENDING } from './marge.js?v=20261231a';
 
 export const EIGEN_BEDRAG = '__eigen';
 export const STANDAARD_METHODE = 'Pakket';

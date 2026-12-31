@@ -1,7 +1,7 @@
 // invoer.js — bediening van de invoervensters en menu's: 'Meer acties', '+ Geavanceerde opties'
 // en 'Opslaan & nieuwe'. Alleen bediening; opslaan gebeurt door de bestaande functies.
 
-import { state } from './storage.js?v=20261230g';
+import { state } from './storage.js?v=20261231a';
 
 const el = id => document.getElementById(id);
 

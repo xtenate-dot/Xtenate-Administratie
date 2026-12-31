@@ -4,7 +4,7 @@
 // verwijzen zonder dat we losse globale variabelen nodig hebben.
 
 // Fase 3A: Import Supabase client v2 (pending queue + RLS)
-import { logInstelling } from './logboek.js?v=20261230g';
+import { logInstelling } from './logboek.js?v=20261231a';
 import {
   loadBoekingenFromSupabase,
   loadHnviFromSupabase,
@@ -20,9 +20,9 @@ import {
   saveAppData,
   loadAppData,
   laatsteAppDataFout
-} from './supabase-client-v2.js?v=20261230g';
-import { zetEigenWaarden } from './helpers.js?v=20261230g';
-import { verwerkHerstelmarkering } from './herstelmarker.js?v=20261230g';
+} from './supabase-client-v2.js?v=20261231a';
+import { zetEigenWaarden } from './helpers.js?v=20261231a';
+import { verwerkHerstelmarkering } from './herstelmarker.js?v=20261231a';
 
 /**
  * Stuurt een los lijstje (groepen, facturen, tellers) naar de cloud zonder

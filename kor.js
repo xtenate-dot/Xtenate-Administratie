@@ -13,13 +13,13 @@
 // Twee standen: `omzet` (na retouren, de hoofdstand) en `omzetVoor` (vóór retouren, de waarschuwing).
 // Welke omzet precies meetelt (buitenland, bedrijfsmiddelen, retouren) bepaalt de Belastingdienst.
 
-import { state } from './storage.js?v=20261230g';
-import { esc, fmt, gbCode, isInkomst, isOmzet, isUitgave, MND_KORT } from './helpers.js?v=20261230g';
-import { hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261230g';
-import { kanaalInstellingen } from './kanalen.js?v=20261230g';
-import { leesBolFacturen } from './bol-facturen.js?v=20261230g';
-import { leesBestellingen, leesRetouren } from './bol.js?v=20261230g';
-import { txVanJaar, vandaagIso } from './jaren.js?v=20261230g';
+import { state } from './storage.js?v=20261231a';
+import { esc, fmt, gbCode, isInkomst, isOmzet, isUitgave, MND_KORT } from './helpers.js?v=20261231a';
+import { hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20261231a';
+import { kanaalInstellingen } from './kanalen.js?v=20261231a';
+import { leesBolFacturen } from './bol-facturen.js?v=20261231a';
+import { leesBestellingen, leesRetouren } from './bol.js?v=20261231a';
+import { txVanJaar, vandaagIso } from './jaren.js?v=20261231a';
 
 export const KOR_GRENS = 20000;
 

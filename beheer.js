@@ -5,19 +5,19 @@
 // ongewijzigd: elke tegel roept dezelfde globale functie aan als het
 // zijbalk-item, dus er verandert niets aan wat ze doen.
 
-import { eigenInstellingenBlok } from './eigen.js?v=20261230g';
-import { herstelpuntenBlok } from './herstelpunt.js?v=20261230g';
-import { logLijst, soortLabel, actieLabel } from './logboek.js?v=20261230g';
-import { haalCloudLogboek, controleerCloudLogboek, cloudStatus } from './logboek-cloud.js?v=20261230g';
-import { cloudBackupBlok } from './cloudbackup.js?v=20261230g';
-import { draaiControles } from './controle.js?v=20261230g';
-import { esc } from './helpers.js?v=20261230g';
-import { aiInstellingenBlok } from './ai.js?v=20261230g';
-import { saveVoorraadInstellingen, standaardMinVoorraad, saveControleInstellingen, CONTROLE_INSTELLINGEN, saveBtwInstellingen, BTW_INSTELLINGEN, saveBedrijfsgegevens, BEDRIJFSGEGEVENS, saveKmInstellingen, KM_INSTELLINGEN, saveFactuurInstellingen, FACTUUR_INSTELLINGEN, appDataStatus, state, zetPeriodeVergrendeld, rekeningenLijst, bankKoppelingDagenTotVerval } from './storage.js?v=20261230g';
-import { werkBankKoppelingRekBijInSupabase } from './supabase-client-v2.js?v=20261230g';
-import { hertekenHuidigePagina } from './ui.js?v=20261230g';
-import { getPendingItems } from './supabase-client-v2.js?v=20261230g';
-import { syncNu } from './autosync.js?v=20261230g';
+import { eigenInstellingenBlok } from './eigen.js?v=20261231a';
+import { herstelpuntenBlok } from './herstelpunt.js?v=20261231a';
+import { logLijst, soortLabel, actieLabel } from './logboek.js?v=20261231a';
+import { haalCloudLogboek, controleerCloudLogboek, cloudStatus } from './logboek-cloud.js?v=20261231a';
+import { cloudBackupBlok } from './cloudbackup.js?v=20261231a';
+import { draaiControles } from './controle.js?v=20261231a';
+import { esc } from './helpers.js?v=20261231a';
+import { aiInstellingenBlok } from './ai.js?v=20261231a';
+import { saveVoorraadInstellingen, standaardMinVoorraad, saveControleInstellingen, CONTROLE_INSTELLINGEN, saveBtwInstellingen, BTW_INSTELLINGEN, saveBedrijfsgegevens, BEDRIJFSGEGEVENS, saveKmInstellingen, KM_INSTELLINGEN, saveFactuurInstellingen, FACTUUR_INSTELLINGEN, appDataStatus, state, zetPeriodeVergrendeld, rekeningenLijst, bankKoppelingDagenTotVerval } from './storage.js?v=20261231a';
+import { werkBankKoppelingRekBijInSupabase } from './supabase-client-v2.js?v=20261231a';
+import { hertekenHuidigePagina } from './ui.js?v=20261231a';
+import { getPendingItems } from './supabase-client-v2.js?v=20261231a';
+import { syncNu } from './autosync.js?v=20261231a';
 
 const el = id => document.getElementById(id);
 

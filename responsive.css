@@ -701,6 +701,8 @@ html, body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transpare
   body { -webkit-text-size-adjust: 100%; }
   .topbar { height: calc(var(--topbar-height) + env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px); }
   .sidebar { padding-top: calc(var(--spacing-4) + env(safe-area-inset-top, 0px)); }
+  /* Het menu eindigt boven de tabbalk, anders vallen Controle en Beheer erachter (100vh is op iPhone bovendien te hoog). */
+  .sidebar { height: auto; bottom: calc(55px + env(safe-area-inset-bottom, 0px)); overscroll-behavior: contain; }
   .page-wrap { padding-bottom: calc(var(--spacing-7) + 64px + env(safe-area-inset-bottom, 0px)); }
 }
 

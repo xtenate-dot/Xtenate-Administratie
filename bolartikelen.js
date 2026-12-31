@@ -3,18 +3,18 @@
 // heeft verkocht, naast wat jij als verkocht hebt vastgelegd. Zo zie je eerst of de cijfers kloppen
 // voordat iets automatisch wordt bijgewerkt.
 
-import { blokkeerJaar } from './storage.js?v=20261230g';
-import { state, saveCoversData } from './storage.js?v=20261230g';
-import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261230g';
-import { legVast } from './voorraadlog.js?v=20261230g';
-import { leesBestellingen } from './bol.js?v=20261230g';
-import { esc } from './helpers.js?v=20261230g';
-import { lopendJaar } from './jaren.js?v=20261230g';
-import { vraagAi, leesJson, zorgVoorAi, AiFout } from './ai.js?v=20261230g';
-import { bolVerkoopResultaat, voorraadNaVerwerken } from './bolwinst.js?v=20261230g';
-import { pakketAandeel } from './pakket.js?v=20261230g';
-import { bankPrijzenNu, inkoopprijsVan } from './voorraadwaarde.js?v=20261230g';
-import { fmt } from './helpers.js?v=20261230g';
+import { blokkeerJaar } from './storage.js?v=20261231a';
+import { state, saveCoversData } from './storage.js?v=20261231a';
+import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261231a';
+import { legVast } from './voorraadlog.js?v=20261231a';
+import { leesBestellingen } from './bol.js?v=20261231a';
+import { esc } from './helpers.js?v=20261231a';
+import { lopendJaar } from './jaren.js?v=20261231a';
+import { vraagAi, leesJson, zorgVoorAi, AiFout } from './ai.js?v=20261231a';
+import { bolVerkoopResultaat, voorraadNaVerwerken } from './bolwinst.js?v=20261231a';
+import { pakketAandeel } from './pakket.js?v=20261231a';
+import { bankPrijzenNu, inkoopprijsVan } from './voorraadwaarde.js?v=20261231a';
+import { fmt } from './helpers.js?v=20261231a';
 
 export const eansVan = a => (Array.isArray(a.ean) ? a.ean : a.ean ? [a.ean] : []).map(String);
 

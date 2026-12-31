@@ -1,17 +1,17 @@
 // hnvi.js — HNVI/Xtenate voorraadbeheer, inclusief AI-factuurimport.
 
-import { blokkeerVergrendeld } from './storage.js?v=20261230g';
-import { bedragUit, ddmm, esc, fmt, leegVlak } from './helpers.js?v=20261230g';
-import { maakSorteerbaar } from './tables.js?v=20261230g';
-import { vraagAi, leesJson, bestandBlok, zorgVoorAi } from './ai.js?v=20261230g';
-import { saveHnviData, state } from './storage.js?v=20261230g';
+import { blokkeerVergrendeld } from './storage.js?v=20261231a';
+import { bedragUit, ddmm, esc, fmt, leegVlak } from './helpers.js?v=20261231a';
+import { maakSorteerbaar } from './tables.js?v=20261231a';
+import { vraagAi, leesJson, bestandBlok, zorgVoorAi } from './ai.js?v=20261231a';
+import { saveHnviData, state } from './storage.js?v=20261231a';
 
 /** Globaal boekjaar vertaald naar het hnvi-filter: 'all' betekent hier ''. */
 const hnviJaar = () => (state.huidigJaar === 'all' ? '' : (state.huidigJaar || ''));
-import { splitsLoten, lotAantal, lotVerkochtStuks } from './hnvilot.js?v=20261230g';
-import { saveHnviToSupabase, deleteFromSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261230g';
-import { downloadModelPdf } from './pdf.js?v=20261230g';
-import { renderVeilingVergelijk } from './hnvi-veilingen.js?v=20261230g';
+import { splitsLoten, lotAantal, lotVerkochtStuks } from './hnvilot.js?v=20261231a';
+import { saveHnviToSupabase, deleteFromSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20261231a';
+import { downloadModelPdf } from './pdf.js?v=20261231a';
+import { renderVeilingVergelijk } from './hnvi-veilingen.js?v=20261231a';
 
 /** De loten zoals ze nu op het scherm staan: status- en jaarfilter meegenomen. */
 function zichtbareLoten() {

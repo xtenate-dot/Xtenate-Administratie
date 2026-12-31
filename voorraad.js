@@ -1,24 +1,24 @@
 // voorraad.js — Voorraad: kerncijfers, groepen per tab en voorraad per jaar.
 
-import { blokkeerVergrendeld, blokkeerJaar, geraakteSlotJaren, slotJarenVan } from './storage.js?v=20261230g';
-import { inkoopTotalen, esc, fmt, gbCode } from './helpers.js?v=20261230g';
-import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261230g';
+import { blokkeerVergrendeld, blokkeerJaar, geraakteSlotJaren, slotJarenVan } from './storage.js?v=20261231a';
+import { inkoopTotalen, esc, fmt, gbCode } from './helpers.js?v=20261231a';
+import { REDENEN, legVast, logVan, verschilTekst, datumTekst } from './voorraadlog.js?v=20261231a';
 import {
   standaardMinVoorraad, groepId, groepNaam, saveCoversData, saveGroepen, standaardGroep, state,
   grootboekNamen
-} from './storage.js?v=20261230g';
-import { maakSorteerbaar } from './tables.js?v=20261230g';
-import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad, inkoopprijzenUitBank, RETOUR_VANAF } from './belasting.js?v=20261230g';
+} from './storage.js?v=20261231a';
+import { maakSorteerbaar } from './tables.js?v=20261231a';
+import { factorVan, heeftHandmatigePrijs, isHandelsvoorraad, inkoopprijzenUitBank, RETOUR_VANAF } from './belasting.js?v=20261231a';
 import {
   bankPrijzenNu, inkoopprijsVan as _inkoopprijsVan, verkoopprijsVan,
   inkoopwaardeVan as _inkoopwaardeVan, verkoopwaardeVan as _verkoopwaardeVan,
   margeVan as _margeVan, omzetVan as _omzetVan, totalenVan
-} from './voorraadwaarde.js?v=20261230g';
-import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261230g';
-import { downloadModelPdf } from './pdf.js?v=20261230g';
-import { lopendJaar } from './jaren.js?v=20261230g';
-import { losseInkoopBetalingen, koppelInkoopAanArtikel, inkopenVan } from './artikelregels.js?v=20261230g';
-import { meld } from './dialoog.js?v=20261230g';
+} from './voorraadwaarde.js?v=20261231a';
+import { saveCoverToSupabase, deleteFromSupabase, addToPendingQueue, syncAllesNaarSupabase } from './supabase-client-v2.js?v=20261231a';
+import { downloadModelPdf } from './pdf.js?v=20261231a';
+import { lopendJaar } from './jaren.js?v=20261231a';
+import { losseInkoopBetalingen, koppelInkoopAanArtikel, inkopenVan } from './artikelregels.js?v=20261231a';
+import { meld } from './dialoog.js?v=20261231a';
 
 const el = id => document.getElementById(id);
 
