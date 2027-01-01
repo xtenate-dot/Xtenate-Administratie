@@ -4,7 +4,7 @@
 // verwijzen zonder dat we losse globale variabelen nodig hebben.
 
 // Fase 3A: Import Supabase client v2 (pending queue + RLS)
-import { logInstelling } from './logboek.js?v=20270101a';
+import { logInstelling } from './logboek.js?v=20270101b';
 import {
   loadBoekingenFromSupabase,
   loadHnviFromSupabase,
@@ -20,9 +20,9 @@ import {
   saveAppData,
   loadAppData,
   laatsteAppDataFout
-} from './supabase-client-v2.js?v=20270101a';
-import { zetEigenWaarden } from './helpers.js?v=20270101a';
-import { verwerkHerstelmarkering } from './herstelmarker.js?v=20270101a';
+} from './supabase-client-v2.js?v=20270101b';
+import { zetEigenWaarden } from './helpers.js?v=20270101b';
+import { verwerkHerstelmarkering } from './herstelmarker.js?v=20270101b';
 
 /**
  * Stuurt een los lijstje (groepen, facturen, tellers) naar de cloud zonder
@@ -173,7 +173,7 @@ export const state = {
   editFactuurId: null,
   nxtCover: 100,
   nxtHnvi: 10,
-  huidigJaar: '2026',
+  huidigJaar: String(Math.max(2026, Number(new Date().toLocaleDateString('sv-SE').slice(0, 4)))),
   editTxId: null,
   editCoverId: null,
   hnviSellId: null,

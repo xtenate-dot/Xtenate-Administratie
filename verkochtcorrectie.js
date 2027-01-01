@@ -2,21 +2,21 @@
 // in één keer recht te trekken (bijv. oudere Bol-orders die de Bol-API niet meer teruggeeft).
 // Er verandert niets zonder jouw bevestiging, en alleen de artikelen die je aanpast.
 
-import { blokkeerJaar } from './storage.js?v=20270101a';
-import { state, saveCoversData } from './storage.js?v=20270101a';
-import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20270101a';
-import { legVast } from './voorraadlog.js?v=20270101a';
-import { leesBestellingen } from './bol.js?v=20270101a';
-import { bolPerEan, eansVan } from './bolartikelen.js?v=20270101a';
-import { esc } from './helpers.js?v=20270101a';
-import { lopendJaar } from './jaren.js?v=20270101a';
-import { toonVenster, sluitArtikelVenster } from './artikelregels.js?v=20270101a';
+import { blokkeerJaar } from './storage.js?v=20270101b';
+import { state, saveCoversData } from './storage.js?v=20270101b';
+import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20270101b';
+import { legVast } from './voorraadlog.js?v=20270101b';
+import { leesBestellingen } from './bol.js?v=20270101b';
+import { bolPerEan, eansVan } from './bolartikelen.js?v=20270101b';
+import { esc, oudAantal, OUDE_VELDEN_JAAR } from './helpers.js?v=20270101b';
+import { lopendJaar } from './jaren.js?v=20270101b';
+import { toonVenster, sluitArtikelVenster } from './artikelregels.js?v=20270101b';
 
 const el = id => document.getElementById(id);
 const heel = v => { const s = String(v ?? '').trim(); if (s === '') return null; const n = Number(s.replace(',', '.')); return Number.isInteger(n) && n >= 0 ? n : NaN; };
 
 /** Wat er nu als verkocht staat in het jaar (zelfde bron als de Voorraad-pagina). */
-export const verkochtNu = (a, jaar = String(lopendJaar())) => Number(a.jaren?.[jaar]?.verkocht ?? a.verkoop) || 0;
+export const verkochtNu = (a, jaar = String(lopendJaar())) => Number(a.jaren?.[jaar]?.verkocht ?? oudAantal(a, jaar, 'verkoop')) || 0;
 
 /** Bol-stuks van dit jaar per artikel (som over de gekoppelde EAN's). Null als er geen koppeling is. */
 export function bolStuksPerArtikel(covers, bestellingen, jaar = String(lopendJaar())) {
@@ -48,8 +48,8 @@ export function pasVerkochtToe(wijzigingen, { voorraadMee = false, bolPerEanMap 
       const nieuwJaar = { ...oud, verkocht: w.nieuw };
       if (oud.eind != null && oud.eind !== '') nieuwJaar.eind = Number(oud.eind) - delta;
       a.jaren = { ...(a.jaren || {}), [jaar]: nieuwJaar };
-      if (String(a.verkoop ?? '') === String(verkochtOud)) a.verkoop = w.nieuw;
-      if (jaar === String(lopendJaar())) a.omzet2026 = w.nieuw;
+      if (jaar === OUDE_VELDEN_JAAR && String(a.verkoop ?? '') === String(verkochtOud)) a.verkoop = w.nieuw;
+      if (jaar === OUDE_VELDEN_JAAR) a.omzet2026 = w.nieuw;
       if (voorraadMee) {
         const van = Number(a.voorraad) || 0;
         a.voorraad = Math.max(0, van - delta);

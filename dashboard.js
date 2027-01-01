@@ -1,22 +1,22 @@
 // dashboard.js — Home: het financiële dashboard.
 
-import { alpha, baseOpts, charts, cssVar, dc, donutMidden, lijn, lijnGloed, palette, staaf } from './charts.js?v=20270101a';
+import { alpha, baseOpts, charts, cssVar, dc, donutMidden, lijn, lijnGloed, palette, staaf } from './charts.js?v=20270101b';
 import {
   BEGINSALDO_2026, calcIB, ddmm, esc, fmt, fmtKort, isInkomst, isKostenBoeking, isKostenTerugbetaling, isOmzet, isUitgave,
   maandLabel, rekBadge, saldoDelta, typeBadge, weergaveNaam
-} from './helpers.js?v=20270101a';
-import { HOME_TOTALS, MAAND_SALDOS, state, grootboekNamen, rekeningNamen, bankKoppelingDagenTotVerval } from './storage.js?v=20270101a';
-import { bankPrijzenNu, inkoopwaardeVan } from './voorraadwaarde.js?v=20270101a';
-import { draaiControles } from './controle.js?v=20270101a';
-import { aangifteModel, ibOver } from './belasting.js?v=20270101a';
-import { splitsLoten } from './hnvilot.js?v=20270101a';
-import { dagenSindsCloudBackup } from './cloudbackup.js?v=20270101a';
-import { factuurSamenvatting } from './facturen.js?v=20270101a';
-import { korStatus, bijKorVernieuwd } from './kor.js?v=20270101a';
-import { maakSorteerbaar } from './tables.js?v=20270101a';
-import { hertekenHuidigePagina } from './ui.js?v=20270101a';
-import { txVanJaar, lopendJaar, isTxJaar, banksaldoTot } from './jaren.js?v=20270101a';
-import { tarievenVoor } from './tarieven.js?v=20270101a';
+} from './helpers.js?v=20270101b';
+import { HOME_TOTALS, MAAND_SALDOS, state, grootboekNamen, rekeningNamen, bankKoppelingDagenTotVerval } from './storage.js?v=20270101b';
+import { bankPrijzenNu, inkoopwaardeVan } from './voorraadwaarde.js?v=20270101b';
+import { draaiControles } from './controle.js?v=20270101b';
+import { aangifteModel, ibOver } from './belasting.js?v=20270101b';
+import { splitsLoten } from './hnvilot.js?v=20270101b';
+import { dagenSindsCloudBackup } from './cloudbackup.js?v=20270101b';
+import { factuurSamenvatting } from './facturen.js?v=20270101b';
+import { korStatus, bijKorVernieuwd } from './kor.js?v=20270101b';
+import { maakSorteerbaar } from './tables.js?v=20270101b';
+import { hertekenHuidigePagina } from './ui.js?v=20270101b';
+import { txVanJaar, lopendJaar, isTxJaar, banksaldoTot } from './jaren.js?v=20270101b';
+import { tarievenVoor } from './tarieven.js?v=20270101b';
 
 
 export function wisselJaar() {

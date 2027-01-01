@@ -11,11 +11,11 @@
 // Een vergeten bankboeking is hier onzichtbaar (hij ontbreekt aan beide kanten). Daarom staat ernaast bankControle():
 // het echte saldo van het afschrift tegenover het saldo uit de boekingen.
 
-import { state, BTW_INSTELLINGEN, saveBtwInstellingen, grootboekNamen } from './storage.js?v=20270101a';
-import { fmt, gbCode, isInkomst, isOmzet, isPriveBetaaldeKost, isUitgave, saldoDelta } from './helpers.js?v=20270101a';
-import { HOOFDREKENING, banksaldoTot, txVanJaar } from './jaren.js?v=20270101a';
-import { aangifteModel, aftrekbaarBedrag, aftrekPercentages, gemiddeldeVergelijking, inkoopOverzicht, isKostenpost } from './belasting.js?v=20270101a';
-import { activaLijst } from './activa.js?v=20270101a';
+import { state, BTW_INSTELLINGEN, saveBtwInstellingen, grootboekNamen } from './storage.js?v=20270101b';
+import { fmt, gbCode, isInkomst, isOmzet, isPriveBetaaldeKost, isUitgave, saldoDelta } from './helpers.js?v=20270101b';
+import { HOOFDREKENING, banksaldoTot, txVanJaar } from './jaren.js?v=20270101b';
+import { aangifteModel, aftrekbaarBedrag, aftrekPercentages, gemiddeldeVergelijking, inkoopOverzicht, isKostenpost } from './belasting.js?v=20270101b';
+import { activaLijst } from './activa.js?v=20270101b';
 
 const num = n => Number(n) || 0;
 const r2 = n => Math.round(num(n) * 100) / 100 || 0;

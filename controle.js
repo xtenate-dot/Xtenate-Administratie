@@ -8,15 +8,15 @@
 //   'gb:<nr>'  -> die grootboekrekening
 //   'pagina:<naam>' -> die pagina
 
-import { BEGINSALDO_2026, esc, fmt, isPriveBetaaldeKost, teltBij, weergaveNaam } from './helpers.js?v=20270101a';
-import { txVanJaar, isTxJaar, banksaldoTot, lopendJaar } from './jaren.js?v=20270101a';
-import { MAAND_SALDOS, state, grootboekNamen, rekeningNamen } from './storage.js?v=20270101a';
-import { renderAiControle } from './aicontrole.js?v=20270101a';
-import { DREMPEL, vindDuplicaten } from './duplicaten.js?v=20270101a';
+import { BEGINSALDO_2026, esc, fmt, isPriveBetaaldeKost, teltBij, weergaveNaam, oudAantal } from './helpers.js?v=20270101b';
+import { txVanJaar, isTxJaar, banksaldoTot, lopendJaar } from './jaren.js?v=20270101b';
+import { MAAND_SALDOS, state, grootboekNamen, rekeningNamen } from './storage.js?v=20270101b';
+import { renderAiControle } from './aicontrole.js?v=20270101b';
+import { DREMPEL, vindDuplicaten } from './duplicaten.js?v=20270101b';
 import {
   REDEN_LABEL, aantalVerborgen, herstelAlles, herstelControle, herstelMelding,
   isControleUit, isVerborgen, verbergMelding, verborgenOverzicht, zetControleUit
-} from './negeren.js?v=20270101a';
+} from './negeren.js?v=20270101b';
 
 const el = id => document.getElementById(id);
 const HOOFDREKENING = '1010';
@@ -306,7 +306,7 @@ function controlesVoorraad() {
     artikelen.map(c => {
       // Alleen cijfers van het lopende jaar; een artikel zonder regel dit jaar (bijv. uit het assortiment) valt erbuiten.
       const jr = c.jaren?.[lopendJaar()];
-      const ink = Number(jr ? jr.inkoop : c.inkoop) || 0, vk = Number(jr ? jr.verkocht : c.verkoop) || 0, ret = Number(jr?.retour) || 0;
+      const ink = Number(jr ? jr.inkoop : oudAantal(c, lopendJaar(), 'inkoop')) || 0, vk = Number(jr ? jr.verkocht : oudAantal(c, lopendJaar(), 'verkoop')) || 0, ret = Number(jr?.retour) || 0;
       const vrd = Number(c.voorraad) || 0;
       if (c.jaren && !jr) return null;
       if (!(ink > 0 || vk > 0)) return null;

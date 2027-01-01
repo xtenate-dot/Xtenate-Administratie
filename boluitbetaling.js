@@ -8,10 +8,10 @@
 // De cijfers van de factuur worden bij het koppelen meebewaard, zodat het overzicht ook klopt als de facturen
 // niet geladen zijn.
 
-import { state, saveBolKoppel, blokkeerVergrendeld, jaarIsVergrendeld } from './storage.js?v=20270101a';
-import { esc, fmt, gbCode, isInkomst, isOmzet, isUitgave, MND_KORT } from './helpers.js?v=20270101a';
-import { leesBolFacturen } from './bol-facturen.js?v=20270101a';
-import { aangifteModel } from './belasting.js?v=20270101a';
+import { state, saveBolKoppel, blokkeerVergrendeld, jaarIsVergrendeld } from './storage.js?v=20270101b';
+import { esc, fmt, gbCode, isInkomst, isOmzet, isUitgave, MND_KORT } from './helpers.js?v=20270101b';
+import { leesBolFacturen } from './bol-facturen.js?v=20270101b';
+import { aangifteModel } from './belasting.js?v=20270101b';
 
 /** Eerdere jaren blijven zoals ze zijn. */
 export const KOPPEL_VANAF = '2026-01-01';

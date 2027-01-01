@@ -7,7 +7,7 @@
 // bewerkformulier en een pdf per factuur. Nog geen koppeling met boekingen en
 // geen automatische betaalstatus — dat is een latere fase.
 
-import { blokkeerVergrendeld } from './storage.js?v=20270101a';
+import { blokkeerVergrendeld } from './storage.js?v=20270101b';
 import {
   vandaagISO, plusDagen, dagenTussen, standaardTermijn,
   voegFactuurToe, vindFactuur, werkFactuurBij, verwijderFactuur,
@@ -15,17 +15,17 @@ import {
   facturenVan, openstaandSaldo, factuurnummerInGebruik, factuurnummerVervallen, nummerSleutel, dubbeleFactuurnummers, volgendFactuurnummer,
   vindBoeking, koppelBetaling, ontkoppelBetaling,
   ouderdomsanalyse, OUDERDOM_VOLGORDE
-} from './facturen.js?v=20270101a';
-import { esc, fmt, ddmm, bedragUit, leegVlak, isInkomst, isUitgave, weergaveNaam } from './helpers.js?v=20270101a';
-import { downloadModelPdf } from './pdf.js?v=20270101a';
-import { printOpgeslagenFactuur } from './factuurmaker.js?v=20270101a';
-import { state, grootboekNamen, grootboekOptgroepen, BEDRIJFSGEGEVENS, uitAdministratie } from './storage.js?v=20270101a';
-import { zoekBoekingen } from './search.js?v=20270101a';
-import { openSplitsen } from './splitsen.js?v=20270101a';
-import { vindRelatieOpNaam, vindRelatie, zoekRelaties, maakRelatie, hernoemRelatie, voegRelatiesSamen, herlaadRelaties, bewaarRelatieAdres, relatieNummer, zorgRelatienummer } from './relaties.js?v=20270101a';
-import { maakHerinnering } from './herinnering.js?v=20270101a';
-import { bijlagenVan, voegBonnetjeToe, bonnetjesBeschikbaar } from './bonnetjes.js?v=20270101a';
-import { kiesFactuurUpload, resetFactuurUpload, wachtendFactuurBestand, toonBestaandeBijlage, kiesMeerdereFacturen, overslaanFactuur, leegRij, rij, zetRijUi, volgendeInRij } from './factuurupload.js?v=20270101a';
+} from './facturen.js?v=20270101b';
+import { esc, fmt, ddmm, bedragUit, leegVlak, isInkomst, isUitgave, weergaveNaam } from './helpers.js?v=20270101b';
+import { downloadModelPdf } from './pdf.js?v=20270101b';
+import { printOpgeslagenFactuur } from './factuurmaker.js?v=20270101b';
+import { state, grootboekNamen, grootboekOptgroepen, BEDRIJFSGEGEVENS, uitAdministratie } from './storage.js?v=20270101b';
+import { zoekBoekingen } from './search.js?v=20270101b';
+import { openSplitsen } from './splitsen.js?v=20270101b';
+import { vindRelatieOpNaam, vindRelatie, zoekRelaties, maakRelatie, hernoemRelatie, voegRelatiesSamen, herlaadRelaties, bewaarRelatieAdres, relatieNummer, zorgRelatienummer } from './relaties.js?v=20270101b';
+import { maakHerinnering } from './herinnering.js?v=20270101b';
+import { bijlagenVan, voegBonnetjeToe, bonnetjesBeschikbaar } from './bonnetjes.js?v=20270101b';
+import { kiesFactuurUpload, resetFactuurUpload, wachtendFactuurBestand, toonBestaandeBijlage, kiesMeerdereFacturen, overslaanFactuur, leegRij, rij, zetRijUi, volgendeInRij } from './factuurupload.js?v=20270101b';
 export { kiesFactuurUpload, kiesMeerdereFacturen, overslaanFactuur };
 
 const el = id => document.getElementById(id);

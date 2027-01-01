@@ -8,23 +8,23 @@
 // nodig is. Alle gebruikte functies zijn alleen-lezend; deze module wijzigt
 // nooit data.
 
-import { draaiControles } from './controle.js?v=20270101a';
-import { factuurSamenvatting } from './facturen.js?v=20270101a';
-import { esc, fmt } from './helpers.js?v=20270101a';
-import { filamentOnderMinimum } from './filament.js?v=20270101a';
-import { standaardMinVoorraad, state, bedrijfsNaam } from './storage.js?v=20270101a';
-import { telInbox } from './bankinbox.js?v=20270101a';
-import { onverwerkteInkoop } from './artikelregels.js?v=20270101a';
-import { nogTeVerwerken } from './bolartikelen.js?v=20270101a';
-import { leesBestellingen } from './bol.js?v=20270101a';
-import { berekenJaarMetrics, berekenBanksaldo, vorigJaarMetrics, berekenVoorraad, kpi, kpiTrend } from './dashboard.js?v=20270101a';
-import { txVanJaar, lopendJaar } from './jaren.js?v=20270101a';
-import { charts, cssVar, dc, baseOpts, lijn } from './charts.js?v=20270101a';
-import { korStatus, korExtraRegel, korKaartPlek } from './kor.js?v=20270101a';
-import { leesBolFacturen, perMaand } from './bol-facturen.js?v=20270101a';
-import { backupHerinnering, verbergBackupHerinnering } from './backupstatus.js?v=20270101a';
-import { totaalBonnetjes } from './bonnetjes.js?v=20270101a';
-import { fmtKort, isInkomst, isOmzet, ddmm, weergaveNaam } from './helpers.js?v=20270101a';
+import { draaiControles } from './controle.js?v=20270101b';
+import { factuurSamenvatting } from './facturen.js?v=20270101b';
+import { esc, fmt } from './helpers.js?v=20270101b';
+import { filamentOnderMinimum } from './filament.js?v=20270101b';
+import { standaardMinVoorraad, state, bedrijfsNaam } from './storage.js?v=20270101b';
+import { telInbox } from './bankinbox.js?v=20270101b';
+import { onverwerkteInkoop } from './artikelregels.js?v=20270101b';
+import { nogTeVerwerken } from './bolartikelen.js?v=20270101b';
+import { leesBestellingen } from './bol.js?v=20270101b';
+import { berekenJaarMetrics, berekenBanksaldo, vorigJaarMetrics, berekenVoorraad, kpi, kpiTrend } from './dashboard.js?v=20270101b';
+import { txVanJaar, lopendJaar } from './jaren.js?v=20270101b';
+import { charts, cssVar, dc, baseOpts, lijn } from './charts.js?v=20270101b';
+import { korStatus, korExtraRegel, korKaartPlek } from './kor.js?v=20270101b';
+import { leesBolFacturen, perMaand } from './bol-facturen.js?v=20270101b';
+import { backupHerinnering, verbergBackupHerinnering } from './backupstatus.js?v=20270101b';
+import { totaalBonnetjes } from './bonnetjes.js?v=20270101b';
+import { fmtKort, isInkomst, isOmzet, ddmm, weergaveNaam } from './helpers.js?v=20270101b';
 
 const el = id => document.getElementById(id);
 
@@ -398,7 +398,7 @@ export function backupKaart(nu = new Date()) {
 window.verbergBackupMelding = () => { verbergBackupHerinnering(); renderPortaal(); };
 window.downloadBackupVanHome = async () => {
   try {
-    const { exporteerNaarExcel } = await import('./export.js?v=20270101a');
+    const { exporteerNaarExcel } = await import('./export.js?v=20270101b');
     exporteerNaarExcel(homeJaar());   // noteert zelf de datum van de download
   } catch (e) {
     console.error('Reservekopie downloaden mislukt:', e);

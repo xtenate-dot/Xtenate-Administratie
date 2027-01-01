@@ -248,3 +248,7 @@ export function bedragUit(id, standaard = 0) {
   const n = parseFloat(String(veld.value).trim().replace(/\s/g, '').replace(',', '.'));
   return isNaN(n) ? standaard : n;
 }
+
+/** De losse velden inkoop, verkoop en omzet2026 op een artikel zijn de cijfers van dit jaar en gelden voor geen ander jaar. */
+export const OUDE_VELDEN_JAAR = '2026';
+export const oudAantal = (art, jaar, veld) => (String(jaar) === OUDE_VELDEN_JAAR ? art?.[veld] : undefined);

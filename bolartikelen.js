@@ -3,18 +3,18 @@
 // heeft verkocht, naast wat jij als verkocht hebt vastgelegd. Zo zie je eerst of de cijfers kloppen
 // voordat iets automatisch wordt bijgewerkt.
 
-import { blokkeerJaar } from './storage.js?v=20270101a';
-import { state, saveCoversData } from './storage.js?v=20270101a';
-import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20270101a';
-import { legVast } from './voorraadlog.js?v=20270101a';
-import { leesBestellingen } from './bol.js?v=20270101a';
-import { esc } from './helpers.js?v=20270101a';
-import { lopendJaar } from './jaren.js?v=20270101a';
-import { vraagAi, leesJson, zorgVoorAi, AiFout } from './ai.js?v=20270101a';
-import { bolVerkoopResultaat, voorraadNaVerwerken } from './bolwinst.js?v=20270101a';
-import { pakketAandeel } from './pakket.js?v=20270101a';
-import { bankPrijzenNu, inkoopprijsVan } from './voorraadwaarde.js?v=20270101a';
-import { fmt } from './helpers.js?v=20270101a';
+import { blokkeerJaar } from './storage.js?v=20270101b';
+import { state, saveCoversData } from './storage.js?v=20270101b';
+import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20270101b';
+import { legVast } from './voorraadlog.js?v=20270101b';
+import { leesBestellingen } from './bol.js?v=20270101b';
+import { esc, oudAantal, OUDE_VELDEN_JAAR } from './helpers.js?v=20270101b';
+import { lopendJaar } from './jaren.js?v=20270101b';
+import { vraagAi, leesJson, zorgVoorAi, AiFout } from './ai.js?v=20270101b';
+import { bolVerkoopResultaat, voorraadNaVerwerken } from './bolwinst.js?v=20270101b';
+import { pakketAandeel } from './pakket.js?v=20270101b';
+import { bankPrijzenNu, inkoopprijsVan } from './voorraadwaarde.js?v=20270101b';
+import { fmt } from './helpers.js?v=20270101b';
 
 export const eansVan = a => (Array.isArray(a.ean) ? a.ean : a.ean ? [a.ean] : []).map(String);
 
@@ -258,7 +258,7 @@ export function bolArtikelenHtml(bestellingen) {
   for (const e of perEan) { const a = eigenaar.get(e.ean); if (a) som.set(a.id, (som.get(a.id) || 0) + e.jaar); }
   const vergelijk = [...som.entries()].map(([id, bol]) => {
     const a = covers.find(x => String(x.id) === String(id));
-    const eigen = Number(a?.jaren?.[jaar]?.verkocht ?? a?.verkoop) || 0;
+    const eigen = Number(a?.jaren?.[jaar]?.verkocht ?? oudAantal(a, jaar, 'verkoop')) || 0;
     const verschil = bol - eigen;
     return `<tr><td>${esc(a.artikel)}</td><td style="text-align:right">${bol}</td><td style="text-align:right">${eigen}</td>
       <td style="text-align:right" class="${verschil ? 'neg' : ''}">${verschil > 0 ? '+' : ''}${verschil}</td></tr>`;
@@ -313,7 +313,7 @@ function koppelKern(a, ean, bolStuks, jaar) {
   if (huidig.includes(ean)) return false;
   // Beginstand: wat jij al als verkocht hebt vastgelegd, telt als verwerkt (maximaal het aantal Bol-stuks).
   // Zo worden verkopen die je al zelf had bijgewerkt niet nog eens afgetrokken.
-  const eigen = Number(a.jaren?.[jaar]?.verkocht ?? a.verkoop) || 0;
+  const eigen = Number(a.jaren?.[jaar]?.verkocht ?? oudAantal(a, jaar, 'verkoop')) || 0;
   const reedsVerwerkt = huidig.reduce((som, e) => som + basis(a, e, jaar), 0);
   const ruimte = Math.max(0, eigen - reedsVerwerkt);
   a.ean = [...huidig, ean];
@@ -367,12 +367,16 @@ export async function verwerkBolVerkopen() {
   for (const { artikel: a, delta, jaar } of lijst) {
     const j = String(jaar);
     const oud = a.jaren?.[j] || {};
-    const verkochtOud = Number(oud.verkocht ?? a.verkoop) || 0;
-    const eindOud = oud.eind != null ? Number(oud.eind) : (Number(a.jaren?.[String(Number(j) - 1)]?.eind) || 0) + (Number(oud.inkoop) || 0) - verkochtOud + (Number(oud.retour) || 0);
+    const verkochtOud = Number(oud.verkocht ?? oudAantal(a, j, 'verkoop')) || 0;
+    const vorigEind = a.jaren?.[String(Number(j) - 1)]?.eind;
+    // Na 2026 zonder vastgelegde eindstand van vorig jaar is de voorraad nu de stand van dit jaar.
+    const eindOud = oud.eind != null ? Number(oud.eind)
+      : vorigEind == null && j > OUDE_VELDEN_JAAR && j === String(lopendJaar()) ? Number(a.voorraad) || 0
+      : (Number(vorigEind) || 0) + (Number(oud.inkoop) || 0) - verkochtOud + (Number(oud.retour) || 0);
     const voorraadOud = Number(a.voorraad) || 0;
     a.jaren = { ...(a.jaren || {}), [j]: { ...oud, verkocht: verkochtOud + delta, eind: eindOud - delta } };
-    if (String(a.verkoop ?? '') === String(verkochtOud)) a.verkoop = verkochtOud + delta;
-    if (j === String(lopendJaar())) a.omzet2026 = verkochtOud + delta;
+    if (j === OUDE_VELDEN_JAAR && String(a.verkoop ?? '') === String(verkochtOud)) a.verkoop = verkochtOud + delta;
+    if (j === OUDE_VELDEN_JAAR) a.omzet2026 = verkochtOud + delta;
     a.voorraad = voorraadOud - delta;
     a.bolVerwerkt = { ...(a.bolVerwerkt || {}) };
     for (const e of eansVan(a)) a.bolVerwerkt[e] = { ...(a.bolVerwerkt[e] || {}), [j]: perEan.get(e) || 0 };
