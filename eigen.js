@@ -1,8 +1,8 @@
 // eigen.js — persoonlijke instellingen die niet in de (openbare) code horen: beginsaldo, vaste artikelprijs,
 // Marge-startwaarden, eigen herkenningsregels voor de bank en een paar controlebedragen.
 
-import { state } from './storage.js?v=20261231b';
-import { esc, fmt } from './helpers.js?v=20261231b';
+import { state } from './storage.js?v=20270101a';
+import { esc, fmt } from './helpers.js?v=20270101a';
 
 /** Kaartje in Beheer: staat alles in je account? */
 export function eigenInstellingenBlok() {

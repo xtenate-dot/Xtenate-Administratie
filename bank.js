@@ -1,20 +1,20 @@
 // bank.js — Bank: alle mutaties per rekening, inclusief transactie-modal.
 
-import { bolKnopHtml } from './boluitbetaling.js?v=20261231b';
-import { filamentKnopHtml } from './filament.js?v=20261231b';
+import { bolKnopHtml } from './boluitbetaling.js?v=20270101a';
+import { filamentKnopHtml } from './filament.js?v=20270101a';
 import { isInkoopRetour, isKoppelbareInkoop,
   bedragUit, ddmm, esc, fmt, isInkomst, isUitgave, leegVlak, maandLabel, MND_KORT, rekBadge,
   typeBadge, vulMaandSelect, weergaveNaam
-} from './helpers.js?v=20261231b';
+} from './helpers.js?v=20270101a';
 import {
   MAAND_SALDOS, saveHistTxData, saveTxData, state, isBtwPlichtig, zetKostenplaats, kostenplaatsVan, kostenplaatsNamen,
   grootboekNamen, rekeningNamen, grootboekOptgroepen, rekeningenLijst
-, jaarIsVergrendeld, blokkeerVergrendeld, zetBtwVerlegd, btwVerlegdVan} from './storage.js?v=20261231b';
-import { maakSorteerbaar } from './tables.js?v=20261231b';
-import { EERSTE_TX_JAAR, isTxJaar, lopendJaar, txVanJaar, banksaldoTot, jaarVan } from './jaren.js?v=20261231b';
-import { heeftBonnetje, startModalBonnetjes, sluitModalBonnetjes, bewaarWachtende } from './bonnetjes.js?v=20261231b';
-import { schrijfLijstNaarExcel } from './lijst-export.js?v=20261231b';
-import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking } from './facturen.js?v=20261231b';
+, jaarIsVergrendeld, blokkeerVergrendeld, zetBtwVerlegd, btwVerlegdVan} from './storage.js?v=20270101a';
+import { maakSorteerbaar } from './tables.js?v=20270101a';
+import { EERSTE_TX_JAAR, isTxJaar, lopendJaar, txVanJaar, banksaldoTot, jaarVan } from './jaren.js?v=20270101a';
+import { heeftBonnetje, startModalBonnetjes, sluitModalBonnetjes, bewaarWachtende } from './bonnetjes.js?v=20270101a';
+import { schrijfLijstNaarExcel } from './lijst-export.js?v=20270101a';
+import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking } from './facturen.js?v=20270101a';
 
 // Fase 3A: Supabase pending queue
 import {
@@ -22,7 +22,7 @@ import {
   syncPendingQueue,
   pendingQueue,
   isSupabaseReady
-} from './supabase-client-v2.js?v=20261231b';
+} from './supabase-client-v2.js?v=20270101a';
 
 const el = id => document.getElementById(id);
 

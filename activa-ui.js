@@ -4,13 +4,13 @@
 // Kleinste eerste versie: geen koppeling met boekingen of de winstberekening
 // in belasting.js — dat is een latere, bewuste stap, net als bij kilometers.
 
-import { blokkeerVergrendeld } from './storage.js?v=20261231b';
-import { state } from './storage.js?v=20261231b';
-import { esc, fmt, ddmm } from './helpers.js?v=20261231b';
+import { blokkeerVergrendeld } from './storage.js?v=20270101a';
+import { state } from './storage.js?v=20270101a';
+import { esc, fmt, ddmm } from './helpers.js?v=20270101a';
 import {
   activaLijst, jaarlijkseAfschrijving, afschrijvingInJaar, boekwaardeEindJaar,
   vindActivum, voegActivumToe, werkActivumBij, verwijderActivum, vandaagISO
-} from './activa.js?v=20261231b';
+} from './activa.js?v=20270101a';
 
 const el = id => document.getElementById(id);
 

@@ -765,3 +765,24 @@ html, body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transpare
   .pm-venster input[style*="min-width"], .pm-venster select[style*="min-width"] { min-width: 0 !important; flex: 1 1 150px; }
   .page select[style*="max-width"], .pm-venster select[style*="max-width"] { max-width: 100% !important; }
 }
+
+/* ---------- Duidelijke buitenranden ----------
+   Tabellen, kaarten en cijferblokken vielen weg tegen de achtergrond. Alleen de buitenrand en de kopregel
+   worden zichtbaarder; de lijnen tussen de rijen blijven licht. Wil je het zachter of sterker: pas --rand-buiten aan. */
+:root { --rand-buiten: #64748B; --kop-vlak: #1A2436; }
+:root[data-theme="light"] { --rand-buiten: #64748B; --kop-vlak: #E9EEF5; }
+
+.card, .card:hover, .card--accent, .card--accent:hover,
+.table-wrap, .metrics,
+.kpi:not(.kpi--primair), .kpi:not(.kpi--primair):hover { border-color: var(--rand-buiten); }
+
+/* Een tabel binnen een kaart krijgt geen dubbele rand. */
+.card .table-wrap { border: none; }
+
+.page table th, .pm-venster table th,
+#p-voorraad th, #p-rendement th, #p-hnvi th, #p-bank th { background: var(--kop-vlak); border-bottom: 1px solid var(--rand-buiten); }
+
+@media (max-width: 720px) {
+  /* Op de telefoon zijn de rijen losse kaartjes: die krijgen dezelfde rand. */
+  .page tbody tr { border-color: var(--rand-buiten) !important; }
+}
