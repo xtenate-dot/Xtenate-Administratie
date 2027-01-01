@@ -8,8 +8,8 @@
 // heeft. Deze module mag na het onderzoek weer weg.
 
 import { HIST_TX_DEFAULT, HOME_TOTALS_DEFAULT, MAAND_SALDOS_DEFAULT, state }
-  from './storage.js?v=20270101b';
-import { isGeheim } from './volledigebackup.js?v=20270101b';
+  from './storage.js?v=20270101c';
+import { isGeheim } from './volledigebackup.js?v=20270101c';
 
 const JAREN = ['2022', '2023', '2024', '2025', '2026'];
 

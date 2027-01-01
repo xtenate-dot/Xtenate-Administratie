@@ -2,15 +2,15 @@
 // in één keer recht te trekken (bijv. oudere Bol-orders die de Bol-API niet meer teruggeeft).
 // Er verandert niets zonder jouw bevestiging, en alleen de artikelen die je aanpast.
 
-import { blokkeerJaar } from './storage.js?v=20270101b';
-import { state, saveCoversData } from './storage.js?v=20270101b';
-import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20270101b';
-import { legVast } from './voorraadlog.js?v=20270101b';
-import { leesBestellingen } from './bol.js?v=20270101b';
-import { bolPerEan, eansVan } from './bolartikelen.js?v=20270101b';
-import { esc, oudAantal, OUDE_VELDEN_JAAR } from './helpers.js?v=20270101b';
-import { lopendJaar } from './jaren.js?v=20270101b';
-import { toonVenster, sluitArtikelVenster } from './artikelregels.js?v=20270101b';
+import { blokkeerJaar } from './storage.js?v=20270101c';
+import { state, saveCoversData } from './storage.js?v=20270101c';
+import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20270101c';
+import { legVast } from './voorraadlog.js?v=20270101c';
+import { leesBestellingen } from './bol.js?v=20270101c';
+import { bolPerEan, eansVan } from './bolartikelen.js?v=20270101c';
+import { esc, oudAantal, OUDE_VELDEN_JAAR } from './helpers.js?v=20270101c';
+import { lopendJaar } from './jaren.js?v=20270101c';
+import { toonVenster, sluitArtikelVenster } from './artikelregels.js?v=20270101c';
 
 const el = id => document.getElementById(id);
 const heel = v => { const s = String(v ?? '').trim(); if (s === '') return null; const n = Number(s.replace(',', '.')); return Number.isInteger(n) && n >= 0 ? n : NaN; };

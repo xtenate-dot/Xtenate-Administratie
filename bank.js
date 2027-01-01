@@ -1,20 +1,20 @@
 // bank.js — Bank: alle mutaties per rekening, inclusief transactie-modal.
 
-import { bolKnopHtml } from './boluitbetaling.js?v=20270101b';
-import { filamentKnopHtml } from './filament.js?v=20270101b';
+import { bolKnopHtml } from './boluitbetaling.js?v=20270101c';
+import { filamentKnopHtml } from './filament.js?v=20270101c';
 import { isInkoopRetour, isKoppelbareInkoop,
   bedragUit, ddmm, esc, fmt, isInkomst, isUitgave, leegVlak, maandLabel, MND_KORT, rekBadge,
   typeBadge, vulMaandSelect, weergaveNaam
-} from './helpers.js?v=20270101b';
+} from './helpers.js?v=20270101c';
 import {
   MAAND_SALDOS, saveHistTxData, saveTxData, state, isBtwPlichtig, zetKostenplaats, kostenplaatsVan, kostenplaatsNamen,
-  grootboekNamen, rekeningNamen, grootboekOptgroepen, rekeningenLijst
-, jaarIsVergrendeld, blokkeerVergrendeld, zetBtwVerlegd, btwVerlegdVan} from './storage.js?v=20270101b';
-import { maakSorteerbaar } from './tables.js?v=20270101b';
-import { EERSTE_TX_JAAR, isTxJaar, lopendJaar, txVanJaar, banksaldoTot, jaarVan } from './jaren.js?v=20270101b';
-import { heeftBonnetje, startModalBonnetjes, sluitModalBonnetjes, bewaarWachtende } from './bonnetjes.js?v=20270101b';
-import { schrijfLijstNaarExcel } from './lijst-export.js?v=20270101b';
-import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking } from './facturen.js?v=20270101b';
+  grootboekNamen, rekeningNamen, grootboekOptgroepen, rekeningenLijst, actieveRekeningen
+, jaarIsVergrendeld, blokkeerVergrendeld, zetBtwVerlegd, btwVerlegdVan} from './storage.js?v=20270101c';
+import { maakSorteerbaar } from './tables.js?v=20270101c';
+import { EERSTE_TX_JAAR, isTxJaar, lopendJaar, txVanJaar, banksaldoTot, jaarVan } from './jaren.js?v=20270101c';
+import { heeftBonnetje, startModalBonnetjes, sluitModalBonnetjes, bewaarWachtende } from './bonnetjes.js?v=20270101c';
+import { schrijfLijstNaarExcel } from './lijst-export.js?v=20270101c';
+import { facturenBijBoeking, ontkoppelAlleFacturenVanBoeking } from './facturen.js?v=20270101c';
 
 // Fase 3A: Supabase pending queue
 import {
@@ -22,7 +22,7 @@ import {
   syncPendingQueue,
   pendingQueue,
   isSupabaseReady
-} from './supabase-client-v2.js?v=20270101b';
+} from './supabase-client-v2.js?v=20270101c';
 
 const el = id => document.getElementById(id);
 
@@ -70,7 +70,8 @@ function vulGrootboekSelect(select, huidigeWaarde) {
   if (huidigeWaarde && ![...select.options].some(o => o.value === huidigeWaarde)) {
     const optie = document.createElement('option');
     optie.value = huidigeWaarde;
-    optie.textContent = `${huidigeWaarde} (niet in schema)`;
+    const oud = state.GROOTBOEK.find(g => g.nummer === huidigeWaarde);
+    optie.textContent = oud ? `${huidigeWaarde} ${oud.naam} (gearchiveerd)` : `${huidigeWaarde} (niet in schema)`;
     select.appendChild(optie);
   }
   if (huidigeWaarde) select.value = huidigeWaarde;
@@ -78,9 +79,10 @@ function vulGrootboekSelect(select, huidigeWaarde) {
 
 /** Zelfde idee, voor de bankrekeningen. */
 function vulRekeningSelect(select, huidigeWaarde) {
-  select.innerHTML = rekeningenLijst()
-    .map(r => `<option value="${esc(r.nummer)}">${esc(r.nummer)} ${esc(r.naam)}</option>`).join('');
-  select.value = rekeningenLijst().some(r => r.nummer === huidigeWaarde) ? huidigeWaarde : '1010';
+  const lijst = actieveRekeningen(huidigeWaarde);
+  select.innerHTML = lijst
+    .map(r => `<option value="${esc(r.nummer)}">${esc(r.nummer)} ${esc(r.naam)}${r.gearchiveerd ? ' (gearchiveerd)' : ''}</option>`).join('');
+  select.value = lijst.some(r => r.nummer === huidigeWaarde) ? huidigeWaarde : '1010';
 }
 
 /** Het rekeningfilter boven de tabel — dezelfde bron, huidige keuze blijft staan. */

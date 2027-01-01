@@ -8,10 +8,10 @@
 // zonder markering, en "activa" alleen bij een kostenboeking vanaf de grens. De uitkomst is alleen een lijst om na te
 // lopen: er wordt niets aangepast en niets opgeslagen.
 
-import { state, btwVerlegdVan } from './storage.js?v=20270101b';
-import { esc, fmt, gbCode, isOmzet, weergaveNaam } from './helpers.js?v=20270101b';
-import { txVanJaar } from './jaren.js?v=20270101b';
-import { vraagAi, leesJson, zorgVoorAi } from './ai.js?v=20270101b';
+import { state, btwVerlegdVan } from './storage.js?v=20270101c';
+import { esc, fmt, gbCode, isOmzet, weergaveNaam } from './helpers.js?v=20270101c';
+import { txVanJaar } from './jaren.js?v=20270101c';
+import { vraagAi, leesJson, zorgVoorAi } from './ai.js?v=20270101c';
 
 const el = id => document.getElementById(id);
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
@@ -69,7 +69,7 @@ Verzin niets; neem alleen op wat je in de gegevens ziet. Twijfel je sterk, laat 
 Antwoord met ALLEEN een JSON-array: [{"soort":"dubbel|prive|verlegd|activa","id":nummer,"ander":nummer of null,"land":"NL of ander landcode of null","zekerheid":"hoog|midden|laag","toelichting":"één korte zin in het Nederlands"}]. Geen bevindingen? Antwoord [].`;
 
 export function bouwControleVraag(regels) {
-  const schema = (state.GROOTBOEK || []).filter(g => !['600', '601'].includes(String(g.nummer))).map(g => `${g.nummer} ${g.naam}`).join('\n');
+  const schema = (state.GROOTBOEK || []).filter(g => !g.gearchiveerd && !['600', '601'].includes(String(g.nummer))).map(g => `${g.nummer} ${g.naam}`).join('\n');
   return `Grootboekschema:\n${schema}\n\nBoekingen (JSON):\n${JSON.stringify(regels)}`;
 }
 

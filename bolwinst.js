@@ -4,7 +4,7 @@
 // Het is PUUR WEERGAVE: dit schrijft niets weg. Verzending en verpakking (pakket.js) gaan eraf als de
 // aanroeper ze meegeeft. Retouren zijn niet verrekend.
 
-import { BOL_BTW } from './marge.js?v=20270101b';
+import { BOL_BTW } from './marge.js?v=20270101c';
 
 const eansVan = a => (Array.isArray(a.ean) ? a.ean : a.ean ? [a.ean] : []).map(String);
 

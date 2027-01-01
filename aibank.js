@@ -7,9 +7,9 @@
 // precies klopt, 4a of 4b volgt uit het land. Bestaande keuzes (vaste regels, eerder zo geboekt, wat jij zelf
 // koos) worden nooit overschreven. Niets wordt geboekt; dat blijft jouw klik op Importeer.
 
-import { state } from './storage.js?v=20270101b';
-import { vraagAi, leesJson, AiFout } from './ai.js?v=20270101b';
-import { schemaTekst, leveranciersHistorie, zelfdeNaam, landRubriek } from './aiscan.js?v=20270101b';
+import { state } from './storage.js?v=20270101c';
+import { vraagAi, leesJson, AiFout } from './ai.js?v=20270101c';
+import { schemaTekst, leveranciersHistorie, zelfdeNaam, landRubriek } from './aiscan.js?v=20270101c';
 
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
 export const BATCH = 40;
@@ -46,7 +46,7 @@ export function bouwBankVraag(items) {
 export function normaliseerBankVoorstellen(ruw, items, { grootboek = state.GROOTBOEK, relaties = state.RELATIES, historie = leveranciersHistorie() } = {}) {
   const uit = {};
   if (!Array.isArray(ruw)) return uit;
-  const bekend = new Set((grootboek || []).map(g => String(g.nummer)));
+  const bekend = new Set((grootboek || []).filter(g => !g.gearchiveerd).map(g => String(g.nummer)));
   for (const a of ruw) {
     const item = items.find(x => x.i === Number(a?.i));
     if (!item) continue;

@@ -4,7 +4,7 @@
 // verwijzen zonder dat we losse globale variabelen nodig hebben.
 
 // Fase 3A: Import Supabase client v2 (pending queue + RLS)
-import { logInstelling } from './logboek.js?v=20270101b';
+import { logInstelling } from './logboek.js?v=20270101c';
 import {
   loadBoekingenFromSupabase,
   loadHnviFromSupabase,
@@ -20,9 +20,9 @@ import {
   saveAppData,
   loadAppData,
   laatsteAppDataFout
-} from './supabase-client-v2.js?v=20270101b';
-import { zetEigenWaarden } from './helpers.js?v=20270101b';
-import { verwerkHerstelmarkering } from './herstelmarker.js?v=20270101b';
+} from './supabase-client-v2.js?v=20270101c';
+import { zetEigenWaarden } from './helpers.js?v=20270101c';
+import { verwerkHerstelmarkering } from './herstelmarker.js?v=20270101c';
 
 /**
  * Stuurt een los lijstje (groepen, facturen, tellers) naar de cloud zonder
@@ -369,7 +369,7 @@ export function grootboekOptgroepen() {
   };
   const VOLGORDE = ['Omzet', 'Inkoop', 'Kosten', 'Privé', 'Overig'];
   const groepen = new Map(VOLGORDE.map(v => [v, []]));
-  [...state.GROOTBOEK].sort((a, b) => a.nummer.localeCompare(b.nummer)).forEach(g => {
+  state.GROOTBOEK.filter(g => !g.gearchiveerd).sort((a, b) => a.nummer.localeCompare(b.nummer)).forEach(g => {
     groepen.get(rubriek(g.nummer)).push(g);
   });
   return VOLGORDE.map(naam => ({ naam, rekeningen: groepen.get(naam) })).filter(g => g.rekeningen.length);
@@ -379,6 +379,11 @@ export function grootboekOptgroepen() {
 export function rekeningenLijst() {
   return [...state.REKENINGEN].sort((a, b) =>
     (b.isHoofdrekening ? 1 : 0) - (a.isHoofdrekening ? 1 : 0) || a.nummer.localeCompare(b.nummer));
+}
+
+/** Alleen de dagboeken die je nog mag kiezen; `huidig` blijft erbij, ook als die gearchiveerd is. */
+export function actieveRekeningen(huidig) {
+  return rekeningenLijst().filter(r => !r.gearchiveerd || String(r.nummer) === String(huidig));
 }
 
 /** Maakt van een naam een bruikbaar, uniek id. */

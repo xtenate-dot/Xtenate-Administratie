@@ -4,11 +4,11 @@
 // Alleen kijken en importeren. Er wordt niets in HNVI, Voorraad of de
 // boekingen aangepast; de Excel blijft de bron.
 
-import { state, saveVeiling } from './storage.js?v=20270101b';
-import { esc, fmt } from './helpers.js?v=20270101b';
+import { state, saveVeiling } from './storage.js?v=20270101c';
+import { esc, fmt } from './helpers.js?v=20270101c';
 import {
   leesVeilingWerkboek, voorraadRegels
-} from './veiling.js?v=20270101b';
+} from './veiling.js?v=20270101c';
 
 const el = id => document.getElementById(id);
 let melding = '';

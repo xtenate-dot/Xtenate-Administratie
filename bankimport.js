@@ -5,18 +5,18 @@
 // niet nog eens voorgesteld. Grootboek en soort worden afgeleid uit eerdere
 // boekingen met dezelfde naam; wat onbekend is kies je zelf.
 
-import { state, saveTxData, jaarIsVergrendeld, blokkeerVergrendeld } from './storage.js?v=20270101b';
-import { isTxJaar, jaarVan, EERSTE_TX_JAAR, vandaagIso } from './jaren.js?v=20270101b';
-import { esc, fmt } from './helpers.js?v=20270101b';
-import { addToPendingQueue } from './supabase-client-v2.js?v=20270101b';
-import { maakHerstelpunt } from './herstelpunt.js?v=20270101b';
-import { facturenVan, isOpenstaand, koppelBetaling, vindFactuur, restBedrag, isDeelsBetaald } from './facturen.js?v=20270101b';
-import { vindRelatie, relatieNummer } from './relaties.js?v=20270101b';
-import { telInbox, haalInboxOp, zetInboxStatus } from './bankinbox.js?v=20270101b';
+import { state, saveTxData, jaarIsVergrendeld, blokkeerVergrendeld } from './storage.js?v=20270101c';
+import { isTxJaar, jaarVan, EERSTE_TX_JAAR, vandaagIso } from './jaren.js?v=20270101c';
+import { esc, fmt } from './helpers.js?v=20270101c';
+import { addToPendingQueue } from './supabase-client-v2.js?v=20270101c';
+import { maakHerstelpunt } from './herstelpunt.js?v=20270101c';
+import { facturenVan, isOpenstaand, koppelBetaling, vindFactuur, restBedrag, isDeelsBetaald } from './facturen.js?v=20270101c';
+import { vindRelatie, relatieNummer } from './relaties.js?v=20270101c';
+import { telInbox, haalInboxOp, zetInboxStatus } from './bankinbox.js?v=20270101c';
 
-import { zorgVoorAi } from './ai.js?v=20270101b';
-import { genereerBankVoorstellen } from './aibank.js?v=20270101b';
-import { zetBtwVerlegd, btwVerlegdVan } from './storage.js?v=20270101b';
+import { zorgVoorAi } from './ai.js?v=20270101c';
+import { genereerBankVoorstellen } from './aibank.js?v=20270101c';
+import { zetBtwVerlegd, btwVerlegdVan } from './storage.js?v=20270101c';
 const REK = '1010';          // dagboek "Bank" (rekening 1010)
 const el = id => document.getElementById(id);
 let nurOpen = false;        // toon alleen regels die nog niet in de administratie staan
@@ -85,7 +85,8 @@ const eigen = t => `${t.datum}|${Math.round(t.bedrag * 100)}|${richtingPlus(t) ?
 
 /** Alle eerdere boekingen op deze rekening met een naam, oud naar nieuw. */
 function geleerd() {
-  const alle = [...state.HIST_TX, ...state.TX].filter(t => t.rek === REK && t.naam && t.gb);
+  const alle = [...state.HIST_TX, ...state.TX].filter(t => t.rek === REK && t.naam && t.gb
+    && !state.GROOTBOEK.find(g => String(g.nummer) === String(t.gb))?.gearchiveerd);
   alle.sort((a, b) => String(a.datum).localeCompare(String(b.datum)));
   return alle.map(t => ({ verlegd: btwVerlegdVan(t.id)?.rubriek || '', sleutel: sleutel(t.naam), eerste: sleutel(String(t.naam).split(/[\s*]/)[0]), naam: t.naam, gb: String(t.gb), type: t.type, plus: richtingPlus(t) }));
 }

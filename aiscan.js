@@ -8,12 +8,12 @@
 //   3. De uitkomst komt als voorstel in het boekingsformulier, gemarkeerd als "door AI ingevuld". Er wordt niets
 //      opgeslagen; Opslaan is jouw klik, en een vergrendelde periode blijft geblokkeerd.
 
-import { state, btwVerlegdVan, vergrendeldePeriode, periodeLabel, isBtwPlichtig } from './storage.js?v=20270101b';
-import { esc, fmt, isUitgave } from './helpers.js?v=20270101b';
-import { vraagAi, leesJson, bestandBlok, zorgVoorAi, AiFout } from './ai.js?v=20270101b';
-import { voegWachtendToe } from './bonnetjes.js?v=20270101b';
-import { openTxModal, bewerkBoeking, syncTxBtw } from './bank.js?v=20270101b';
-import { VRAAGPOST_GB } from './dagboeken.js?v=20270101b';
+import { state, btwVerlegdVan, vergrendeldePeriode, periodeLabel, isBtwPlichtig } from './storage.js?v=20270101c';
+import { esc, fmt, isUitgave } from './helpers.js?v=20270101c';
+import { vraagAi, leesJson, bestandBlok, zorgVoorAi, AiFout } from './ai.js?v=20270101c';
+import { voegWachtendToe } from './bonnetjes.js?v=20270101c';
+import { openTxModal, bewerkBoeking, syncTxBtw } from './bank.js?v=20270101c';
+import { VRAAGPOST_GB } from './dagboeken.js?v=20270101c';
 
 const EU = new Set(['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE']);
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
@@ -42,7 +42,7 @@ export function zelfdeNaam(a, b) {
 
 /** Jouw grootboekschema als tekst; privé-rekeningen laten we weg, een bon is zakelijk. */
 export function schemaTekst() {
-  return (state.GROOTBOEK || []).filter(g => g.nummer !== '600' && g.nummer !== '601')
+  return (state.GROOTBOEK || []).filter(g => !g.gearchiveerd && g.nummer !== '600' && g.nummer !== '601')
     .sort((a, b) => String(a.nummer).localeCompare(String(b.nummer)))
     .map(g => `${g.nummer} ${g.naam}`).join('\n');
 }
@@ -165,7 +165,7 @@ export function normaliseerUitlezing(ruw, { grootboek = state.GROOTBOEK, histori
   if (u.btwType === 'buitenlands') opmerkingen.push('Op het document staat buitenlandse btw. Die kun je niet in Nederland aangeven of aftrekken; de boeking blijft zonder verlegde btw.');
 
   // Grootboek: alleen uit jouw schema; eerdere boekingen bij dezelfde leverancier gaan voor
-  const bekend = new Set((grootboek || []).map(g => String(g.nummer)));
+  const bekend = new Set((grootboek || []).filter(g => !g.gearchiveerd).map(g => String(g.nummer)));
   u.grootboek = ruw?.grootboek && bekend.has(String(ruw.grootboek)) && !['600', '601'].includes(String(ruw.grootboek)) ? String(ruw.grootboek) : '';
   if (ruw?.grootboek && !u.grootboek) opmerkingen.push(`Het voorgestelde grootboek (${ruw.grootboek}) staat niet in je schema; kies zelf.`);
   const k = norm(u.leverancier);

@@ -9,15 +9,15 @@
 // Verkopen zonder datum (alleen jaartotalen, bijv. webshop of veiling) kunnen niet in de snelheid
 // worden meegenomen; per artikel tonen we hoeveel stuks dit jaar zonder datum zijn vastgelegd.
 
-import { state } from './storage.js?v=20270101b';
-import { esc, fmt } from './helpers.js?v=20270101b';
-import { lopendJaar } from './jaren.js?v=20270101b';
-import { leesBestellingen, leesRetouren } from './bol.js?v=20270101b';
-import { leesMarge, BOL_BTW } from './marge.js?v=20270101b';
-import { pakketInstellingen, keuzeVoor, EIGEN_BEDRAG } from './pakket.js?v=20270101b';
-import { bankPrijzenNu, inkoopprijsVan } from './voorraadwaarde.js?v=20270101b';
-import { eansVan } from './bolartikelen.js?v=20270101b';
-import { heleLog } from './voorraadlog.js?v=20270101b';
+import { state } from './storage.js?v=20270101c';
+import { esc, fmt } from './helpers.js?v=20270101c';
+import { lopendJaar } from './jaren.js?v=20270101c';
+import { leesBestellingen, leesRetouren } from './bol.js?v=20270101c';
+import { leesMarge, BOL_BTW } from './marge.js?v=20270101c';
+import { pakketInstellingen, keuzeVoor, EIGEN_BEDRAG } from './pakket.js?v=20270101c';
+import { bankPrijzenNu, inkoopprijsVan } from './voorraadwaarde.js?v=20270101c';
+import { eansVan } from './bolartikelen.js?v=20270101c';
+import { heleLog } from './voorraadlog.js?v=20270101c';
 
 export const HARDLOPER_MIN_STUKS = 3;
 export const HARDLOPER_TOP = 0.2;

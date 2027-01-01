@@ -7,7 +7,7 @@
 // bewerkformulier en een pdf per factuur. Nog geen koppeling met boekingen en
 // geen automatische betaalstatus — dat is een latere fase.
 
-import { blokkeerVergrendeld } from './storage.js?v=20270101b';
+import { blokkeerVergrendeld } from './storage.js?v=20270101c';
 import {
   vandaagISO, plusDagen, dagenTussen, standaardTermijn,
   voegFactuurToe, vindFactuur, werkFactuurBij, verwijderFactuur,
@@ -15,17 +15,17 @@ import {
   facturenVan, openstaandSaldo, factuurnummerInGebruik, factuurnummerVervallen, nummerSleutel, dubbeleFactuurnummers, volgendFactuurnummer,
   vindBoeking, koppelBetaling, ontkoppelBetaling,
   ouderdomsanalyse, OUDERDOM_VOLGORDE
-} from './facturen.js?v=20270101b';
-import { esc, fmt, ddmm, bedragUit, leegVlak, isInkomst, isUitgave, weergaveNaam } from './helpers.js?v=20270101b';
-import { downloadModelPdf } from './pdf.js?v=20270101b';
-import { printOpgeslagenFactuur } from './factuurmaker.js?v=20270101b';
-import { state, grootboekNamen, grootboekOptgroepen, BEDRIJFSGEGEVENS, uitAdministratie } from './storage.js?v=20270101b';
-import { zoekBoekingen } from './search.js?v=20270101b';
-import { openSplitsen } from './splitsen.js?v=20270101b';
-import { vindRelatieOpNaam, vindRelatie, zoekRelaties, maakRelatie, hernoemRelatie, voegRelatiesSamen, herlaadRelaties, bewaarRelatieAdres, relatieNummer, zorgRelatienummer } from './relaties.js?v=20270101b';
-import { maakHerinnering } from './herinnering.js?v=20270101b';
-import { bijlagenVan, voegBonnetjeToe, bonnetjesBeschikbaar } from './bonnetjes.js?v=20270101b';
-import { kiesFactuurUpload, resetFactuurUpload, wachtendFactuurBestand, toonBestaandeBijlage, kiesMeerdereFacturen, overslaanFactuur, leegRij, rij, zetRijUi, volgendeInRij } from './factuurupload.js?v=20270101b';
+} from './facturen.js?v=20270101c';
+import { esc, fmt, ddmm, bedragUit, leegVlak, isInkomst, isUitgave, weergaveNaam } from './helpers.js?v=20270101c';
+import { downloadModelPdf } from './pdf.js?v=20270101c';
+import { printOpgeslagenFactuur } from './factuurmaker.js?v=20270101c';
+import { state, grootboekNamen, grootboekOptgroepen, BEDRIJFSGEGEVENS, uitAdministratie } from './storage.js?v=20270101c';
+import { zoekBoekingen } from './search.js?v=20270101c';
+import { openSplitsen } from './splitsen.js?v=20270101c';
+import { vindRelatieOpNaam, vindRelatie, zoekRelaties, maakRelatie, hernoemRelatie, voegRelatiesSamen, herlaadRelaties, bewaarRelatieAdres, relatieNummer, zorgRelatienummer } from './relaties.js?v=20270101c';
+import { maakHerinnering } from './herinnering.js?v=20270101c';
+import { bijlagenVan, voegBonnetjeToe, bonnetjesBeschikbaar } from './bonnetjes.js?v=20270101c';
+import { kiesFactuurUpload, resetFactuurUpload, wachtendFactuurBestand, toonBestaandeBijlage, kiesMeerdereFacturen, overslaanFactuur, leegRij, rij, zetRijUi, volgendeInRij } from './factuurupload.js?v=20270101c';
 export { kiesFactuurUpload, kiesMeerdereFacturen, overslaanFactuur };
 
 const el = id => document.getElementById(id);
@@ -217,7 +217,8 @@ function vulFactuurGrootboekSelect(huidigeWaarde) {
   if (huidigeWaarde && ![...select.options].some(o => o.value === huidigeWaarde)) {
     const optie = document.createElement('option');
     optie.value = huidigeWaarde;
-    optie.textContent = `${huidigeWaarde} (niet in schema)`;
+    const oud = grootboekNamen()[huidigeWaarde];
+    optie.textContent = oud ? `${huidigeWaarde} ${oud} (gearchiveerd)` : `${huidigeWaarde} (niet in schema)`;
     select.appendChild(optie);
   }
   select.value = huidigeWaarde || '';

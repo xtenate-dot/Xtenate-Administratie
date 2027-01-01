@@ -2,14 +2,14 @@
 // ervoor staat ten opzichte van het urencriterium van 1.225 uur per jaar.
 // Het is alleen een logboek: het raakt boekingen en belasting niet.
 
-import { blokkeerVergrendeld } from './storage.js?v=20270101b';
-import { state } from './storage.js?v=20270101b';
-import { esc, ddmm } from './helpers.js?v=20270101b';
-import { lopendJaar, vandaagIso } from './jaren.js?v=20270101b';
+import { blokkeerVergrendeld } from './storage.js?v=20270101c';
+import { state } from './storage.js?v=20270101c';
+import { esc, ddmm } from './helpers.js?v=20270101c';
+import { lopendJaar, vandaagIso } from './jaren.js?v=20270101c';
 import {
   CATEGORIEEN, categorieLabel, URENCRITERIUM, leesUren, voegUurToe, werkUurBij, vindUur, verwijderUur,
   urenVanJaar, urenOverzicht, criteriumStand, timerStart, timerStand, timerWis
-} from './uren.js?v=20270101b';
+} from './uren.js?v=20270101c';
 
 const el = id => document.getElementById(id);
 const MAANDEN = ['jan', 'feb', 'mrt', 'apr', 'mei', 'jun', 'jul', 'aug', 'sep', 'okt', 'nov', 'dec'];

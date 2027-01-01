@@ -5,17 +5,17 @@
 // en zet daar de opbrengst per kanaal (Bol.com, Marktplaats, overig) naast.
 // De voorraadtelling zelf (aantal stuks) wordt hier NIET door aangepast; de regels geven alleen prijzen.
 
-import { blokkeerVergrendeld } from './storage.js?v=20270101b';
-import { state, saveArtikelRegels, saveCoversData } from './storage.js?v=20270101b';
-import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20270101b';
-import { legVast } from './voorraadlog.js?v=20270101b';
-import { filamentProblemen } from './filament.js?v=20270101b';
-import { FILAMENT_REKENING } from './helpers.js?v=20270101b';
-import { esc, fmt, gbCode, isKoppelbareInkoop, isInkoopBetaling, isInkoopRetour, isRetourRegel, retourTeltMee, inkoopTotalen } from './helpers.js?v=20270101b';
-import { lopendJaar, vandaagIso } from './jaren.js?v=20270101b';
-import { leesBestellingen } from './bol.js?v=20270101b';
-import { pakketAandeel } from './pakket.js?v=20270101b';
-import { regelWinst, btwOpBolKosten } from './bolwinst.js?v=20270101b';
+import { blokkeerVergrendeld } from './storage.js?v=20270101c';
+import { state, saveArtikelRegels, saveCoversData } from './storage.js?v=20270101c';
+import { saveCoverToSupabase, addToPendingQueue } from './supabase-client-v2.js?v=20270101c';
+import { legVast } from './voorraadlog.js?v=20270101c';
+import { filamentProblemen } from './filament.js?v=20270101c';
+import { FILAMENT_REKENING } from './helpers.js?v=20270101c';
+import { esc, fmt, gbCode, isKoppelbareInkoop, isInkoopBetaling, isInkoopRetour, isRetourRegel, retourTeltMee, inkoopTotalen } from './helpers.js?v=20270101c';
+import { lopendJaar, vandaagIso } from './jaren.js?v=20270101c';
+import { leesBestellingen } from './bol.js?v=20270101c';
+import { pakketAandeel } from './pakket.js?v=20270101c';
+import { regelWinst, btwOpBolKosten } from './bolwinst.js?v=20270101c';
 
 export const KANALEN = ['Bol.com', 'Marktplaats', 'Overig'];
 const el = id => document.getElementById(id);

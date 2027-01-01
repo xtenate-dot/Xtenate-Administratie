@@ -7,11 +7,11 @@
 // Deel 1 BLIJFT de oorspronkelijke boeking (zelfde id): daaraan blijven bonnetjes, gekoppelde facturen en
 // gekoppelde artikelen hangen. De overige delen zijn nieuwe boekingen met dezelfde datum, naam en rekening.
 
-import { state, grootboekNamen, saveTxData, saveHistTxData, kostenplaatsVan, zetKostenplaats, jaarIsVergrendeld, blokkeerVergrendeld, isBtwPlichtig } from './storage.js?v=20270101b';
-import { esc, fmt, isInkomst, isUitgave } from './helpers.js?v=20270101b';
-import { addToPendingQueue, syncPendingQueue, isSupabaseReady } from './supabase-client-v2.js?v=20270101b';
-import { facturenBijBoeking, toegewezenBedrag } from './facturen.js?v=20270101b';
-import { closeTx } from './bank.js?v=20270101b';
+import { state, grootboekNamen, saveTxData, saveHistTxData, kostenplaatsVan, zetKostenplaats, jaarIsVergrendeld, blokkeerVergrendeld, isBtwPlichtig } from './storage.js?v=20270101c';
+import { esc, fmt, isInkomst, isUitgave } from './helpers.js?v=20270101c';
+import { addToPendingQueue, syncPendingQueue, isSupabaseReady } from './supabase-client-v2.js?v=20270101c';
+import { facturenBijBoeking, toegewezenBedrag } from './facturen.js?v=20270101c';
+import { closeTx } from './bank.js?v=20270101c';
 
 const el = id => document.getElementById(id);
 const cent = n => Math.round((Number(n) || 0) * 100);
@@ -35,9 +35,9 @@ export function typeVoor(richting, gb) {
 }
 
 /** Welke grootboekrekeningen een deel mag krijgen: bij geld eruit geen 600 (privé-storting), bij geld erin geen 601. */
-function gbKeuzes(richting) {
+function gbKeuzes(richting, huidig) {
   const verboden = richting === 'uit' ? '600' : '601';
-  return [...state.GROOTBOEK].filter(g => String(g.nummer) !== verboden)
+  return [...state.GROOTBOEK].filter(g => String(g.nummer) !== verboden && (!g.gearchiveerd || String(g.nummer) === String(huidig)))
     .sort((a, b) => String(a.nummer).localeCompare(String(b.nummer)));
 }
 
@@ -166,7 +166,7 @@ function teken() {
   if (!huidig) return;
   const { tx, richting } = huidig;
   const GB = grootboekNamen();
-  const keuzes = gbKeuzes(richting);
+  const keuzes = gbKeuzes(richting, tx.gb);
   const optieHtml = sel => `<option value="">— kies —</option>` + keuzes.map(g =>
     `<option value="${esc(g.nummer)}"${String(g.nummer) === String(sel) ? ' selected' : ''}>${esc(g.nummer)} ${esc(g.naam)}</option>`).join('') +
     (sel && !keuzes.some(g => String(g.nummer) === String(sel)) && String(sel) !== (richting === 'uit' ? '600' : '601')

@@ -2,21 +2,21 @@
 // controlelijst, de inkoop die wel en niet meetelt, het resultaat en de
 // aangifte. Alleen kijken; er wordt niets aangepast.
 
-import { blokkeerJaar } from './storage.js?v=20270101b';
-import { state, saveCoversData, zetJaarVergrendeld } from './storage.js?v=20270101b';
-import { maakHerstelpunt } from './herstelpunt.js?v=20270101b';
-import { lopendJaar, txVanJaar, vandaagIso } from './jaren.js?v=20270101b';
-import { esc, fmt, MND_KORT, isUitgave } from './helpers.js?v=20270101b';
-import { aangifteModel, inkoopOverzicht, gemiddeldeVergelijking, RETOUR_VANAF, ibOver, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20270101b';
-import { totaalUren, URENCRITERIUM } from './uren.js?v=20270101b';
+import { blokkeerJaar } from './storage.js?v=20270101c';
+import { state, saveCoversData, zetJaarVergrendeld } from './storage.js?v=20270101c';
+import { maakHerstelpunt } from './herstelpunt.js?v=20270101c';
+import { lopendJaar, txVanJaar, vandaagIso } from './jaren.js?v=20270101c';
+import { esc, fmt, MND_KORT, isUitgave } from './helpers.js?v=20270101c';
+import { aangifteModel, inkoopOverzicht, gemiddeldeVergelijking, RETOUR_VANAF, ibOver, hnviLotenVanJaar, hnviOmzetBuitenBank } from './belasting.js?v=20270101c';
+import { totaalUren, URENCRITERIUM } from './uren.js?v=20270101c';
 const nlU = n => Number(n).toLocaleString('nl-NL', { maximumFractionDigits: 1 });
-import { heeftBonnetje } from './bonnetjes.js?v=20270101b';
-import { balansModel } from './balans.js?v=20270101b';
-import { korStatus, korExtraRegel, korOpbouw, korKaartPlek } from './kor.js?v=20270101b';
-import { draaiControles } from './controle.js?v=20270101b';
-import { banksaldoTot } from './jaren.js?v=20270101b';
-import { telInbox } from './bankinbox.js?v=20270101b';
-import { facturenVan, restBedrag } from './facturen.js?v=20270101b';
+import { heeftBonnetje } from './bonnetjes.js?v=20270101c';
+import { balansModel } from './balans.js?v=20270101c';
+import { korStatus, korExtraRegel, korOpbouw, korKaartPlek } from './kor.js?v=20270101c';
+import { draaiControles } from './controle.js?v=20270101c';
+import { banksaldoTot } from './jaren.js?v=20270101c';
+import { telInbox } from './bankinbox.js?v=20270101c';
+import { facturenVan, restBedrag } from './facturen.js?v=20270101c';
 
 const el = id => document.getElementById(id);
 const jr = x => String(x || '').slice(0, 4);

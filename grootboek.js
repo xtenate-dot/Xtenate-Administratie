@@ -1,10 +1,14 @@
 // grootboek.js — Grootboek: compacte saldotabel per rekening, met doorklik
 // naar de losse boekingen van één rekening.
 
-import { ddmm, esc, fmt, isInkomst, isUitgave, leegVlak, rekBadge, teltBij, typeBadge, vulMaandSelect, weergaveNaam } from './helpers.js?v=20270101b';
-import { state, grootboekNamen, rekeningNamen, rekeningenLijst, saveGrootboek, saveRekeningen } from './storage.js?v=20270101b';
-import { maakSorteerbaar } from './tables.js?v=20270101b';
-import { txVanJaar, lopendJaar } from './jaren.js?v=20270101b';
+import { ddmm, esc, fmt, isInkomst, isUitgave, leegVlak, rekBadge, teltBij, typeBadge, vulMaandSelect, weergaveNaam } from './helpers.js?v=20270101c';
+import { state, grootboekNamen, rekeningNamen, saveGrootboek, saveRekeningen } from './storage.js?v=20270101c';
+import {
+  TYPES, typeLabel, typeVoorNummer, isGearchiveerd, controleerNaam, archiefBlokkade, verwijderBlokkade,
+  grootboekArchiefBlokkade, grootboekVerwijderBlokkade
+} from './dagboektypes.js?v=20270101c';
+import { maakSorteerbaar } from './tables.js?v=20270101c';
+import { txVanJaar, lopendJaar } from './jaren.js?v=20270101c';
 
 const el = id => document.getElementById(id);
 const waarde = id => (el(id) ? el(id).value.trim() : '');
@@ -216,100 +220,157 @@ export function sluitGrootboekRekening() {
 // ------------------------------------------------------- rekeningenbeheer
 // Zelfde patroon als het groepenbeheer op de Voorraadpagina (voorraad.js):
 // het nummer zelf staat vast (boekingen verwijzen ernaar), alleen de naam is
-// hier te wijzigen. Nieuwe rekeningen vragen wel expliciet om een nummer.
+// hier te wijzigen. In gebruik? Dan alleen archiveren, niet verwijderen.
 
 const svgVerwijder = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>';
 
+// Het venster werkt op een kopie. Pas bij Opslaan gaat die naar de administratie; Annuleren verandert niets.
+let concept = null;
+
+const alleBoekingen = () => [...state.TX, ...state.HIST_TX];
+const koppelingen = () => state.BANK_KOPPELINGEN || [];
+const grootboekFout = t => { el('gbb-grootboek-fout').textContent = t; };
+const rekeningFout = t => { el('gbb-rekening-fout').textContent = t; };
+
+/** Getypte namen in het concept zetten, zodat ze bij opnieuw tekenen niet verdwijnen. */
+function leesNamen() {
+  el('gbb-grootboek-lijst').querySelectorAll('input[data-gb-naam]').forEach(inp => {
+    const g = concept.gb.find(x => x.nummer === inp.dataset.gbNaam);
+    if (g && inp.value.trim()) g.naam = inp.value.trim();
+  });
+  el('gbb-rekening-lijst').querySelectorAll('input[data-rek-naam]').forEach(inp => {
+    const r = concept.rek.find(x => x.nummer === inp.dataset.rekNaam);
+    if (r && inp.value.trim()) r.naam = inp.value.trim();
+  });
+}
+
+const rijKnoppen = (x, archiveer, verwijder) => `
+      <button type="button" class="btn btn-sm btn-ghost" onclick="${archiveer}('${esc(x.nummer)}')">${isGearchiveerd(x) ? 'Activeren' : 'Archiveren'}</button>
+      <button type="button" class="icon-btn" onclick="${verwijder}('${esc(x.nummer)}')" title="Verwijderen" aria-label="Verwijder ${esc(x.naam)}">${svgVerwijder}</button>`;
+const merk = x => (isGearchiveerd(x) ? '<span class="muted" style="font-size:12px;white-space:nowrap">gearchiveerd</span>' : '');
+
 function renderGrootboekBeheerLijsten() {
-  el('gbb-grootboek-lijst').innerHTML = [...state.GROOTBOEK].sort((a, b) => a.nummer.localeCompare(b.nummer))
+  el('gbb-grootboek-lijst').innerHTML = [...concept.gb].sort((a, b) => a.nummer.localeCompare(b.nummer))
     .map(g => `
-    <div class="groep-rij">
+    <div class="groep-rij" style="flex-wrap:wrap">
       <span class="gbnr" style="min-width:44px">${esc(g.nummer)}</span>
-      <input type="text" value="${esc(g.naam)}" data-gb-naam="${esc(g.nummer)}" aria-label="Naam van ${esc(g.naam)}">
-      <button class="icon-btn" onclick="verwijderGrootboek('${esc(g.nummer)}')" title="Verwijderen" aria-label="Verwijder ${esc(g.naam)}">${svgVerwijder}</button>
+      <input type="text" style="flex:1 1 180px;min-width:180px" value="${esc(g.naam)}" data-gb-naam="${esc(g.nummer)}" aria-label="Naam van ${esc(g.naam)}">
+      ${merk(g)}${rijKnoppen(g, 'archiveerGrootboek', 'verwijderGrootboek')}
     </div>`).join('');
 
-  el('gbb-rekening-lijst').innerHTML = rekeningenLijst()
+  el('gbb-rekening-lijst').innerHTML = [...concept.rek]
+    .sort((a, b) => (b.isHoofdrekening ? 1 : 0) - (a.isHoofdrekening ? 1 : 0) || a.nummer.localeCompare(b.nummer))
     .map(r => `
-    <div class="groep-rij">
+    <div class="groep-rij" style="flex-wrap:wrap">
       <span class="gbnr" style="min-width:44px">${esc(r.nummer)}</span>
-      <input type="text" value="${esc(r.naam)}" data-rek-naam="${esc(r.nummer)}" aria-label="Naam van ${esc(r.naam)}">
-      ${r.isHoofdrekening ? '<span class="muted" style="font-size:12px;white-space:nowrap">hoofdrekening</span>' : ''}
-      <button class="icon-btn" onclick="verwijderRekening('${esc(r.nummer)}')" title="Verwijderen" aria-label="Verwijder ${esc(r.naam)}">${svgVerwijder}</button>
+      <input type="text" style="flex:1 1 180px;min-width:180px" value="${esc(r.naam)}" data-rek-naam="${esc(r.nummer)}" aria-label="Naam van ${esc(r.naam)}">
+      <span class="muted" style="font-size:12px;white-space:nowrap">${r.isHoofdrekening ? 'hoofdrekening' : typeLabel(r)}</span>
+      ${merk(r)}${rijKnoppen(r, 'archiveerRekening', 'verwijderRekening')}
     </div>`).join('');
 }
 
 export function openGrootboekBeheerModal() {
+  concept = { gb: structuredClone(state.GROOTBOEK), rek: structuredClone(state.REKENINGEN) };
   renderGrootboekBeheerLijsten();
   ['gbb-nieuw-nummer', 'gbb-nieuw-naam', 'gbb-nieuw-rek-nummer', 'gbb-nieuw-rek-naam'].forEach(id => { el(id).value = ''; });
-  el('gbb-grootboek-fout').textContent = '';
-  el('gbb-rekening-fout').textContent = '';
+  grootboekFout('');
+  rekeningFout('');
   el('modal-grootboek-beheer').classList.add('open');
 }
 
 export function sluitGrootboekBeheerModal() {
+  concept = null;
   el('modal-grootboek-beheer').classList.remove('open');
 }
 
 export function voegGrootboekToe() {
   const nummer = el('gbb-nieuw-nummer').value.trim();
   const naam = el('gbb-nieuw-naam').value.trim();
-  const fout = el('gbb-grootboek-fout');
-  if (!/^\d{3,4}$/.test(nummer)) { fout.textContent = 'Vul een nummer van 3 of 4 cijfers in.'; return; }
-  if (!naam) { fout.textContent = 'Vul een naam in.'; return; }
-  if (state.GROOTBOEK.some(g => g.nummer === nummer)) { fout.textContent = `Nummer ${nummer} bestaat al.`; return; }
-  fout.textContent = '';
-  state.GROOTBOEK.push({ nummer, naam });
+  if (!/^\d{3,4}$/.test(nummer)) return grootboekFout('Vul een nummer van 3 of 4 cijfers in.');
+  if (!naam) return grootboekFout('Vul een naam in.');
+  if (concept.gb.some(g => g.nummer === nummer)) return grootboekFout(`Nummer ${nummer} bestaat al.`);
+  grootboekFout('');
+  leesNamen();
+  concept.gb.push({ nummer, naam });
   el('gbb-nieuw-nummer').value = '';
   el('gbb-nieuw-naam').value = '';
   renderGrootboekBeheerLijsten();
 }
 
+export function archiveerGrootboek(nummer) {
+  const g = concept.gb.find(x => x.nummer === nummer);
+  if (!g) return;
+  const fout = !isGearchiveerd(g) && grootboekArchiefBlokkade(nummer);
+  if (fout) return grootboekFout(fout);
+  grootboekFout('');
+  leesNamen();
+  if (isGearchiveerd(g)) delete g.gearchiveerd; else g.gearchiveerd = true;
+  renderGrootboekBeheerLijsten();
+}
+
 export function verwijderGrootboek(nummer) {
-  if (state.GROOTBOEK.length <= 1) { el('gbb-grootboek-fout').textContent = 'De laatste grootboekrekening kan niet weg.'; return; }
-  const aantal = [...state.TX, ...state.HIST_TX].filter(t => t.gb === nummer).length;
-  if (aantal && !window.confirm(`${aantal} boeking${aantal === 1 ? '' : 'en'} gebruik${aantal === 1 ? 't' : 'en'} rekening ${nummer}. Die blijven staan, maar tonen daarna "Onbekende rekening". Doorgaan?`)) return;
-  state.GROOTBOEK = state.GROOTBOEK.filter(g => g.nummer !== nummer);
-  el('gbb-grootboek-fout').textContent = '';
+  if (concept.gb.length <= 1) return grootboekFout('De laatste grootboekrekening kan niet weg.');
+  const fout = grootboekVerwijderBlokkade(nummer, alleBoekingen(), state.FACTUREN || []);
+  if (fout) return grootboekFout(fout);
+  if (!window.confirm(`Rekening ${nummer} definitief verwijderen? Er staan geen boekingen op.`)) return;
+  grootboekFout('');
+  leesNamen();
+  concept.gb = concept.gb.filter(g => g.nummer !== nummer);
   renderGrootboekBeheerLijsten();
 }
 
 export function voegRekeningToe() {
   const nummer = el('gbb-nieuw-rek-nummer').value.trim();
   const naam = el('gbb-nieuw-rek-naam').value.trim();
-  const fout = el('gbb-rekening-fout');
-  if (!/^\d{3,4}$/.test(nummer)) { fout.textContent = 'Vul een nummer van 3 of 4 cijfers in.'; return; }
-  if (!naam) { fout.textContent = 'Vul een naam in.'; return; }
-  if (state.REKENINGEN.some(r => r.nummer === nummer)) { fout.textContent = `Nummer ${nummer} bestaat al.`; return; }
-  fout.textContent = '';
-  state.REKENINGEN.push({ nummer, naam, isHoofdrekening: false });
+  if (!/^\d{4}$/.test(nummer)) return rekeningFout('Vul een nummer van 4 cijfers in.');
+  const soort = typeVoorNummer(nummer);
+  if (!soort) return rekeningFout('Gebruik ' + Object.values(TYPES).map(t => `${t.van}–${t.tot} (${t.label})`).join(', ') + '.');
+  if (concept.rek.some(r => r.nummer === nummer)) return rekeningFout(`Nummer ${nummer} bestaat al.`);
+  leesNamen();
+  const fout = controleerNaam(naam, soort, concept.rek);
+  if (fout) return rekeningFout(fout);
+  rekeningFout('');
+  concept.rek.push({ nummer, naam, isHoofdrekening: false, soort, ...(soort === 'creditcard' ? { kaart: 'prive' } : {}) });
   el('gbb-nieuw-rek-nummer').value = '';
   el('gbb-nieuw-rek-naam').value = '';
   renderGrootboekBeheerLijsten();
 }
 
+export function archiveerRekening(nummer) {
+  const r = concept.rek.find(x => x.nummer === nummer);
+  if (!r) return;
+  const fout = !isGearchiveerd(r) && archiefBlokkade(r, concept.rek, koppelingen());
+  if (fout) return rekeningFout(fout);
+  rekeningFout('');
+  leesNamen();
+  if (isGearchiveerd(r)) delete r.gearchiveerd; else r.gearchiveerd = true;
+  renderGrootboekBeheerLijsten();
+}
+
 export function verwijderRekening(nummer) {
-  if (state.REKENINGEN.length <= 1) { el('gbb-rekening-fout').textContent = 'De laatste bankrekening kan niet weg.'; return; }
-  const aantal = [...state.TX, ...state.HIST_TX].filter(t => t.rek === nummer).length;
-  if (aantal && !window.confirm(`${aantal} boeking${aantal === 1 ? '' : 'en'} gebruik${aantal === 1 ? 't' : 'en'} rekening ${nummer}. Die blijven staan, maar tonen daarna "onbekende rekening". Doorgaan?`)) return;
-  state.REKENINGEN = state.REKENINGEN.filter(r => r.nummer !== nummer);
-  el('gbb-rekening-fout').textContent = '';
+  const r = concept.rek.find(x => x.nummer === nummer);
+  if (!r) return;
+  const fout = verwijderBlokkade(r, concept.rek, alleBoekingen(), koppelingen());
+  if (fout) return rekeningFout(fout);
+  if (!window.confirm(`Dagboek ${r.nummer} ${r.naam} definitief verwijderen? Er staan geen boekingen in.`)) return;
+  rekeningFout('');
+  leesNamen();
+  concept.rek = concept.rek.filter(x => x !== r);
   renderGrootboekBeheerLijsten();
 }
 
 export function bewaarGrootboekBeheer() {
-  el('gbb-grootboek-lijst').querySelectorAll('input[data-gb-naam]').forEach(inp => {
-    const naam = inp.value.trim();
-    if (!naam) return;
-    const g = state.GROOTBOEK.find(x => x.nummer === inp.dataset.gbNaam);
-    if (g) g.naam = naam;
-  });
-  el('gbb-rekening-lijst').querySelectorAll('input[data-rek-naam]').forEach(inp => {
-    const naam = inp.value.trim();
-    if (!naam) return;
-    const r = state.REKENINGEN.find(x => x.nummer === inp.dataset.rekNaam);
-    if (r) r.naam = naam;
-  });
+  if (!concept) return;
+  leesNamen();
+  // Alleen gewijzigde namen controleren; bestaande namen blijven zoals ze zijn.
+  for (const r of concept.rek) {
+    const oud = state.REKENINGEN.find(x => x.nummer === r.nummer);
+    if (oud && oud.naam === r.naam) continue;
+    const fout = controleerNaam(r.naam, r.soort, concept.rek, r.nummer);
+    if (fout) return rekeningFout(`${r.nummer}: ${fout}`);
+  }
+  state.GROOTBOEK = concept.gb;
+  state.REKENINGEN = concept.rek;
   saveGrootboek();
   saveRekeningen();
   sluitGrootboekBeheerModal();
